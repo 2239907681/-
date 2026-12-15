@@ -1,0 +1,62 @@
+#include "hid_iface.h"
+#include <string.h>
+
+#define KEY_ROLLOVER 0x01
+
+static const mouse_layout_t BOOT_MOUSE = {.buttons = {0, 3}, .x = {8, 8}, .y = {16, 8}};
+
+bool hid_iface_boot_keyboard(hid_iface_t *f, const uint8_t *desc, size_t len)
+{
+    *f = (hid_iface_t){.kbd = true};
+    f->parsed = desc && kbd_parse_descriptor(desc, len, &f->keymap);
+    // 帶 Report ID：照描述符讀，不切 Boot（見 hid_iface.h 的 2、3）；同一個介面有鼠標也一起用
+    if (f->parsed && f->keymap.has_id) {
+        f->mouse = mouse_parse_descriptor(desc, len, &f->layout) && f->layout.report_id;
+        if (!f->mouse) f->layout = (mouse_layout_t){0};
+        return false;
+    }
+    // 一般鍵盤：Boot 和報告格式一樣，切 Boot 最保險
+    f->fixed = true;
+    return true;
+}
+
+bool hid_iface_boot_mouse(hid_iface_t *f, const uint8_t *desc, size_t len)
+{
+    *f = (hid_iface_t){.mouse = true};
+    if (desc && mouse_parse_descriptor(desc, len, &f->layout)) return false;
+    f->layout = BOOT_MOUSE;                                // 看不懂描述符，改用 Boot 格式（側鍵不可用）
+    return true;
+}
+
+bool hid_iface_other(hid_iface_t *f, const uint8_t *desc, size_t len, bool have_kbd, bool have_mouse)
+{
+    *f = (hid_iface_t){0};
+    if (!desc) return false;
+    f->kbd = !have_kbd && kbd_parse_descriptor(desc, len, &f->keymap);
+    f->parsed = f->kbd;
+    f->mouse = !have_mouse && mouse_parse_descriptor(desc, len, &f->layout);
+    if (!f->kbd) f->keymap = (kbd_layout_t){0};
+    if (!f->mouse) f->layout = (mouse_layout_t){0};
+    return f->kbd || f->mouse;
+}
+
+bool hid_iface_input(const hid_iface_t *f, const uint8_t *d, size_t len, hid_state_t *s)
+{
+    if (f->kbd) {
+        if (f->fixed && (len == 8 || !f->parsed)) {
+            if (len >= 8) {
+                s->mods = d[0];
+                if (d[2] != KEY_ROLLOVER) memcpy(s->keys, &d[2], 6);   // 按太多鍵時保留上一次狀態
+            }
+        } else if (f->parsed) {
+            kbd_decode(&f->keymap, d, len, &s->mods, s->keys);
+        }
+    }
+    mouse_report_t r;
+    if (!f->mouse || !mouse_decode(&f->layout, d, len, &r)) return false;
+    s->buttons = r.buttons;
+    s->dx += r.dx;
+    s->dy += r.dy;
+    s->wheel += r.wheel;
+    return true;
+}

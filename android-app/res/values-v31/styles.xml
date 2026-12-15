@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#F5F5F7</color>
+    <color name="accent">#0066D6</color>
+    <color name="alert">#99FFFFFF</color>
+    <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:alertDialogTheme">@style/Alert</item>
+        <!-- 玻璃的投影：深淺由 GlassView 用陰影顏色的透明度控制（卡片 58%、浮層 50%），這裡放到最大 -->
+        <item name="android:spotShadowAlpha">1.0</item>
+        <item name="android:ambientShadowAlpha">0.2</item>
+    </style>
+    <style name="Alert" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowBackground">@drawable/alert_bg</item>
+        <item name="android:windowAnimationStyle">@style/AlertMotion</item>
+        <item name="android:backgroundDimAmount">0.2</item>
+        <!-- 對話框的玻璃：模糊後面整個畫面，再模糊自己的半透明底色後方 -->
+        <item name="android:windowBlurBehindEnabled">true</item>
+        <item name="android:windowBlurBehindRadius">18dp</item>
+        <item name="android:windowBackgroundBlurRadius">36dp</item>
+    </style>
+    <style name="AlertMotion">
+        <item name="android:windowEnterAnimation">@anim/alert_in</item>
+        <item name="android:windowExitAnimation">@anim/alert_out</item>
+    </style>
+</resources>

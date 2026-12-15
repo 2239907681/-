@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自動燒錄 · ESP32 鍵鼠映射</title>
+<style>
+:root{--accent:#3291FF;--ok:#1fae5b;--bad:#e5484d;--warn:#e8a317;--text:#1c1c1e;--sub:#6e6e73;--line:rgba(0,0,0,.08);
+  --card:rgba(255,255,255,.62);--card2:rgba(255,255,255,.85)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Helvetica Neue",sans-serif;color:var(--text);
+  background:radial-gradient(1200px 600px at 10% -10%,#cfe3ff 0,transparent 60%),radial-gradient(900px 500px at 110% 10%,#e3dcff 0,transparent 55%),#f2f4f8}
+.wrap{max-width:980px;margin:0 auto;padding:32px 20px 60px}
+h1{margin:0;font-size:28px;letter-spacing:.5px}
+.sub{color:var(--sub);margin:4px 0 24px}
+.card{background:var(--card);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border:1px solid rgba(255,255,255,.7);
+  border-radius:20px;box-shadow:0 10px 30px rgba(30,50,90,.08);padding:20px 22px;margin-bottom:18px}
+.row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.label{font-size:13px;color:var(--sub);margin-bottom:8px;font-weight:600}
+.seg{display:inline-flex;background:rgba(118,118,128,.12);border-radius:14px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;font:inherit;font-weight:700;font-size:17px;padding:10px 26px;border-radius:11px;cursor:pointer;color:var(--text);transition:.15s}
+.seg button.on{background:#fff;color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.seg button small{display:block;font-weight:500;font-size:12px;color:var(--sub)}
+select{font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);min-width:280px}
+.radios{display:flex;gap:10px;flex-wrap:wrap}
+.radio{display:flex;gap:8px;align-items:flex-start;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);cursor:pointer}
+.radio input{margin-top:4px;accent-color:var(--accent)}
+.radio b{display:block}.radio span{font-size:12px;color:var(--sub)}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}.check input{accent-color:var(--accent);width:16px;height:16px}
+.note{font-size:13px;color:#8a5a00;background:rgba(232,163,23,.12);border-radius:10px;padding:8px 12px;margin-top:14px}
+.go{border:0;font:inherit;font-size:18px;font-weight:700;color:#fff;background:var(--accent);padding:14px 36px;border-radius:16px;cursor:pointer;
+  box-shadow:0 8px 20px rgba(50,145,255,.35);transition:transform .1s}
+.go:active{transform:scale(.97)}.go.stop{background:#ff3b30;box-shadow:0 8px 20px rgba(255,59,48,.3)}
+.status{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:600}
+.dot{width:12px;height:12px;border-radius:50%;background:#c7c7cc}
+.dot.live{background:var(--accent);animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(50,145,255,.6)}70%{box-shadow:0 0 0 12px rgba(50,145,255,0)}100%{box-shadow:0 0 0 0 rgba(50,145,255,0)}}
+.stats{display:flex;gap:10px;margin-left:auto}
+.stat{background:var(--card2);border-radius:12px;padding:6px 14px;text-align:center;min-width:70px}
+.stat b{display:block;font-size:22px;line-height:1.2}.stat span{font-size:12px;color:var(--sub)}
+.stat.ok b{color:var(--ok)}.stat.bad b{color:var(--bad)}.stat.skip b{color:var(--warn)}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.board{background:var(--card2);border-radius:16px;padding:14px 16px;border:2px solid transparent}
+.board.done{border-color:var(--ok)}.board.failed{border-color:var(--bad)}.board.skipped{border-color:var(--warn)}
+.board .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.port{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px;white-space:nowrap;background:rgba(50,145,255,.12);color:var(--accent)}
+.chip.done{background:rgba(31,174,91,.14);color:var(--ok)}.chip.failed{background:rgba(229,72,77,.12);color:var(--bad)}.chip.skipped{background:rgba(232,163,23,.15);color:#a06d00}
+.bar{height:8px;border-radius:8px;background:rgba(118,118,128,.15);margin:12px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:8px;transition:width .3s}
+.board.done .bar i{background:var(--ok)}.board.failed .bar i{background:var(--bad)}
+.msg{font-size:14px}.meta{font-size:12px;color:var(--sub);margin-top:4px}
+.big{font-size:20px;font-weight:800;color:var(--ok);margin-top:6px}
+pre{font-size:11px;background:rgba(0,0,0,.04);border-radius:8px;padding:8px;white-space:pre-wrap;max-height:120px;overflow:auto;margin:8px 0 0}
+.retry{border:0;font:inherit;font-weight:700;color:#fff;background:var(--accent);border-radius:12px;padding:9px 22px;margin-top:10px;cursor:pointer}
+.empty{color:var(--sub);text-align:center;padding:26px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{color:var(--sub);font-weight:600}
+.link{border:0;background:none;color:var(--accent);font:inherit;cursor:pointer;padding:0}
+.ignored{font-size:13px;color:var(--sub);margin-top:10px}
+fieldset{border:0;padding:0;margin:0}fieldset:disabled{opacity:.55}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>自動燒錄</h1>
+  <p class="sub">選 A 或 B、按開始，之後每插上一塊板子的 COM 口就自動燒；燒完聽到提示音就拔掉，換下一塊。</p>
+
+  <div class="card">
+    <fieldset id="settings">
+      <div class="row" style="align-items:flex-start;gap:28px">
+        <div>
+          <div class="label">燒哪一種板子</div>
+          <div class="seg" id="seg">
+            <button data-b="A">A<small>鍵鼠輸入端</small></button>
+            <button data-b="B">B<small>觸控輸出端</small></button>
+          </div>
+        </div>
+        <div>
+          <div class="label">固件版本</div>
+          <select id="fw"></select>
+        </div>
+      </div>
+      <div style="margin-top:18px">
+        <div class="label">燒錄方式</div>
+        <div class="radios">
+          <label class="radio"><input type="radio" name="mode" value="full" checked><div><b>完整燒錄</b><span>新板用，燒到 0x0，會清掉板上的鍵位</span></div></label>
+          <label class="radio"><input type="radio" name="mode" value="update"><div><b>只更新程式</b><span>燒到 0x10000，保留鍵位</span></div></label>
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <label class="check"><input type="checkbox" id="other">允許覆蓋另一種板子（例如選了 A，板上卻是 B 的固件）</label>
+      </div>
+    </fieldset>
+    <div class="note">只接板子的 COM 口（USB 轉串口）。不要把 S3-A 的原生 USB 口接到電腦。按開始時已經接著的板子不會燒，要燒請拔掉再插。</div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button class="go" id="go">開始</button>
+      <div class="status"><span class="dot" id="dot"></span><span id="statusText">還沒開始</span></div>
+      <div class="stats">
+        <div class="stat ok"><b id="nOk">0</b><span>成功</span></div>
+        <div class="stat bad"><b id="nBad">0</b><span>失敗</span></div>
+        <div class="stat skip"><b id="nSkip">0</b><span>跳過</span></div>
+      </div>
+    </div>
+    <div class="ignored" id="ignored"></div>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="sound" checked>完成時播放提示音</label>
+  </div>
+
+  <div class="card">
+    <div class="label">正在接著的板子</div>
+    <div class="boards" id="boards"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><div class="label" style="margin:0">紀錄</div><button class="link" id="clear">清空紀錄</button></div>
+    <table><thead><tr><th>#</th><th>時間</th><th>結果</th><th>MAC</th><th>燒的固件</th><th>原本的固件</th><th>USB 位置</th><th>嘗試</th><th>耗時</th></tr></thead><tbody id="hist"></tbody></table>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+let S = null, board = 'A', seen = {}, audio;
+const LABEL = {waiting: '偵測到', checking: '讀取中', flashing: '燒錄中', done: '完成', failed: '失敗', skipped: '跳過'};
+
+function beep(ok) {
+  if (!$('#sound').checked) return;
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  const seq = ok ? [[880, 0], [1320, .16]] : [[220, 0], [180, .25]];
+  seq.forEach(([f, t]) => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = f; o.type = ok ? 'sine' : 'square';
+    g.gain.setValueAtTime(.0001, audio.currentTime + t);
+    g.gain.exponentialRampToValueAtTime(.25, audio.currentTime + t + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, audio.currentTime + t + (ok ? .15 : .3));
+    o.connect(g).connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + .35);
+  });
+}
+
+function fillFw() {
+  const sel = $('#fw'), keep = sel.value, list = S.firmwares.filter(f => f.board === board);
+  sel.innerHTML = '';
+  list.forEach((f, i) => {
+    const o = document.createElement('option');
+    o.value = f.id;
+    o.textContent = f.date + (f.version ? '　' + f.version : '') + (i === 0 ? '　（最新）' : '');
+    sel.appendChild(o);
+  });
+  if (list.some(f => f.id === keep)) sel.value = keep;
+  updateModes();
+}
+
+function updateModes() {
+  const f = S.firmwares.find(x => x.id === $('#fw').value);
+  document.querySelectorAll('input[name=mode]').forEach(r => {
+    r.disabled = !f || !f[r.value];
+    r.closest('.radio').style.opacity = r.disabled ? .45 : 1;
+  });
+  const cur = document.querySelector('input[name=mode]:checked');
+  if (cur && cur.disabled) { const other = document.querySelector('input[name=mode]:not(:disabled)'); if (other) other.checked = true; }
+}
+
+function setBoard(b) {
+  board = b;
+  document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x.dataset.b === b));
+  if (S) fillFw();
+}
+
+document.querySelectorAll('#seg button').forEach(x => x.onclick = () => setBoard(x.dataset.b));
+$('#fw').onchange = updateModes;
+
+$('#go').onclick = async () => {
+  if (S && S.running) { await fetch('/api/stop', {method: 'POST'}); return poll(); }
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();   // 先在點擊時建立，之後才能自動出聲
+  const mode = document.querySelector('input[name=mode]:checked').value;
+  const r = await fetch('/api/start', {method: 'POST', body: JSON.stringify({fw: $('#fw').value, mode, allow_other: $('#other').checked})});
+  if (!r.ok) alert((await r.json()).error || '無法開始');
+  poll();
+};
+$('#boards').addEventListener('pointerdown', async e => {       // 卡片一直重畫，用 pointerdown 才不會漏掉點擊
+  const id = e.target.dataset.retry;
+  if (!id) return;
+  const r = await fetch('/api/retry', {method: 'POST', body: JSON.stringify({id: +id})});
+  if (!r.ok) alert((await r.json()).error || '無法重試');
+  poll();
+});
+$('#clear').onclick = async () => { await fetch('/api/clear', {method: 'POST'}); poll(); };
+
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); }
+function hhmm(t) { const d = new Date(t * 1000); return d.toLocaleTimeString('zh-TW', {hour12: false}); }
+
+function render() {
+  const run = S.running;
+  $('#settings').disabled = run;
+  $('#go').textContent = run ? '停止' : '開始';
+  $('#go').classList.toggle('stop', run);
+  $('#dot').classList.toggle('live', run);
+  const fw = S.firmwares.find(f => f.id === S.fw);
+  const active = S.jobs.filter(j => !j.unplugged);
+  const working = active.some(j => ['waiting', 'checking', 'flashing'].includes(j.state));
+  $('#statusText').textContent = !run ? '已停止' :
+    (working ? '燒錄中…' : '等待插入板子…') + (fw ? `　${fw.board} ${fw.date}（${S.mode === 'full' ? '完整' : '只更新程式'}）` : '');
+  if (run) { setBoardSilent(S.board); }
+  $('#nOk').textContent = S.jobs.filter(j => j.state === 'done').length;
+  $('#nBad').textContent = S.jobs.filter(j => j.state === 'failed').length;
+  $('#nSkip').textContent = S.jobs.filter(j => j.state === 'skipped').length;
+  const ign = S.ports.filter(p => p.ignored).map(p => p.device);
+  $('#ignored').textContent = ign.length ? '開始前就接著、不會燒：' + ign.join('、') + '（要燒請拔掉再插）' : '';
+
+  $('#boards').innerHTML = active.length ? active.map(j => `
+    <div class="board ${j.state}">
+      <div class="top"><span class="port">${esc(j.port.replace('/dev/cu.', ''))}</span><span class="chip ${j.state}">${LABEL[j.state] || j.state}</span></div>
+      <div class="bar"><i style="width:${j.state === 'flashing' || j.state === 'done' ? j.progress : (j.state === 'failed' ? 100 : 6)}%"></i></div>
+      <div class="msg">${esc(j.msg)}${j.state === 'flashing' ? '　' + Math.round(j.progress) + '%' : ''}</div>
+      ${j.state === 'done' ? '<div class="big">✓ 可以拔掉了</div>' : ''}
+      <div class="meta">${j.mac ? 'MAC ' + esc(j.mac) + '　' : ''}${j.old ? '原本：' + esc(j.old) + '　' : ''}${j.where ? 'USB 位置 ' + esc(j.where) : ''}</div>
+      ${j.log && j.log.length && j.state === 'failed' ? `<pre>${esc(j.log.join('\n'))}</pre>` : ''}
+      ${run && (j.state === 'failed' || j.state === 'skipped') ? `<button class="retry" data-retry="${j.id}">重試</button>` : ''}
+    </div>`).join('') : `<div class="empty">${run ? '插上板子的 COM 口就會開始' : '按「開始」後插上板子'}</div>`;
+
+  $('#hist').innerHTML = S.jobs.slice().reverse().map(j => `<tr>
+    <td>${j.id}</td><td>${hhmm(j.started)}</td>
+    <td><span class="chip ${j.state}">${LABEL[j.state] || j.state}</span>${j.state === 'failed' || j.state === 'skipped' ? ' ' + esc(j.msg) : ''}</td>
+    <td>${esc(j.mac)}</td><td>${esc(j.target)}</td><td>${esc(j.old)}</td><td>${esc(j.where)}</td><td>${j.tries || ''}</td>
+    <td>${j.finished ? Math.round(j.finished - j.started) + ' 秒' : ''}</td></tr>`).join('');
+
+  S.jobs.forEach(j => {
+    if (seen[j.id] !== j.state && ['done', 'failed', 'skipped'].includes(j.state) && seen[j.id] !== undefined) beep(j.state === 'done');
+    seen[j.id] = j.state;
+  });
+}
+
+function setBoardSilent(b) {
+  if (board !== b) { board = b; document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x.dataset.b === b)); fillFw(); }
+  if ($('#fw').value !== S.fw && S.fw) $('#fw').value = S.fw;
+}
+
+let first = true;
+async function poll() {
+  try {
+    const r = await fetch('/api/state', {cache: 'no-store'});
+    S = await r.json();
+    if (first) {
+      first = false;
+      S.jobs.forEach(j => seen[j.id] = j.state);
+      setBoard(S.running ? S.board : board);
+    }
+    render();
+  } catch { $('#statusText').textContent = '連不上燒錄程式，請重新啟動「啟動自動燒錄.command」'; $('#dot').classList.remove('live'); }
+}
+setInterval(poll, 400);
+poll();
+</script>
+</body>
+</html>

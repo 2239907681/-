@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="延迟键鼠映射">
+  <title>延迟键鼠映射</title>
+<style>
+/* 和 APP 2.5 一樣：素色背景、分組清單、主色 #3291FF；控件（分段選擇、開關、滑桿）是清玻璃，只有對話框和面板用霧白。顏色見 Ui.java */
+:root {
+  --bg: #F2F2F7; --card: #fff; --cell2: #E9E9EE; --text: #000; --sub: #6C6C70; --ter: #C4C4C7; --line: rgba(60,60,67,.2);
+  --fill: #3291FF; --accent: #0066D6; --good: #248A3D; --warn: #8A4200; --danger: #B3261E; --track: #E3E3E8; --press: #D1D1D6;
+  --knob: #fff; --sheet: rgba(250,250,252,.72); --scrim: rgba(0,0,0,.18);
+  --spring: cubic-bezier(.3, 1.3, .5, 1);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #000; --card: #1C1C1E; --cell2: #2C2C2E; --text: #fff; --sub: #98989F; --ter: #5A5A5F; --line: rgba(84,84,88,.6);
+          --accent: #3291FF; --good: #30D158; --warn: #FFB867; --danger: #FF9A92; --track: #3A3A3C; --press: #3A3A3C;
+          --knob: #636366; --sheet: rgba(36,36,40,.72); --scrim: rgba(0,0,0,.4); }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { font: 17px/1.35 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", Roboto, sans-serif;
+       background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: .4; pointer-events: none; }
+input[type=file] { display: none; }
+svg.i { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- 主頁 ---------- */
+#home { max-width: 620px; margin: 0 auto; transform-origin: 50% 30%;
+        padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 96px) calc(env(safe-area-inset-left) + 16px); }
+.card { background: var(--card); border-radius: 26px; }
+.hero { padding: 18px 20px 20px; }
+.hero .st { display: flex; align-items: center; gap: 10px; }
+.hero h1 { font-size: 22px; margin: 0; }
+#dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ter); flex: none; transition: background .3s; }
+.hero p { margin: 6px 0 0; font-size: 14px; color: var(--sub); min-height: 1px; }
+.chain { display: flex; align-items: flex-start; margin-top: 16px; }
+.chain .n { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 50px; flex: none; font-size: 13px; color: var(--sub); }
+.chain .n b { width: 46px; height: 46px; border-radius: 14px; background: var(--cell2); display: grid; place-items: center; color: var(--sub); transition: color .3s; }
+.chain .n.on b { color: var(--text); }
+.chain .n svg.i { width: 22px; height: 22px; }
+.chain .s { flex: 1; height: 46px; display: grid; place-items: center; padding: 0 6px; }
+.chain .s i { display: block; width: 100%; height: 0; border-top: 2px dashed var(--ter); }
+.chain .s.ok i { border-top: 2px solid var(--good); }
+.chain .s.bad i { width: 12px; height: 12px; border: 0; background: linear-gradient(45deg, transparent 45%, var(--warn) 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, var(--warn) 45% 55%, transparent 55%); }
+.hdr { font-size: 13px; color: var(--sub); margin: 26px 20px 8px; }
+.foot { font-size: 13px; color: var(--sub); margin: 8px 20px 0; }
+.group { background: var(--card); border-radius: 26px; overflow: hidden; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px; width: 100%; text-align: left; position: relative; font-size: 16px; }
+.row + .row::before, .row + .acc-b + .row::before { content: ""; position: absolute; top: 0; left: 58px; right: 0; border-top: .5px solid var(--line); }
+.row.col { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 16px 14px; }
+.row.col .top { display: flex; align-items: center; gap: 12px; }
+.row.col .btn { flex: none; }
+.acc .row::before { left: 20px !important; }
+.row .t { flex: 1; min-width: 0; }
+.row .t small { display: block; font-size: 13px; color: var(--sub); }
+.row .v { color: var(--sub); font-size: 15px; text-align: right; }
+button.row, label.row { cursor: pointer; transition: background .25s; }
+button.row:active, label.row:active { background: var(--press); transition: none; }
+.row.danger { color: var(--danger); }
+.row.act { color: var(--accent); }
+.tile { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: #fff; flex: none; }
+.tile svg.i { width: 19px; height: 19px; }
+.chev { width: 16px; height: 16px; color: var(--ter); stroke-width: 2.4; transform: rotate(calc(var(--o, 0) * 90deg)); }
+.field-in { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--cell2); border: 0; outline: 0; border-radius: 12px; padding: 11px 14px; }
+
+/* 預覽：點一下展開成全螢幕編輯器 */
+.pv { padding: 14px; }
+#pv { position: relative; margin: 0 auto; border-radius: 16px; overflow: hidden; background: #111; cursor: zoom-in; transition: transform .5s var(--spring); }
+#pv:active { transform: scale(.98); }
+#pvc { display: block; width: 100%; height: 100%; }
+#pvEmpty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #fff; text-align: center; padding: 0 20px 40px; font-size: 14px; }
+#pvEmpty b { font-size: 17px; }
+.btns { display: flex; gap: 10px; margin-top: 14px; }
+.btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; height: 48px; border-radius: 999px; background: var(--cell2); font-size: 16px; cursor: pointer;
+       transition: transform .5s var(--spring), filter .2s; }
+.btn:active { transform: scale(1.04); filter: brightness(1.08); transition: transform .12s, filter 0s; }
+.btn.main { background: var(--fill); color: #fff; font-weight: 700; }
+
+/* ---------- 玻璃控件（liquidglass.onemorethink.dev 的 tabs／switch／slider，和 APP 同一套） ---------- */
+/* --p：按住的程度。0 = 平常（霧白小膠囊），1 = 按住（放大成清玻璃） */
+.knob { position: absolute; border-radius: 999px; pointer-events: none; }
+.knob::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--kc, #fff); opacity: calc(1 - var(--p, 0));
+                box-shadow: 0 2px 6px rgba(0,0,0,.16), 0 .5px 1.5px rgba(0,0,0,.12); }
+.knob::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
+               box-shadow: inset 0 0 0 1px rgba(255,255,255,calc(.55 * var(--p, 0))), inset 2px 2px 1.5px -1px rgba(255,255,255,calc(.95 * var(--p, 0))),
+                           inset -1.5px -1.5px 1.5px -1px rgba(255,255,255,calc(.6 * var(--p, 0))), 0 6px 18px rgba(0,0,0,calc(.2 * var(--p, 0))); }
+.tabs { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 38px; padding: 3px; border-radius: 999px; background: var(--track); touch-action: none; user-select: none; -webkit-user-select: none; }
+.tabs .knob { top: 3px; bottom: 3px; --kc: var(--knob); transform: scale(calc(1 + .12 * var(--p, 0)), calc(1 + .35 * var(--p, 0)));
+              -webkit-backdrop-filter: saturate(1.6) brightness(1.04); backdrop-filter: saturate(1.6) brightness(1.04); }
+.tabs button { position: relative; z-index: 1; font-size: 15px; white-space: nowrap; padding: 0 6px; }
+.tabs button.on { font-weight: 700; }
+.sw { position: relative; width: 62px; height: 28px; border-radius: 14px; background: var(--track); flex: none; touch-action: none; cursor: pointer; }
+.sw::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--fill); opacity: var(--x, 0); }
+.sw .knob { top: 2px; left: calc(2px + var(--x, 0) * 20px); width: 38px; height: 24px; transform: scale(calc(1 + .55 * var(--p, 0))); }
+.sl { position: relative; height: 34px; touch-action: none; cursor: pointer; }
+.sl .rail { position: absolute; left: 0; right: 0; top: 14px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.sl .rail b { display: block; height: 100%; width: calc(19px + var(--t, 0) * (100% - 38px)); background: var(--fill); }
+.sl .knob { top: 5px; left: calc(var(--t, 0) * (100% - 38px)); width: 38px; height: 24px; transform: scale(calc(1 + .6 * var(--p, 0))); }
+
+/* 摺疊說明：箭頭轉 90°，內文跟著高度淡入 */
+.acc-b { height: 0; overflow: hidden; opacity: 0; }
+.acc-in { padding: 0 20px 16px; font-size: 15px; color: var(--sub); }
+.acc-in p { margin: 0 0 8px; }
+
+/* ---------- 霧白：對話框、面板、提示 ---------- */
+.sheet { background: var(--sheet); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); color: var(--text);
+         border-radius: 26px; box-shadow: 0 18px 44px rgba(0,0,0,.22), 0 2px 8px rgba(0,0,0,.08), inset 0 0 0 .5px rgba(255,255,255,.35); }
+#toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 14px); z-index: 90; padding: 12px 20px; font-size: 15px; text-align: center;
+         max-width: calc(100vw - 32px); transform: translate(-50%, -24px) scale(.9); opacity: 0; pointer-events: none; transition: transform .6s var(--spring), opacity .2s; }
+#toast.show { transform: translate(-50%, 0); opacity: 1; }
+#sync { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 60; display: flex; align-items: center; gap: 8px;
+        padding: 6px 6px 6px 20px; border-radius: 999px; width: min(400px, calc(100vw - 28px));
+        transform: translate(-50%, 40px) scale(.86); opacity: 0; pointer-events: none; transition: transform .6s var(--spring), opacity .25s; }
+#sync.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+#sync span { flex: 1; font-size: 15px; }
+#sync .btn { flex: none; height: 40px; padding: 0 18px; }
+#dlg { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 24px; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .25s; }
+#dlg.show { opacity: 1; pointer-events: auto; }
+#dlg .sheet { width: min(340px, 100%); padding: 22px 20px 16px; text-align: center; transform: scale(1.12); transition: transform .6s var(--spring); }
+#dlg.show .sheet { transform: none; }
+#dlg h3 { margin: 0 0 6px; font-size: 18px; }
+#dlg p { margin: 0 0 18px; font-size: 15px; color: var(--sub); }
+
+/* ---------- 全螢幕編輯器 ---------- */
+#ed { position: fixed; inset: 0; z-index: 50; background: #000; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+#ed[hidden] { display: none; }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* 浮在截圖上的清玻璃（不加白底）：只有亮邊、一點點飽和度 */
+.gl { color: #fff; text-shadow: 0 .5px 2.5px rgba(0,0,0,.65); background: rgba(255,255,255,.06); border-radius: 999px;
+      -webkit-backdrop-filter: blur(3px) saturate(1.7); backdrop-filter: blur(3px) saturate(1.7);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.26), inset 1.5px 1.5px 1px -1px rgba(255,255,255,.8), inset -1px -1px 1px -1px rgba(255,255,255,.45), 0 10px 28px rgba(0,0,0,.36); }
+.edui { transition: opacity .3s, transform .6s var(--spring); }
+#tools { position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px;
+         max-width: calc(100vw - 128px - env(safe-area-inset-left) - env(safe-area-inset-right)); overflow-x: auto; scrollbar-width: none; }
+#tools::-webkit-scrollbar { display: none; }
+#tools button { display: flex; align-items: center; gap: 5px; height: 38px; padding: 0 12px; border-radius: 999px; font-size: 14px; white-space: nowrap; flex: none;
+                transition: transform .5s var(--spring), background .2s; }
+#tools button svg.i { width: 18px; height: 18px; }
+#tools button:active { transform: scale(1.08); background: rgba(255,255,255,.16); transition: transform .1s; }
+#tools button.on { color: #6CB6FF; }
+#tools button.main { background: var(--fill); font-weight: 700; text-shadow: none; }
+#tools i.sep { width: 1px; margin: 9px 3px; background: rgba(255,255,255,.3); flex: none; }
+#ed.panel #tools { opacity: 0; pointer-events: none; transform: translateX(-50%) scale(.9); }
+#ed.panel #exitBtn { opacity: 0; pointer-events: none; transform: scale(.8); }
+#exitBtn { position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: calc(env(safe-area-inset-left) + 10px); width: 46px; height: 46px; display: grid; place-items: center;
+           transition: transform .5s var(--spring); }
+#exitBtn:active { transform: scale(1.1); transition: transform .1s; }
+#zoomChip { position: absolute; left: calc(env(safe-area-inset-left) + 12px); bottom: calc(env(safe-area-inset-bottom) + 12px); height: 36px; padding: 0 14px; font-size: 14px;
+            display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; transform: scale(.8); transition: opacity .25s, transform .6s var(--spring); }
+#zoomChip.on { opacity: 1; pointer-events: auto; transform: none; }
+#zoomChip svg.i { width: 16px; height: 16px; }
+#loupe { position: absolute; left: 0; top: 0; width: 132px; height: 132px; border-radius: 50%; overflow: hidden; pointer-events: none; opacity: 0;
+         box-shadow: 0 0 0 1.5px rgba(255,255,255,.9), 0 12px 30px rgba(0,0,0,.55); transition: opacity .15s; }
+#loupe.on { opacity: 1; }
+#loupe canvas { width: 100%; height: 100%; display: block; }
+#edEmpty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #fff; text-align: center; pointer-events: none; padding: 20px; }
+#edEmpty b { font-size: 19px; }
+#edEmpty span { font-size: 15px; color: rgba(255,255,255,.7); }
+#edEmpty .btn { pointer-events: auto; flex: none; padding: 0 22px; height: 44px; }
+#turn { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.35); z-index: 5; }
+#turn[hidden] { display: none; }
+#turn .sheet { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 28px 24px 18px; max-width: 320px; }
+#turn .ph { width: 42px; height: 70px; border-radius: 10px; box-shadow: inset 0 0 0 3px var(--text); margin: 4px 0 12px; animation: turn 2.6s var(--spring) infinite; }
+@keyframes turn { 0%, 20% { transform: rotate(0); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+#turn b { font-size: 19px; }
+#turn span { font-size: 14px; color: var(--sub); }
+#turn .btn { margin-top: 10px; width: 100%; }
+
+/* 面板：選中項目的設定，放在項目的另一側；直屏時從下面升起 */
+#panel { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 12px); bottom: calc(env(safe-area-inset-bottom) + 12px); left: calc(env(safe-area-inset-left) + 12px);
+         width: min(340px, 46vw); overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 22px; touch-action: pan-y;
+         opacity: 0; pointer-events: none; transform: translateX(-28px) scale(.94); transition: opacity .2s, transform .6s var(--spring); }
+#panel.right { left: auto; right: calc(env(safe-area-inset-right) + 12px); transform: translateX(28px) scale(.94); }
+#panel.show { opacity: 1; pointer-events: auto; transform: none; }
+/* 拖動按鍵時：面板淡出、玻璃停掉模糊。拖動每一幀都重畫截圖，面板底下的大範圍模糊跟著重算，手機上會很卡 */
+#ed.dragging #panel.show { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .12s, visibility 0s .12s; }
+#ed.dragging .gl { -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (orientation: portrait) {
+  #panel, #panel.right { left: 8px; right: 8px; width: auto; top: auto; max-height: 58%; bottom: calc(env(safe-area-inset-bottom) + 8px); transform: translateY(48px) scale(.96); }
+  #panel.show { transform: none; }
+}
+.ptitle { display: flex; align-items: center; position: sticky; top: -14px; margin: -14px -18px 0; padding: 14px 18px 6px; z-index: 2; }
+.ptitle h2 { flex: 1; margin: 0; font-size: 20px; }
+.ptitle .btn { flex: none; height: 36px; padding: 0 16px; font-size: 15px; }
+.f { margin-top: 16px; }
+.lb { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; margin-bottom: 8px; }
+.lb span:last-child { color: var(--sub); font-variant-numeric: tabular-nums; }
+.note { font-size: 13px; color: var(--sub); margin: 7px 0 0; }
+.note.strong { color: var(--text); font-size: 14px; }
+.swrow { display: flex; align-items: center; gap: 12px; margin-top: 16px; font-size: 15px; cursor: pointer; }
+.swrow span { flex: 1; }
+.key { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 46px; padding: 0 16px; margin-top: 8px; border-radius: 14px;
+       background: var(--cell2); font-size: 15px; transition: transform .5s var(--spring); }
+.key:active { transform: scale(1.02); transition: transform .1s; }
+.key b { color: var(--accent); }
+.key.wait b { color: var(--warn); animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .4; } }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; margin-top: 8px; }
+.grid button { height: 40px; border-radius: 12px; background: var(--cell2); font-size: 14px; transition: transform .4s var(--spring); }
+.grid button:active { transform: scale(1.08); background: var(--press); transition: transform .1s; }
+.grid h4 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 13px; color: var(--sub); font-weight: 400; }
+.warn { color: var(--warn); font-size: 13px; margin-top: 6px; }
+.btn.wide { width: 100%; margin-top: 18px; flex: none; }
+.btn.danger { color: var(--danger); }
+
+/* ---------- 輪盤軌跡：主頁的預覽、全螢幕採樣 ---------- */
+#hp { position: relative; height: 230px; border-radius: 16px; overflow: hidden; background: #0A0F1C; }
+#hp canvas { display: block; width: 100%; height: 100%; }
+#handSt { margin: 14px 6px 0; font-size: 15px; color: var(--sub); }
+#handSt b { display: block; color: var(--text); font-size: 17px; }
+#handSp .f { margin: 16px 6px 4px; }
+#hr { position: fixed; inset: 0; z-index: 70; background: linear-gradient(#0B1224, #04060C); color: #fff; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#hc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hpan { position: absolute; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: 26px; background: rgba(255,255,255,.07);
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), inset 1.5px 1.5px 1px -1px rgba(255,255,255,.5);
+        right: calc(env(safe-area-inset-right) + 16px); top: 50%; transform: translateY(-50%); width: min(350px, 45vw); max-height: calc(100% - 24px); overflow-y: auto; touch-action: pan-y; }
+#hpan h2 { margin: 0; font-size: 20px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+#hpan h2 span { font-size: 15px; font-weight: 400; color: rgba(255,255,255,.7); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#hpan p { margin: 0; font-size: 14px; color: rgba(255,255,255,.78); }
+#hpan .bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,.16); overflow: hidden; flex: none; }
+#hpan .bar i { display: block; height: 100%; border-radius: 3px; background: #3291FF; transition: width .4s var(--spring); }
+#hpan .say { min-height: 20px; font-size: 15px; font-weight: 700; }
+#hpan .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#hpan .nums div { padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.07); font-size: 12px; color: rgba(255,255,255,.65); }
+#hpan .nums b { display: block; font-size: 16px; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#hpan .btns { margin-top: 2px; }
+#hpan .btn { height: 42px; background: rgba(255,255,255,.12); font-size: 15px; }
+#hpan .btn.main { background: var(--fill); }
+@media (orientation: portrait) { #hpan { left: 14px; right: 14px; width: auto; top: calc(env(safe-area-inset-top) + 12px); transform: none; max-height: 46%; } }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 0s !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<main id="home">
+  <section class="card hero">
+    <div class="st"><i id="dot"></i><h1 id="state">正在連線…</h1></div>
+    <p id="detail"></p>
+    <div class="chain" id="chain"></div>
+  </section>
+
+  <div class="hdr">鍵位</div>
+  <section class="card pv">
+    <div id="pv"><canvas id="pvc"></canvas>
+      <div id="pvEmpty"><b>還沒有遊戲截圖</b>在遊戲裡截一張圖再上傳，按鍵會畫在截圖上</div>
+</div>
+    <div class="btns">
+      <label class="btn"><svg class="i" data-i="image"></svg>上傳截圖<input type="file" id="file" accept="image/*"></label>
+      <button class="btn main" id="openBtn"><svg class="i" data-i="expand"></svg>全螢幕編輯</button>
+    </div>
+  </section>
+  <p class="foot" id="sizeNote"></p>
+
+  <div class="hdr">畫面</div>
+  <section class="group">
+    <div class="row col"><div class="top"><span class="tile" style="background:#FF9F0A"><svg class="i" data-i="rotate"></svg></span><span class="t">手機橫放方向</span></div>
+      <div id="rot"></div></div>
+  </section>
+  <p class="foot">方向選錯時按鍵會點到畫面的另一側，換另一個方向保存即可。開著 APP 時會自動跟隨手機方向。</p>
+
+  <div class="hdr">遊戲游標</div>
+  <section class="group">
+    <div class="row col"><div class="top"><span class="tile" style="background:#3291FF"><svg class="i" data-i="cursor"></svg></span><span class="t">呼出游標</span></div>
+      <div id="cur"></div></div>
+  </section>
+  <p class="foot" id="curNote"></p>
+
+  <div class="hdr">輪盤軌跡</div>
+  <section class="card pv">
+    <div id="hp"><canvas id="hpc"></canvas></div>
+    <div id="handSt"></div>
+    <div id="handSp"></div>
+    <div class="btns">
+      <button class="btn" id="handDemo"><svg class="i" data-i="play"></svg>試播</button>
+      <button class="btn main" id="handRec"><svg class="i" data-i="joy"></svg><span>開始採樣</span></button>
+    </div>
+    <button class="btn wide danger" id="handClr" style="margin-top:10px">恢復內建輪盤</button>
+  </section>
+  <p class="foot">用手指在這支手機上推 30 次（15 次推出、15 次轉向，約 2 分鐘），S3-B 推輪盤時就照你的速度、弧度走。所有遊戲共用，和 APP 錄的是同一份。</p>
+
+  <section id="osSec">
+    <div class="hdr">手機系統</div>
+    <section class="group">
+      <div class="row col"><div class="top"><span class="tile" style="background:#30D158"><svg class="i" data-i="phone"></svg></span><span class="t">S3-B 接的是</span></div>
+        <div id="os"></div></div>
+    </section>
+    <p class="foot" id="osNote"></p>
+  </section>
+
+  <section id="snSec" hidden>
+    <div class="hdr">USB 識別</div>
+    <section class="group"><div class="row col" id="rename"></div><div class="row col" id="sn"></div>
+      <div class="row col" id="maker"></div><div class="row col" id="iface"></div>
+      <div class="row col" id="revision"></div><div class="row col" id="pair"></div></section>
+    <p class="foot" id="snNote"></p>
+  </section>
+
+  <div class="hdr">說明</div>
+  <section class="group acc" id="help"></section>
+
+  <div class="hdr">Wi-Fi</div>
+  <section class="group">
+    <div class="row"><span class="tile" style="background:#0A84FF"><svg class="i" data-i="wifi"></svg></span><span class="t">熱點</span><span class="v" id="ssid">CHY-…</span></div>
+    <div class="row col"><div class="top"><span class="tile" style="background:#8E8E93"><svg class="i" data-i="lock"></svg></span><span class="t">更改密碼<small>改了之後要用新密碼重新連線</small></span></div>
+      <input class="field-in" type="password" id="pass" placeholder="新密碼（8–63 個英文、數字或符號）" autocomplete="new-password">
+      <button class="btn" id="passBtn">更改密碼</button></div>
+    <button class="row danger" id="offBtn"><span class="tile" style="background:#FF453A"><svg class="i" data-i="power"></svg></span><span class="t">關閉 Wi-Fi</span></button>
+  </section>
+  <p class="foot">網址 http://192.168.4.1/CHY.html。S3-B 開機時熱點是關的：按一下板上的 BOOT 鍵打開，燈會亮藍色；再按一次、按「關閉 Wi-Fi」，或 5 分鐘沒人用這個網頁就會關閉。打遊戲時熱點關著，不影響延遲。</p>
+  <p class="foot" id="diag" hidden></p>
+
+  <div class="hdr">備份</div>
+  <section class="group">
+    <button class="row act" id="dlBtn"><span class="tile" style="background:#5E5CE6"><svg class="i" data-i="download"></svg></span><span class="t">下載備份</span></button>
+    <label class="row act"><span class="tile" style="background:#5E5CE6"><svg class="i" data-i="upload"></svg></span><span class="t">匯入備份<small>匯入後要按保存才會寫進 S3-B</small></span><input type="file" id="bin" accept=".bin,application/octet-stream"></label>
+    <button class="row act" id="reloadBtn"><span class="tile" style="background:#8E8E93"><svg class="i" data-i="refresh"></svg></span><span class="t">重新讀取 S3-B 上的鍵位</span></button>
+  </section>
+</main>
+
+<div id="ed" hidden>
+  <canvas id="cv"></canvas>
+  <div id="edEmpty"><b>上傳一張遊戲截圖</b><span>按鍵會畫在截圖上，照著遊戲的按鈕擺</span><label class="btn main"><svg class="i" data-i="image"></svg>上傳截圖<input type="file" id="file2" accept="image/*"></label></div>
+  <div id="loupe"><canvas id="lc"></canvas></div>
+  <button class="gl edui" id="exitBtn" aria-label="退出"><svg class="i" data-i="close"></svg></button>
+  <div class="gl edui" id="tools">
+    <button data-add="1"><svg class="i" data-i="plus"></svg>按鍵</button>
+    <button data-add="3"><svg class="i" data-i="swipe"></svg>滑動</button>
+    <button data-add="4"><svg class="i" data-i="menu"></svg>多功能</button>
+    <button data-add="5"><svg class="i" data-i="bag"></svg>背包</button>
+    <button id="joyBtn"><svg class="i" data-i="joy"></svg>輪盤</button>
+    <button id="lookBtn"><svg class="i" data-i="eye"></svg>視角</button>
+    <i class="sep"></i>
+    <button id="undoBtn"><svg class="i" data-i="undo"></svg>復原</button>
+    <button id="testBtn"><svg class="i" data-i="hand"></svg>測試</button>
+    <button class="main" id="saveBtn"><svg class="i" data-i="check"></svg>保存</button>
+  </div>
+  <button class="gl" id="zoomChip"><svg class="i" data-i="zoom"></svg><span>1.0×</span></button>
+  <section class="sheet" id="panel"></section>
+  <div id="turn" hidden><div class="sheet"><div class="ph"></div><b>請把手機橫過來</b><span>截圖是橫的，橫著編輯按鍵比較大、比較好對準。</span>
+    <button class="btn" id="turnBtn">直接在直屏編輯</button></div></div>
+</div>
+
+<div id="hr" hidden><canvas id="hc"></canvas><section id="hpan"></section></div>
+
+<div id="sync" class="sheet"><span id="syncText">鍵位還沒寫入 S3-B</span><button class="btn" id="readBtn" hidden>讀回</button><button class="btn main" id="syncBtn">寫入</button></div>
+<div id="toast" class="sheet"></div>
+<div id="dlg"><div class="sheet"><h3></h3><p></p><div class="btns"><button class="btn" id="dlgNo">取消</button><button class="btn main" id="dlgYes">確定</button></div></div></div>
+
+<script src="/profile.js"></script>
+<script src="/hand.js"></script>
+<script>
+'use strict';
+const P = Profile, $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+const COLORS = { 1: '#ef5350', 2: '#ffa726', 3: '#ab47bc', 4: '#26c6da', 5: '#8d6e63' };
+const JOY = 'joy', LOOK = 'look', CURSOR = 'cursor', DUMMY = 'dummy';
+let iosMode = false, dummy = null;                    // iPhone 模式的墊底手指位置（S3-B 另外存，不在鍵位裡）
+
+let rev = -1, saving = false, appChanged = false;     // S3-B 的鍵位版本；APP 在這裡有未保存修改時寫入了新鍵位
+let p = P.defaults(), board = '', sel = null, shot = null, flags = -1, since = 0, test = false, capture = null;
+const hist = [];
+
+// ------------------------------------------------------------ 圖示（24 格，和 APP 同一組線條）
+const ICONS = {
+  keyboard: 'M5,6h14a2.5,2.5 0 0 1 2.5,2.5v7a2.5,2.5 0 0 1 -2.5,2.5h-14a2.5,2.5 0 0 1 -2.5,-2.5v-7a2.5,2.5 0 0 1 2.5,-2.5zM6.5,10h.01M9.8,10h.01M13.2,10h.01M16.5,10h.01M8,14h8',
+  chip: 'M8.5,6h7a2.5,2.5 0 0 1 2.5,2.5v7a2.5,2.5 0 0 1 -2.5,2.5h-7a2.5,2.5 0 0 1 -2.5,-2.5v-7a2.5,2.5 0 0 1 2.5,-2.5zM9.5,3v3M14.5,3v3M9.5,18v3M14.5,18v3M3,9.5h3M3,14.5h3M18,9.5h3M18,14.5h3',
+  phone: 'M9.3,2.5h5.4a2.8,2.8 0 0 1 2.8,2.8v13.4a2.8,2.8 0 0 1 -2.8,2.8h-5.4a2.8,2.8 0 0 1 -2.8,-2.8v-13.4a2.8,2.8 0 0 1 2.8,-2.8zM10.5,18.5h3',
+  globe: 'M12,3a9,9 0 1 0 0,18a9,9 0 1 0 0,-18M3.5,12h17M12,3c2.4,2.7 3.6,5.7 3.6,9s-1.2,6.3 -3.6,9c-2.4,-2.7 -3.6,-5.7 -3.6,-9s1.2,-6.3 3.6,-9z',
+  image: 'M5,4.5h14a2,2 0 0 1 2,2v11a2,2 0 0 1 -2,2h-14a2,2 0 0 1 -2,-2v-11a2,2 0 0 1 2,-2zM3.5,16l5,-5l4,4l3,-3l5,5M15.5,8.5h.01',
+  expand: 'M4,9.5v-5.5h5.5M20,9.5v-5.5h-5.5M4,14.5v5.5h5.5M20,14.5v5.5h-5.5',
+  cursor: 'M6,3.8l12.5,8l-5.9,1.2l-3.4,5.2z',
+  rotate: 'M3.5,10h11a1.5,1.5 0 0 1 1.5,1.5v6a1.5,1.5 0 0 1 -1.5,1.5h-11a1.5,1.5 0 0 1 -1.5,-1.5v-6a1.5,1.5 0 0 1 1.5,-1.5zM13,3.5a7,7 0 0 1 7.5,6M18.3,7.8l2.2,1.7l1.6,-2.3',
+  wifi: 'M2.5,9.2a14,14 0 0 1 19,0M5.5,12.7a9.5,9.5 0 0 1 13,0M8.5,16.2a5,5 0 0 1 7,0M12,19.5h.01',
+  lock: 'M6.5,11h11a1.5,1.5 0 0 1 1.5,1.5v6a1.5,1.5 0 0 1 -1.5,1.5h-11a1.5,1.5 0 0 1 -1.5,-1.5v-6a1.5,1.5 0 0 1 1.5,-1.5zM8,11v-3a4,4 0 0 1 8,0v3',
+  power: 'M12,3v8M7.2,6.3a7.5,7.5 0 1 0 9.6,0',
+  download: 'M12,4v11M7.5,10.5l4.5,4.5l4.5,-4.5M5,19.5h14',
+  upload: 'M12,15v-11M7.5,8.5l4.5,-4.5l4.5,4.5M5,19.5h14',
+  refresh: 'M19.5,12a7.5,7.5 0 1 1 -2.2,-5.3M19.8,4v4.6h-4.6',
+  close: 'M6.5,6.5l11,11M17.5,6.5l-11,11',
+  plus: 'M12,5v14M5,12h14',
+  swipe: 'M6,18l11,-11M9,6.5h8.5v8.5',
+  bag: 'M7,8h10a2,2 0 0 1 2,2v8a2,2 0 0 1 -2,2h-10a2,2 0 0 1 -2,-2v-8a2,2 0 0 1 2,-2zM9,8v-1.5a3,3 0 0 1 6,0v1.5M9,13.5h6',
+  menu: 'M12,4a8,8 0 1 0 0,16a8,8 0 1 0 0,-16M12,10a2,2 0 1 0 0,4a2,2 0 1 0 0,-4',
+  joy: 'M12,3.5a8.5,8.5 0 1 0 0,17a8.5,8.5 0 1 0 0,-17M12,8.5a3.5,3.5 0 1 0 0,7a3.5,3.5 0 1 0 0,-7',
+  eye: 'M2.5,12s3.5,-6.5 9.5,-6.5s9.5,6.5 9.5,6.5s-3.5,6.5 -9.5,6.5s-9.5,-6.5 -9.5,-6.5zM12,9a3,3 0 1 0 0,6a3,3 0 1 0 0,-6',
+  undo: 'M9,13.5l-5,-5l5,-5M4,8.5h10.5a5.5,5.5 0 0 1 0,11h-3.5',
+  hand: 'M9,11.5v-6a1.5,1.5 0 0 1 3,0v5M12,10v-1.5a1.5,1.5 0 0 1 3,0v2M15,10.5a1.5,1.5 0 0 1 3,0v4a6,6 0 0 1 -6,6h-.8a5,5 0 0 1 -4,-2l-2.7,-3.6a1.5,1.5 0 0 1 2.3,-1.9l2.2,2',
+  check: 'M5,12.5l4.5,4.5l9.5,-10',
+  zoom: 'M10.5,4a6.5,6.5 0 1 0 0,13a6.5,6.5 0 1 0 0,-13M15.5,15.5l5,5',
+  chev: 'M9.5,5.5l6.5,6.5l-6.5,6.5',
+  play: 'M8,5.5l10.5,6.5l-10.5,6.5z',
+};
+const icon = (name, cls) => `<svg class="i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24"><path d="${ICONS[name]}"/></svg>`;
+for (const s of $$('svg[data-i]')) { s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = `<path d="${ICONS[s.dataset.i]}"/>`; }
+
+// ------------------------------------------------------------ 彈簧（和 APP 的 Spring.java 同一組參數：response 秒、dampingRatio）
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+class Spring {
+  constructor(response, damping, cb, eps = .001) {
+    const w = 2 * Math.PI / response;
+    this.k = w * w; this.c = 2 * damping * w; this.cb = cb; this.eps = eps;
+    this.x = this.t = this.v = 0; this.on = false; this.tick = n => this.step(n);
+  }
+  set(x) { this.x = this.t = x; this.v = 0; this.cb(x); return this; }
+  to(t, v) {
+    this.t = t;
+    if (v !== undefined) this.v = v;
+    if (reduce) { this.set(t); this.fin(); return this; }
+    if (!this.on) { this.on = true; this.last = performance.now(); requestAnimationFrame(this.tick); }
+    return this;
+  }
+  then(f) { this.done = f; if (!this.on) this.fin(); return this; }
+  fin() { if (this.done) { const f = this.done; this.done = null; f(); } }
+  step(now) {
+    const dt = Math.min(.05, (now - this.last) / 1000), n = Math.max(1, Math.ceil(dt / .004)), h = dt / n;
+    this.last = now;
+    for (let i = 0; i < n; i++) { this.v += (-this.k * (this.x - this.t) - this.c * this.v) * h; this.x += this.v * h; }
+    if (Math.abs(this.x - this.t) < this.eps && Math.abs(this.v) < this.eps * 20) { this.x = this.t; this.v = 0; this.on = false; }
+    this.cb(this.x);
+    if (this.on) requestAnimationFrame(this.tick); else this.fin();
+  }
+}
+// CSS 的轉場也用同一條彈簧曲線（瀏覽器支援 linear() 時）
+(() => {
+  const w = 2 * Math.PI / .5, z = .74, wd = w * Math.sqrt(1 - z * z), pts = [];
+  for (let i = 0; i <= 48; i++) { const t = i / 48 * .6; pts.push((1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t))).toFixed(3)); }
+  pts[48] = '1';
+  if (CSS.supports('transition-timing-function', 'linear(0, 1)')) document.documentElement.style.setProperty('--spring', `linear(${pts.join(', ')})`);
+})();
+
+// ------------------------------------------------------------ 小工具
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+let toastTimer;
+function toast(s) { const t = $('#toast'); t.textContent = s; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in attrs || {}) if (k === 'on') for (const ev in attrs.on) e.addEventListener(ev, attrs.on[ev]); else if (k in e) e[k] = attrs[k]; else e.setAttribute(k, attrs[k]);
+  for (const c of kids) if (c != null) e.append(c);
+  return e;
+}
+function ask(title, msg, ok) {                        // 霧白對話框，取代瀏覽器的 confirm
+  const d = $('#dlg');
+  d.querySelector('h3').textContent = title; d.querySelector('p').textContent = msg; $('#dlgYes').textContent = ok || '確定';
+  d.classList.add('show');
+  return new Promise(res => {
+    const end = v => { d.classList.remove('show'); $('#dlgYes').onclick = $('#dlgNo').onclick = d.onclick = null; res(v); };
+    $('#dlgYes').onclick = () => end(true); $('#dlgNo').onclick = () => end(false);
+    d.onclick = e => { if (e.target === d) end(false); };
+  });
+}
+function snapshot() { return JSON.stringify(p); }
+function commit() {                                   // 每次改動後記一筆，可以連續復原
+  const s = snapshot();
+  if (hist[hist.length - 1] !== s) hist.push(s);
+  if (hist.length > 100) hist.shift();
+  $('#undoBtn').disabled = hist.length < 2;
+  dirty();
+  draw();
+}
+function dirty() {
+  $('#sync').classList.toggle('show', (appChanged || hex(P.toBytes(p)) !== board) && flags >= 0 && !(edOpen && sel));
+  $('#syncText').textContent = appChanged ? 'APP 改過 S3-B 的鍵位' : '鍵位還沒寫入 S3-B';
+  $('#readBtn').hidden = !appChanged;
+  cursorUI();
+}
+
+// ------------------------------------------------------------ 玻璃控件
+// 分段選擇：按在選中的那格上拖動，玻璃跟著手指；點別格時玻璃滑過去，路上是清玻璃、到了變回霧白
+function tabs(items, on, set) {
+  const n = items.length, e = el('div', { className: 'tabs' }), k = el('i', { className: 'knob' });
+  k.style.width = `calc((100% - 6px) / ${n})`;
+  e.append(k);
+  const bs = items.map(s => { const b = el('button', { type: 'button', textContent: s }); e.append(b); return b; });
+  let cur = on, drag = null, pending = null;
+  const press = new Spring(.3, .62, v => k.style.setProperty('--p', Math.max(0, v)), .002).set(0);
+  const pos = new Spring(.4, .8, x => {
+    k.style.left = `calc(3px + ${x} * (100% - 6px) / ${n})`;
+    press.to(drag && drag.moved || Math.abs(x - cur) > .06 || (drag && drag.on) ? 1 : 0);
+  }, .002).set(on);
+  const mark = () => bs.forEach((b, i) => b.classList.toggle('on', i === cur));
+  mark();
+  e.select = i => { cur = i; mark(); pos.to(i); };
+  const at = ev => { const r = e.getBoundingClientRect(); return clamp((ev.clientX - r.left - 3) / ((r.width - 6) / n) - .5, 0, n - 1); };
+  e.addEventListener('pointerdown', ev => {
+    const x = at(ev), i = Math.round(x);
+    drag = { x0: ev.clientX, i, on: i === cur, moved: false };
+    e.setPointerCapture(ev.pointerId);
+    if (drag.on) press.to(1);
+  });
+  e.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    if (!drag.moved && (!drag.on || Math.abs(ev.clientX - drag.x0) < 4)) return;
+    drag.moved = true;
+    pos.set(at(ev)); press.to(1);
+  });
+  const up = ev => {
+    if (!drag) return;
+    const i = drag.moved ? Math.round(pos.x) : drag.i;
+    drag = null;
+    if (i !== cur) { cur = i; mark(); pending = i; }
+    pos.to(cur).then(() => { if (pending !== null) { const q = pending; pending = null; set(q); } });   // 玻璃到了才套用（面板可能會重畫）
+    if (!pos.on) press.to(0);
+  };
+  e.addEventListener('pointerup', up);
+  e.addEventListener('pointercancel', up);
+  return e;
+}
+// 開關：圓鈕按住時放大成清玻璃，可以拖，也可以點
+function switcher(on, set) {
+  const e = el('div', { className: 'sw', role: 'switch' }), k = el('i', { className: 'knob' });
+  e.append(k);
+  let v = on, drag = null;
+  const pos = new Spring(.38, .7, x => e.style.setProperty('--x', x), .002).set(on ? 1 : 0);
+  const press = new Spring(.3, .6, x => k.style.setProperty('--p', Math.max(0, x)), .002).set(0);
+  const go = nv => { press.to(0); pos.to(nv ? 1 : 0).then(() => { if (nv !== v) { v = nv; set(v); } }); };
+  e.toggle = () => go(!v);
+  e.addEventListener('pointerdown', ev => { ev.stopPropagation(); drag = { x0: ev.clientX, s: pos.x, moved: false }; e.setPointerCapture(ev.pointerId); press.to(1); });
+  e.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    const dx = ev.clientX - drag.x0;
+    if (!drag.moved && Math.abs(dx) < 3) return;
+    drag.moved = true; pos.set(clamp(drag.s + dx / 20, 0, 1));
+  });
+  const up = () => { if (!drag) return; const m = drag.moved; drag = null; go(m ? pos.x > .5 : !v); };
+  e.addEventListener('pointerup', up);
+  e.addEventListener('pointercancel', up);
+  e.addEventListener('click', ev => ev.stopPropagation());
+  return e;
+}
+// 滑桿：按住圓鈕放大成清玻璃；點軌道其他地方時圓鈕彈過去
+function sliderEl(t0, input, done) {
+  const s = el('div', { className: 'sl' }), k = el('i', { className: 'knob' });
+  s.append(el('span', { className: 'rail' }, el('b')), k);
+  let t = t0, drag = null;
+  const pos = new Spring(.3, .82, x => s.style.setProperty('--t', x), .0005).set(t0);
+  const press = new Spring(.3, .6, x => k.style.setProperty('--p', Math.max(0, x)), .002).set(0);
+  const at = ev => { const r = s.getBoundingClientRect(); return { f: (ev.clientX - r.left - 19) / Math.max(1, r.width - 38), w: r.width - 38 }; };
+  s.addEventListener('pointerdown', ev => {
+    const { f, w } = at(ev), onKnob = Math.abs(f - t) * w < 26;
+    drag = { grab: onKnob ? t - f : 0 };
+    s.setPointerCapture(ev.pointerId);
+    press.to(1);
+    if (!onKnob) { t = clamp(f, 0, 1); pos.to(t); input(t); }
+  });
+  s.addEventListener('pointermove', ev => { if (!drag) return; t = clamp(at(ev).f + drag.grab, 0, 1); pos.set(t); input(t); });
+  const up = () => { if (!drag) return; drag = null; press.to(0); done(); };
+  s.addEventListener('pointerup', up);
+  s.addEventListener('pointercancel', up);
+  return s;
+}
+// 摺疊列：一次開一個
+function accordion(box, items) {
+  const all = [];
+  items.forEach(([title, body]) => {
+    const h = el('button', { className: 'row' }, el('span', { className: 't' }, title));
+    h.insertAdjacentHTML('beforeend', icon('chev', 'chev'));
+    const inner = el('div', { className: 'acc-in' }); inner.innerHTML = body;
+    const b = el('div', { className: 'acc-b' }, inner);
+    const sp = new Spring(.45, .86, o => {
+      b.style.height = o >= .999 ? 'auto' : Math.max(0, o) * inner.offsetHeight + 'px';
+      b.style.opacity = clamp(o, 0, 1) ** 2; h.style.setProperty('--o', o);
+    }, .001).set(0);
+    h.onclick = () => { const open = sp.t !== 1; for (const s of all) s.to(s === sp && open ? 1 : 0); };
+    all.push(sp);
+    box.append(h, b);
+  });
+}
+
+// ------------------------------------------------------------ 畫布（編輯器和主頁預覽共用同一個 draw）
+const cv = $('#cv'), ed = $('#ed'), pvc = $('#pvc'), lc = $('#lc');
+let ctx = cv.getContext('2d'), W = 1, H = 1, OX = 0, OY = 0, CW = 1, CH = 1, dpr = 1;   // 目前畫的目標：截圖區的大小和左上角、畫布大小
+let edOpen = false, fitW = 1, fitH = 1, zoom = 1, panX = 0, panY = 0, vw = 1, vh = 1;
+const X = v => OX + v * W, Y = v => OY + v * H;
+const short = () => Math.min(W, H);
+const radius = n => Math.max(9, n.size * short());
+const sprintR = () => P.sprintR(p) * H;
+
+function layout() {
+  dpr = devicePixelRatio || 1;
+  const a = p.screenW / p.screenH;
+  if (edOpen) {
+    vw = ed.clientWidth; vh = ed.clientHeight;
+    cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
+    fitW = vw; fitH = vw / a;
+    if (fitH > vh) { fitH = vh; fitW = vh * a; }
+    view();
+    $('#turn').hidden = turnOk || !(vh > vw * 1.15 && a > 1.15);
+  }
+  const box = $('#pv'), bw = box.parentElement.clientWidth - 28;   // 預覽：最高 300px
+  let w = bw, h = w / a;
+  if (h > 300) { h = 300; w = h * a; }
+  box.style.width = Math.floor(w) + 'px'; box.style.height = Math.floor(h) + 'px';
+  pvc.width = Math.round(Math.floor(w) * dpr); pvc.height = Math.round(Math.floor(h) * dpr);
+  draw(true);
+}
+function view() {                                     // 縮放後截圖不能拖出畫面；比畫面小時置中
+  W = fitW * zoom; H = fitH * zoom;
+  panX = W <= vw ? (vw - W) / 2 : clamp(panX, vw - W, 0);
+  panY = H <= vh ? (vh - H) / 2 : clamp(panY, vh - H, 0);
+  OX = panX; OY = panY;
+  const chip = $('#zoomChip');
+  chip.classList.toggle('on', zoom > 1.02);
+  chip.lastChild.textContent = zoom.toFixed(1) + '×';
+}
+function zoomAt(z, sx, sy) {
+  const u = (sx - panX) / (fitW * zoom), v = (sy - panY) / (fitH * zoom);
+  zoom = clamp(z, 1, 5);
+  panX = sx - u * fitW * zoom; panY = sy - v * fitH * zoom;
+  view();
+}
+const zoomSp = new Spring(.42, .9, z => { zoomAt(z, zoomSp.sx, zoomSp.sy); paint(); }, .001);
+function animateZoom(z, sx, sy) { zoomSp.x = zoom; zoomSp.sx = sx; zoomSp.sy = sy; zoomSp.to(z); }
+
+function lens(x, y, r, color) {                       // 清玻璃圓鈕：只提亮一點，看得到底下遊戲的按鈕
+  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r - 1, 0, 7); ctx.stroke();
+  const g = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+  g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(.55, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(255,255,255,.35)');
+  ctx.strokeStyle = g; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, Math.max(1, r - 2.5), 0, 7); ctx.stroke();
+}
+function label(s, x, y, size) {
+  ctx.font = `600 ${size}px -apple-system, "PingFang TC", "Noto Sans TC", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = .5;
+  ctx.fillStyle = '#fff'; ctx.fillText(s, x, y);
+  ctx.shadowColor = 'transparent';
+}
+function grip(x, y) {
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill();
+  ctx.fillStyle = '#3291FF'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
+}
+// 跑步小人：身體、前臂、後臂、前腿、後腿（相對鈕半徑），和 APP 的 EditorView 相同
+const RUNNER = [[.1, -.32, -.08, .1], [.08, -.25, .34, -.08, .5, -.25], [.05, -.25, -.25, -.22, -.38, .02], [-.08, .1, .22, .2, .14, .52], [-.08, .1, -.2, .38, -.52, .42]];
+function sprintButton(x, ringTop, y, b) {
+  ctx.strokeStyle = '#ffc04d'; ctx.lineWidth = 2;
+  if (y + b < ringTop) { ctx.beginPath(); ctx.moveTo(x, ringTop); ctx.lineTo(x, y + b); ctx.stroke(); }
+  lens(x, y, b, '#ffc04d');
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, b * .12); ctx.lineCap = 'round';
+  for (const s of RUNNER) { ctx.beginPath(); ctx.moveTo(x + s[0] * b, y + s[1] * b); for (let i = 2; i < s.length; i += 2) ctx.lineTo(x + s[i] * b, y + s[i + 1] * b); ctx.stroke(); }
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + .18 * b, y - .54 * b, .13 * b, 0, 7); ctx.fill();
+}
+
+let live = { t: [], c: [0, 0, 0] };
+function draw(all) {                                  // 編輯器開著畫編輯器，關著畫預覽
+  if (edOpen) paint();
+  if (!edOpen || all) {
+    const keep = [ctx, W, H, OX, OY, CW, CH];
+    ctx = pvc.getContext('2d'); CW = W = pvc.width / dpr; CH = H = pvc.height / dpr; OX = OY = 0;
+    scene();
+    [ctx, W, H, OX, OY, CW, CH] = keep;
+  }
+  $('#pvEmpty').style.display = shot ? 'none' : '';
+  $('#edEmpty').style.display = shot ? 'none' : '';
+}
+function paint() { ctx = cv.getContext('2d'); CW = vw; CH = vh; scene(); if (loupe) drawLoupe(); }
+let paintReq = 0;                                     // 拖動時一幀最多畫一次（觸控事件可能一幀來好幾個）
+function paintSoon() { if (!paintReq) paintReq = requestAnimationFrame(() => { paintReq = 0; paint(); }); }
+function scene() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, CW, CH);
+  if (shot) ctx.drawImage(shot, OX, OY, W, H);
+  ctx.fillStyle = shot ? 'rgba(0,0,0,.26)' : '#17171b'; ctx.fillRect(OX, OY, W, H);
+  if (!shot) { ctx.globalAlpha = .45; }
+  const fs = clamp(short() * .045, 10, 16);
+  if (p.lookOn) {
+    const l = X(p.lookX), t = Y(p.lookY), w = p.lookW * W, h = p.lookH * H;
+    ctx.fillStyle = sel === LOOK ? 'rgba(66,165,245,.4)' : 'rgba(66,165,245,.2)'; ctx.fillRect(l, t, w, h);
+    ctx.strokeStyle = '#42a5f5'; ctx.lineWidth = 2; ctx.strokeRect(l, t, w, h);
+    label('視角區域', l + w / 2, t + h / 2, fs);
+    grip(l + w, t + h);
+  }
+  if (p.joyOn && p.joyRangeOn) {                     // 輪盤中心隨機出現的範圍
+    const l = X(p.joyRangeX), t = Y(p.joyRangeY), w = p.joyRangeW * W, h = p.joyRangeH * H;
+    ctx.fillStyle = 'rgba(102,187,106,.08)'; ctx.fillRect(l, t, w, h);
+    ctx.strokeStyle = 'rgba(102,187,106,.8)'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.strokeRect(l, t, w, h); ctx.setLineDash([]);
+    grip(l + w, t + h);
+  }
+  if (p.joyOn) {
+    const x = X(p.joyX), y = Y(p.joyY), r = p.joyR * H;
+    ctx.fillStyle = sel === JOY ? 'rgba(102,187,106,.4)' : 'rgba(102,187,106,.2)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#66bb6a'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(x, y, r * .35, 0, 7); ctx.stroke();
+    if (p.sprintOn) sprintButton(x, y - r, Y(P.sprintY(p)), sprintR());
+    label('輪盤', x, y, fs);
+    grip(x + r, y);
+    if (p.sprintOn) grip(x + sprintR(), Y(P.sprintY(p)));   // 奔跑鈕自己的大小
+  }
+  for (const n of p.nodes) {
+    const x = X(n.x), y = Y(n.y), r = radius(n), color = COLORS[n.type];
+    if (n.type === P.SWIPE) {
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(X(n.x2), Y(n.y2)); ctx.stroke();
+      grip(X(n.x2), Y(n.y2));
+    }
+    if (n.type === P.BAG) {                           // 背包：虛線連到「關」（關閉背包時點的位置）
+      const cx = X(n.x2), cy = Y(n.y2);
+      ctx.strokeStyle = color + 'cc'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = color + 'b3'; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      label('關', cx, cy, 12);
+      label('開', x, y + r + 12, 12);
+    }
+    if (n.type === P.MENU && (n === sel || p.nodes.length < 12)) {   // 長按後手指能拖到的範圍
+      ctx.strokeStyle = color + '99'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.arc(x, y, n.menuR * H, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    }
+    lens(x, y, r, color);
+    if (n === sel) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 7); ctx.stroke(); }
+    const name = n.code ? P.keyName(n.code) : '?';
+    label(name, x, y, Math.min(fs, r * 2 * .9 / Math.max(1, name.length * .62)));
+    if (P.uses(p, n.code).length > 1) {               // 同一個鍵還用在別處
+      const k = r * .76;
+      ctx.fillStyle = '#ffb867'; ctx.beginPath(); ctx.arc(x + k, y - k, 7, 0, 7); ctx.fill();
+      ctx.fillStyle = '#14181d'; ctx.font = '700 11px sans-serif'; ctx.fillText('!', x + k, y - k + .5);
+    }
+  }
+  // 游標出現的位置：十字準星，可拖動
+  const cx = X(p.cursorX), cy = Y(p.cursorY), k = 13;
+  ctx.strokeStyle = sel === CURSOR ? '#fff' : 'rgba(255,255,255,.8)'; ctx.lineWidth = 2;
+  ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - k, cy); ctx.lineTo(cx - 4, cy); ctx.moveTo(cx + 4, cy); ctx.lineTo(cx + k, cy);
+  ctx.moveTo(cx, cy - k); ctx.lineTo(cx, cy - 4); ctx.moveTo(cx, cy + 4); ctx.lineTo(cx, cy + k);
+  ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 7); ctx.stroke();
+  ctx.shadowColor = 'transparent';
+  label('游標', cx, cy + k + 10, 11);
+  if (iosMode && dummy) {                             // iPhone：墊底手指，菱形
+    const dx = X(dummy.x), dy = Y(dummy.y);
+    ctx.fillStyle = sel === DUMMY ? '#ffb867' : 'rgba(255,184,103,.8)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(dx, dy - 10); ctx.lineTo(dx + 10, dy); ctx.lineTo(dx, dy + 10); ctx.lineTo(dx - 10, dy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    label('墊底', dx, dy + 20, 11);
+  }
+  ctx.globalAlpha = 1;
+  if (test && ctx.canvas === cv) {                    // 測試：S3-B 正在按的位置
+    for (const [x, y] of live.t) {
+      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(X(x), Y(y), 9, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#3291FF'; ctx.lineWidth = 3; ctx.stroke();
+    }
+    if (live.c[0]) { ctx.fillStyle = live.c[0] & 2 ? '#6fdc8c' : '#fff'; ctx.beginPath(); ctx.moveTo(X(live.c[1]), Y(live.c[2])); ctx.lineTo(X(live.c[1]) + 4, Y(live.c[2]) + 16); ctx.lineTo(X(live.c[1]) + 12, Y(live.c[2]) + 12); ctx.closePath(); ctx.fill(); }
+  }
+}
+
+// ------------------------------------------------------------ 放大鏡：手指拖動時，在手指上方放大顯示底下的位置
+let loupe = null;                                     // { x, y }：要放大的點（畫面座標）
+function drawLoupe() {
+  const L = 132, mag = 2.4, d = Math.round(L * dpr), l = $('#loupe');
+  if (lc.width !== d) { lc.width = lc.height = d; }
+  const c = lc.getContext('2d'), s = L / mag * dpr;
+  c.fillStyle = '#000'; c.fillRect(0, 0, d, d);
+  c.drawImage(cv, loupe.x * dpr - s / 2, loupe.y * dpr - s / 2, s, s, 0, 0, d, d);
+  c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1.5 * dpr; c.beginPath();
+  c.moveTo(d / 2 - 9 * dpr, d / 2); c.lineTo(d / 2 + 9 * dpr, d / 2); c.moveTo(d / 2, d / 2 - 9 * dpr); c.lineTo(d / 2, d / 2 + 9 * dpr); c.stroke();
+  let x = loupe.fx - L / 2, y = loupe.fy - L - 56;    // 放在手指上方；太靠上就放下面
+  if (y < 8) y = loupe.fy + 56;
+  l.style.transform = `translate(${clamp(x, 8, vw - L - 8)}px, ${clamp(y, 8, vh - L - 8)}px)`;
+  l.classList.add('on');
+}
+function hideLoupe() { loupe = null; $('#loupe').classList.remove('on'); }
+
+// ------------------------------------------------------------ 拖動、縮放
+function pick(x, y) {
+  const near = (ax, ay, r) => Math.hypot(x - ax, y - ay) <= r;
+  for (let i = p.nodes.length - 1; i >= 0; i--) { const n = p.nodes[i]; if ((n.type === P.SWIPE || n.type === P.BAG) && near(X(n.x2), Y(n.y2), 18)) return { item: n, part: 'end', ax: X(n.x2), ay: Y(n.y2) }; }
+  if (p.lookOn && near(X(p.lookX + p.lookW), Y(p.lookY + p.lookH), 20)) return { item: LOOK, part: 'size', ax: X(p.lookX + p.lookW), ay: Y(p.lookY + p.lookH) };
+  if (p.joyOn && near(X(p.joyX) + p.joyR * H, Y(p.joyY), 20)) return { item: JOY, part: 'size', ax: X(p.joyX) + p.joyR * H, ay: Y(p.joyY) };
+  if (p.joyOn && p.sprintOn && near(X(p.joyX) + sprintR(), Y(P.sprintY(p)), 20)) return { item: JOY, part: 'sprintSize', ax: X(p.joyX) + sprintR(), ay: Y(P.sprintY(p)) };
+  if (p.joyOn && p.sprintOn && near(X(p.joyX), Y(P.sprintY(p)), Math.max(18, sprintR()))) return { item: JOY, part: 'sprint', ax: X(p.joyX), ay: Y(P.sprintY(p)) };
+  for (let i = p.nodes.length - 1; i >= 0; i--) { const n = p.nodes[i]; if (near(X(n.x), Y(n.y), Math.max(20, radius(n) + 3))) return { item: n, ax: X(n.x), ay: Y(n.y) }; }
+  if (iosMode && dummy && near(X(dummy.x), Y(dummy.y), 22)) return { item: DUMMY, ax: X(dummy.x), ay: Y(dummy.y) };
+  if (near(X(p.cursorX), Y(p.cursorY), 22)) return { item: CURSOR, ax: X(p.cursorX), ay: Y(p.cursorY) };
+  if (p.joyOn && near(X(p.joyX), Y(p.joyY), p.joyR * H)) return { item: JOY, ax: X(p.joyX), ay: Y(p.joyY) };
+  if (p.joyOn && p.joyRangeOn) {
+    const r = X(p.joyRangeX + p.joyRangeW), b = Y(p.joyRangeY + p.joyRangeH);
+    if (near(r, b, 20)) return { item: JOY, part: 'rangeSize', ax: r, ay: b };
+    if (x >= X(p.joyRangeX) && x <= r && y >= Y(p.joyRangeY) && y <= b) return { item: JOY, part: 'range', ax: x, ay: y };
+  }
+  if (p.lookOn && x >= X(p.lookX) && x <= X(p.lookX + p.lookW) && y >= Y(p.lookY) && y <= Y(p.lookY + p.lookH)) return { item: LOOK, ax: x, ay: y };
+  return null;
+}
+const pts = new Map();
+let g = null, lastTap = 0, lastTapX = 0, lastTapY = 0;  // g：目前的手勢 item／pan／pinch／none
+const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+function moveItem(it, part, dx, dy) {
+  if (it === LOOK) {
+    if (part === 'size') { p.lookW = clamp(p.lookW + dx, .05, 1 - p.lookX); p.lookH = clamp(p.lookH + dy, .05, 1 - p.lookY); }
+    else { p.lookX = clamp(p.lookX + dx, 0, 1 - p.lookW); p.lookY = clamp(p.lookY + dy, 0, 1 - p.lookH); }
+  } else if (it === JOY) {
+    if (part === 'rangeSize') { p.joyRangeW = clamp(p.joyRangeW + dx, .03, 1 - p.joyRangeX); p.joyRangeH = clamp(p.joyRangeH + dy, .03, 1 - p.joyRangeY); }
+    else if (part === 'range') { p.joyRangeX = clamp(p.joyRangeX + dx, 0, 1 - p.joyRangeW); p.joyRangeY = clamp(p.joyRangeY + dy, 0, 1 - p.joyRangeH); }
+    else if (part === 'size') P.setJoyR(p, clamp(p.joyR + dx * W / H, .03, .5));
+    else if (part === 'sprintSize') p.sprintSize = clamp(P.sprintR(p) + dx * W / H, .012, .3);
+    else if (part === 'sprint') p.sprintReach = clamp((p.joyY - P.sprintY(p) - dy) / p.joyR, 1.1, 8);   // 只能上下移動
+    else { p.joyX = clamp(p.joyX + dx, 0, 1); p.joyY = clamp(p.joyY + dy, 0, 1); }
+  } else if (it === CURSOR) { p.cursorX = clamp(p.cursorX + dx, 0, 1); p.cursorY = clamp(p.cursorY + dy, 0, 1); }
+  else if (it === DUMMY) { dummy.x = clamp(dummy.x + dx, 0, 1); dummy.y = clamp(dummy.y + dy, 0, 1); }
+  else if (part === 'end') { it.x2 = clamp(it.x2 + dx, 0, 1); it.y2 = clamp(it.y2 + dy, 0, 1); }
+  else { it.x = clamp(it.x + dx, 0, 1); it.y = clamp(it.y + dy, 0, 1); if (it.type === P.SWIPE) { it.x2 = clamp(it.x2 + dx, 0, 1); it.y2 = clamp(it.y2 + dy, 0, 1); } }
+}
+function endItem() {
+  if (!g || g.type !== 'item') return;
+  if (g.moved && g.item === DUMMY) saveDummy();
+  else if (g.moved) { commit(); if (g.item === sel) side(); }
+  ed.classList.remove('dragging');
+  hideLoupe();
+  paintSoon();
+}
+function pinchInfo() { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+cv.addEventListener('pointerdown', e => {
+  if (!shot && !p.nodes.length) return;
+  const q = local(e);
+  pts.set(e.pointerId, q);
+  cv.setPointerCapture(e.pointerId);
+  if (pts.size === 2) {                               // 第二根手指：改成雙指縮放和移動
+    endItem();
+    const m = pinchInfo();
+    g = { type: 'pinch', d0: m.d, z0: zoom, u: (m.x - panX) / W, v: (m.y - panY) / H };
+    return;
+  }
+  if (pts.size > 2) return;
+  const hit = pick(q.x, q.y);
+  if (hit) {
+    g = { type: 'item', ...hit, x: q.x, y: q.y, moved: false, touch: e.pointerType !== 'mouse' };
+    if (hit.item !== sel) select(hit.item);
+  } else g = { type: 'pan', x: q.x, y: q.y, moved: false };
+});
+cv.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId) || !g) return;
+  const q = local(e);
+  pts.set(e.pointerId, q);
+  if (g.type === 'pinch' && pts.size >= 2) {
+    const m = pinchInfo(), z = clamp(g.z0 * m.d / Math.max(1, g.d0), 1, 5);
+    zoom = z; panX = m.x - g.u * fitW * z; panY = m.y - g.v * fitH * z;
+    view(); paintSoon();
+  } else if (g.type === 'item') {
+    if (!g.moved && Math.hypot(q.x - g.x, q.y - g.y) < 3) return;
+    const dx = (q.x - g.x) / W, dy = (q.y - g.y) / H;
+    if (!g.moved) ed.classList.add('dragging');
+    g.moved = true; g.ax += q.x - g.x; g.ay += q.y - g.y; g.x = q.x; g.y = q.y;
+    moveItem(g.item, g.part, dx, dy);
+    if (g.touch) loupe = { x: g.ax, y: g.ay, fx: q.x, fy: q.y };
+    paintSoon();
+  } else if (g.type === 'pan') {
+    if (!g.moved && Math.hypot(q.x - g.x, q.y - g.y) < 6) return;
+    g.moved = true;
+    panX += q.x - g.x; panY += q.y - g.y; g.x = q.x; g.y = q.y;
+    view(); paintSoon();
+  }
+});
+const pointerEnd = e => {
+  if (!pts.delete(e.pointerId) || !g) return;
+  if (g.type === 'pinch') { if (pts.size < 2) g = { type: 'none' }; return; }
+  if (pts.size) return;
+  if (g.type === 'item') endItem();
+  else if (g.type === 'pan' && !g.moved && e.type === 'pointerup') {   // 點空白：取消選取；連點兩下：放大／還原
+    const q = local(e), now = performance.now();
+    if (now - lastTap < 320 && Math.hypot(q.x - lastTapX, q.y - lastTapY) < 30) { animateZoom(zoom > 1.3 ? 1 : 2.5, q.x, q.y); lastTap = 0; }
+    else { lastTap = now; lastTapX = q.x; lastTapY = q.y; select(null); }
+  }
+  g = null;
+};
+cv.addEventListener('pointerup', pointerEnd);
+cv.addEventListener('pointercancel', pointerEnd);
+cv.addEventListener('wheel', e => { e.preventDefault(); const q = local(e); zoomAt(zoom * Math.exp(-e.deltaY * .0025), q.x, q.y); paintSoon(); }, { passive: false });
+$('#zoomChip').onclick = () => animateZoom(1, vw / 2, vh / 2);
+async function saveDummy() {                          // 墊底位置直接存到 S3-B，不用按保存
+  try {
+    const r = await (await fetch('/api/dummy', { method: 'POST', body: dummy.x.toFixed(4) + ',' + dummy.y.toFixed(4) })).json();
+    toast(r.ok ? '墊底位置已存到 S3-B' : '墊底位置存檔失敗');
+  } catch (e) { toast('墊底位置存檔失敗，請確認已連上 S3-B 的 Wi-Fi'); }
+}
+
+// ------------------------------------------------------------ 面板（和 APP 懸浮編輯器的面板相同）
+function select(item) {
+  sel = item;
+  if (capture) stopCapture();
+  panel();
+  draw();
+}
+function side() {                                     // 面板放在選中項目的另一側
+  const x = sel && sel.x !== undefined ? sel.x : sel === JOY ? p.joyX : sel === CURSOR ? p.cursorX : sel === DUMMY ? dummy.x : p.lookX + p.lookW / 2;
+  $('#panel').classList.toggle('right', (OX + x * W) < vw / 2);
+}
+function field(to, name, value, input) {
+  const f = el('div', { className: 'f' }, el('div', { className: 'lb' }, el('span', {}, name), value));
+  if (input) f.append(input);
+  to.append(f);
+  return f;
+}
+function note(to, s, strong) { to.append(el('p', { className: 'note' + (strong ? ' strong' : '') }, s)); }
+function segments(to, name, items, on, set) { field(to, name, null, tabs(items, on, set)); }
+// 對數滑桿用在靈敏度：0.05 和 10 之間每一段都好調
+function slider(to, name, fmt, value, lo, hi, log, set) {
+  const toPos = v => log ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo);
+  const fromPos = t => log ? lo * Math.pow(hi / lo, t) : lo + t * (hi - lo);
+  const out = el('span', {}, fmt(value));
+  field(to, name, out, sliderEl(clamp(toPos(value), 0, 1), t => { const v = fromPos(t); out.textContent = fmt(v); set(v); draw(); }, commit));
+}
+function toggle(to, name, on, set) {
+  const s = switcher(on, set);
+  to.append(el('div', { className: 'swrow', on: { click: () => s.toggle() } }, el('span', {}, name), s));
+}
+function keyField(to, name, code, set, ok) {               // ok：只收這些鍵（不給就全部都收）
+  const b = el('button', { className: 'key' }, el('span', {}, name), el('b', {}, P.keyName(code)));
+  const grid = el('div', { className: 'grid', style: 'display:none' });
+  const done = c => {
+    if (ok && !ok(c)) { toast(`「${P.keyName(c)}」不能用在這裡，換一個鍵`); return; }
+    set(c); stopCapture(); commit(); panel();
+  };
+  b.onclick = () => {
+    if (capture && capture.button === b) { stopCapture(); return; }
+    if (capture) stopCapture();
+    capture = { button: b, grid, done };
+    b.classList.add('wait'); b.lastChild.textContent = '請按要綁定的鍵…';
+    grid.style.display = '';
+    if (!grid.childElementCount) for (const [gname, codes] of P.GROUPS) {
+      const use = ok ? codes.filter(ok) : codes;
+      if (use.length) grid.append(el('h4', {}, gname));
+      for (const c of use) grid.append(el('button', { textContent: P.keyName(c), on: { click: () => done(c) } }));
+    }
+    poll();                                           // 馬上進入編輯模式，S3-A 上按的鍵才收得到
+  };
+  to.append(b, grid);
+  const u = P.uses(p, code);
+  if (u.length > 1) to.append(el('div', { className: 'warn' }, '⚠ 同一個鍵同時用於：' + u.join('、')));
+  return b;
+}
+function stopCapture() {
+  if (!capture) return;
+  capture.button.classList.remove('wait');
+  capture.grid.style.display = 'none';
+  capture = null;
+  poll();
+}
+function removeButton(to, name, run) {
+  to.append(el('button', { className: 'btn wide danger', textContent: name, on: { click: () => { run(); sel = null; commit(); panel(); toast('已移除，按「復原」可以找回'); } } }));
+}
+
+// 左鍵要用來點畫面、滾輪沒有按住狀態，不能當游標鍵（和 APP 的 toggleAllowed 相同）
+const cursorKeyOk = c => c !== 0 && c !== 0xF0 && c < 0xF5;
+function cursorFields(box) {
+  keyField(box, '呼出按鍵', p.toggleCode, c => p.toggleCode = c, cursorKeyOk);
+  segments(box, '呼出方式', ['按一下切換', '按住顯示'], p.cursorHold ? 1 : 0, k => { p.cursorHold = k === 1; commit(); panel(); });
+}
+/** 主頁的「遊戲游標」：沒有 APP（iPhone）也能看到、更改呼出的按鍵 */
+function cursorUI() {
+  const box = $('#cur');
+  if (capture && box.contains(capture.button)) return;        // 正在等按鍵，別重畫掉
+  const s = [p.toggleCode, p.cursorHold, P.uses(p, p.toggleCode), iosMode].join();
+  if (box.dataset.s === s) return;
+  box.dataset.s = s;
+  box.replaceChildren();
+  cursorFields(box);
+  $('#curNote').textContent = iosMode ? 'iPhone 要先打開「設定 → 輔助使用 → 觸控 → AssistiveTouch」，不然按了也看不到游標。游標出現後，移動鼠標、按左鍵點擊。'
+    : 'Android 要裝 APP，並打開懸浮球，游標才會出現。有裝 APP 時，APP「設定」裡的按鍵和呼出方式會蓋過這裡。';
+}
+
+const MODE_NOTES = [                                  // 和 APP 的 OverlayService 相同
+  '按鍵按下時手指按住，放開就抬起。',
+  '按下先點一下，再按住到放開。適合要點兩下並按住的按鈕。',
+  '按住期間一直點，放開就停。',
+  '按住時不動作，放開按鍵時才點一下。',
+];
+function panel() {
+  const box = $('#panel'), scroll = box.scrollTop, same = box.dataset.sel === String(p.nodes.indexOf(sel)) + (typeof sel === 'string' ? sel : '');
+  box.replaceChildren();
+  box.classList.toggle('show', !!sel);
+  ed.classList.toggle('panel', !!sel);
+  dirty();
+  if (!sel) { box.dataset.sel = ''; return; }
+  box.dataset.sel = String(p.nodes.indexOf(sel)) + (typeof sel === 'string' ? sel : '');
+  side();
+  const title = sel === JOY ? '移動輪盤' : sel === LOOK ? '視角' : sel === CURSOR ? '游標' : sel === DUMMY ? '墊底手指' : '按鍵';
+  box.append(el('div', { className: 'ptitle' }, el('h2', {}, title), el('button', { className: 'btn main', textContent: '完成', on: { click: () => select(null) } })));
+  const px = v => Math.round(v) + ' px';
+  if (sel === JOY) {
+    ['上', '左', '下', '右'].forEach((s, i) => keyField(box, s, p.joyCodes[i], c => p.joyCodes[i] = c));
+    slider(box, '輪盤大小', px, p.joyR * p.screenH * 2, 60, 1000, false, v => P.setJoyR(p, clamp(v / 2 / p.screenH, .03, .5)));
+    toggle(box, 'Shift 奔跑', p.sprintOn, v => { p.sprintOn = v; commit(); panel(); });
+    note(box, '先把綠圈對準遊戲輪盤，再上下拖動奔跑鈕對準遊戲的奔跑圖示。' + (p.sprintToggle ? '按一下 Shift 開啟奔跑，之後往前（含左前、右前）都會跑，停下來再走也一樣；再按一下 Shift 關閉。' : '按住 Shift 和前進鍵奔跑。'));
+    if (p.sprintOn) {
+      segments(box, '奔跑方式', ['按住 Shift', '按一下切換'], p.sprintToggle ? 1 : 0, k => { p.sprintToggle = k === 1; commit(); panel(); });
+      if (p.sprintToggle) note(box, P.stopRunNote(p));
+      slider(box, '奔跑鈕大小', px, P.sprintR(p) * p.screenH * 2, 30, 500, false, v => p.sprintSize = clamp(v / 2 / p.screenH, .012, .3));
+      note(box, '輪盤和奔跑鈕分開調大小，也可以拖兩個圓右邊的藍點。只用來對準遊戲圖示，奔跑時手指一樣推到奔跑鈕中心。');
+      slider(box, '奔跑時斜向角度', v => Math.round(v) + '°', p.sprintAngle, 0, 80, false, v => p.sprintAngle = Math.round(v));
+      note(box, '奔跑中按左或右鍵，手指繞輪盤中心往側邊轉這個角度。斜跑時停下來，就調小一點。');
+    }
+    toggle(box, '輪盤位置隨機', p.joyRangeOn, v => { p.joyRangeOn = v; if (v) P.fitRange(p); commit(); panel(); });
+    note(box, p.joyRangeOn ? '每次按下方向鍵，輪盤中心在虛線框內隨機。拖動虛線框移動，拖右下角的點改大小。框比輪盤小時，輪盤固定在框的中心。'
+      : '給浮動輪盤的遊戲用：每次按下方向鍵，輪盤中心在框內隨機。固定輪盤的遊戲不要開，按到圈外會沒反應。');
+    removeButton(box, '移除移動輪盤', () => p.joyOn = false);
+  } else if (sel === LOOK) {
+    slider(box, '水平靈敏度', v => v.toFixed(2), p.sensX, .05, 10, true, v => p.sensX = v);
+    slider(box, '垂直靈敏度', v => v.toFixed(2), p.sensY, .05, 10, true, v => p.sensY = v);
+    note(box, '快速轉向會卡時，先調高遊戲內的視角靈敏度，再調低這裡。手指滑的距離變短，換手就少。');
+    segments(box, '手指滑到視角區邊緣時', ['單指', '雙指接力', '單指穩定'], p.lookMode, k => { p.lookMode = k; commit(); panel(); });
+    note(box, '單指最通用。雙指接力最順，但部分遊戲不支援。視角偶爾不動時用單指穩定。');
+    const ms = [0, 2, 4, 8];
+    segments(box, '觸控回報率（次／秒）', ['1000', '500', '250', '125'], Math.max(0, ms.indexOf(p.touchMs)), k => { p.touchMs = ms[k]; commit(); panel(); });
+    note(box, '轉視角會卡、換手方式都試過時，調低試試。按下和放開不受影響。');
+    removeButton(box, '移除視角區域', () => p.lookOn = false);
+  } else if (sel === DUMMY) {
+    note(box, 'iPhone 開了縮放後，畫面上剛好 3 根手指會被縮放當成三指手勢攔下來（卡住、之後重播）。S3-B 在剛好 3 根手指時，會在這裡多按一根手指，湊成 4 根。', true);
+    note(box, '拖到遊戲裡沒有按鈕、也不會轉視角的地方，例如截圖上空白的邊角。放在視角範圍裡，轉視角會變黏。拖完自動存到 S3-B，不用按保存。');
+    box.append(el('button', { className: 'btn wide', textContent: '放回正上方', on: { click: () => { dummy.x = .5; dummy.y = .01; saveDummy(); draw(); } } }));
+  } else if (sel === CURSOR) {
+    note(box, (p.cursorHold ? `按住「${P.keyName(p.toggleCode)}」顯示遊戲游標，放開就隱藏。` : `按「${P.keyName(p.toggleCode)}」顯示遊戲游標，再按一次隱藏。`)
+      + (iosMode ? '用的是 iPhone 系統的圓形指標，要先打開 AssistiveTouch。它從原本的位置出現，不看這個十字。'
+        : '游標每次都從這個十字出現，拖動十字可以改位置。網頁版看不到箭頭，要裝 APP 才會顯示。'), true);
+    cursorFields(box);
+    slider(box, '游標靈敏度', v => P.snapCursorSens(v).toFixed(2), p.cursorSens, .3, 3.5, true, v => p.cursorSens = P.snapCursorSens(v));
+    note(box, '1.00 = 滑鼠移動多少，游標就在手機畫面上走多少像素。每個遊戲分開設定。');
+    if (!iosMode) note(box, '有裝 APP 時，APP「設定」裡的呼出按鍵和方式會蓋過這裡（APP 的設定所有遊戲共用）。');
+    box.append(el('button', { className: 'btn wide', textContent: '放回畫面中心', on: { click: () => { p.cursorX = p.cursorY = .5; commit(); } } }));
+  } else {
+    const n = sel, sh = Math.min(p.screenW, p.screenH);
+    const key = keyField(box, '按鍵', n.code, c => n.code = c);
+    segments(box, '觸發方式', ['按住', '切換', '滑動', '多功能', '背包'], n.type - 1, k => { n.type = k + 1; commit(); panel(); });
+    note(box, n.type === P.MENU ? '短按：點一下這個位置。長按：手指按住不放，用鼠標拖向要選的東西（像武器輪盤），放開按鍵就選取。'
+      : n.type === P.BAG ? (n.bagHold ? '按住按鍵：點「開」打開背包，同時叫出遊戲游標。放開按鍵：點「關」關閉背包，游標一起收起。' : '按一下：點「開」打開背包，同時叫出遊戲游標。再按一下：點「關」關閉背包，游標一起收起。')
+        + '把「開」對準遊戲的背包按鈕，拖動「關」對準背包畫面裡的關閉按鈕。'
+      : '按住：跟著按鍵按下和放開。切換：按一下按住，再按一下放開。滑動：從按鍵滑到藍色圓點。多功能：短按點擊，長按用鼠標選擇。');
+    if (n.type === P.BAG) segments(box, '打開方式', ['按一下切換', '按住打開'], n.bagHold ? 1 : 0, k => { n.bagHold = k === 1; commit(); panel(); });
+    if (n.type === P.HOLD && n.code !== 0xF5 && n.code !== 0xF6) {
+      segments(box, '按下後', ['按住', '點後按住', '連點', '放開才點'], n.mode, k => { n.mode = k; commit(); panel(); });
+      note(box, MODE_NOTES[n.mode]);
+      if (n.mode === P.MODE_REPEAT)
+        slider(box, '連點間隔', v => Math.round(v) + ' ms', n.repeatMs, P.REPEAT_MIN, 1000, true, v => n.repeatMs = Math.round(v));
+      if (n.mode !== P.MODE_TAP_RELEASE) {
+        slider(box, '按住多久才生效', v => Math.round(v / 10) * 10 + ' ms', n.holdMs, 0, 1000, false, v => n.holdMs = Math.round(v / 10) * 10);
+        note(box, '按住超過這個時間才開始動作，提早放開就不算。0 = 立刻。');
+      }
+    }
+    if (p.joyOn && p.sprintOn && p.sprintToggle) {
+      toggle(box, '按下時取消奔跑', n.stopRun, v => { n.stopRun = v; commit(); });
+      note(box, '蹲下、趴下、開鏡這類會讓遊戲停止奔跑的按鍵打開它。按了這個鍵之後，再按一下 Shift 就會重新奔跑。');
+    }
+    slider(box, '按鍵大小', px, n.size * sh * 2, 30, 400, false, v => n.size = v / 2 / sh);
+    if (n.type === P.MENU) {
+      slider(box, '選單半徑', px, n.menuR * p.screenH, 60, 1000, false, v => n.menuR = v / p.screenH);
+      slider(box, '選單靈敏度', v => v.toFixed(2), n.menuSens, .2, 5, true, v => n.menuSens = v);
+      note(box, '虛線圓是長按後手指能移動的範圍，手指不會超出這個圓。');
+    }
+    note(box, '大小只用來對準截圖上的按鈕，以遊戲畫面像素計算，不影響手指按下的位置。');
+    slider(box, '落點隨機範圍', px, n.radius, 1, 30, false, v => n.radius = Math.round(v));
+    note(box, '每次按下的位置在按鍵中心這個半徑內隨機，以遊戲畫面像素計算。預設 5。');
+    removeButton(box, '刪除這個按鍵', () => p.nodes.splice(p.nodes.indexOf(n), 1));
+    if (!n.code) key.click();                         // 新按鍵直接等待綁定
+  }
+  if (same) box.scrollTop = scroll;                   // 同一個項目重畫：捲動位置不跳
+}
+
+// 電腦鍵盤也能綁定（S3-A 上的鍵經 /api/poll 傳來）
+addEventListener('keydown', e => {
+  if (!capture || e.target.tagName === 'INPUT') return;
+  const c = P.CODES[e.code];
+  if (c) { e.preventDefault(); capture.done(c); }
+});
+addEventListener('keydown', e => {
+  if (capture || e.target.tagName === 'INPUT' || !edOpen) return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && sel && sel.x !== undefined) { p.nodes.splice(p.nodes.indexOf(sel), 1); sel = null; commit(); panel(); }
+  else if (e.key === 'Escape') { if (sel) select(null); else closeEditor(); }
+});
+
+// ------------------------------------------------------------ 工具列
+$$('[data-add]').forEach(b => b.onclick = () => {
+  if (p.nodes.length >= P.MAX_NODES) { toast('最多 ' + P.MAX_NODES + ' 個按鍵'); return; }
+  const cx = clamp((vw / 2 - OX) / W, .1, .9), cy = clamp((vh / 2 - OY) / H, .1, .9);   // 放在目前看得到的中間
+  const n = P.node(+b.dataset.add, 0, cx + (Math.random() - .5) * .06, cy + (Math.random() - .5) * .06);
+  p.nodes.push(n); commit(); select(n);
+});
+$('#joyBtn').onclick = () => { if (!p.joyOn) { p.joyOn = true; commit(); } select(JOY); };
+$('#lookBtn').onclick = () => { if (!p.lookOn) { p.lookOn = true; commit(); } select(LOOK); };
+function undo() {
+  if (hist.length < 2) return;
+  hist.pop();
+  const keep = sel === JOY || sel === LOOK || sel === CURSOR ? sel : null;
+  Object.assign(p, JSON.parse(hist[hist.length - 1]));
+  sel = keep; panel(); dirty(); layout();
+  $('#undoBtn').disabled = hist.length < 2;
+}
+$('#undoBtn').onclick = undo;
+$('#testBtn').onclick = () => { test = !test; $('#testBtn').classList.toggle('on', test); if (test) { toast('按鍵盤和鼠標，截圖上會顯示手指的位置'); poll(); } draw(); };
+$('#saveBtn').onclick = $('#syncBtn').onclick = save;
+
+// ------------------------------------------------------------ 全螢幕編輯器：從預覽圖展開
+let from = null, turnOk = false, pushed = false;
+const openSp = new Spring(.5, .86, t => {
+  const r = from, k = 1 - clamp(t, 0, 1.2);
+  ed.style.clipPath = r ? `inset(${r.top * k}px ${(innerWidth - r.right) * k}px ${(innerHeight - r.bottom) * k}px ${r.left * k}px round ${16 * k}px)` : '';
+  $('#home').style.transform = `scale(${1 - .06 * clamp(t, 0, 1)})`;
+  for (const u of $$('.edui')) u.style.opacity = t >= .999 ? '' : clamp(t * 1.6 - .6, 0, 1);   // 到了就交還給樣式（面板打開時要收起工具列）
+}, .001);
+const isIOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function openEditor() {
+  if (edOpen) return;
+  const de = document.documentElement;                // 要在點擊當下呼叫，瀏覽器才肯全螢幕
+  if (de.requestFullscreen) de.requestFullscreen({ navigationUI: 'hide' }).then(() => {
+    if (screen.orientation && screen.orientation.lock) screen.orientation.lock(p.screenW >= p.screenH ? 'landscape' : 'portrait').catch(() => {});
+  }).catch(() => {});
+  else if (de.webkitRequestFullscreen) de.webkitRequestFullscreen();
+  from = $('#pv').getBoundingClientRect();
+  edOpen = true; ed.hidden = false; zoom = 1;
+  history.pushState({ ed: 1 }, ''); pushed = true;
+  layout();
+  openSp.to(1);
+  if (isIOS && !navigator.standalone && !document.fullscreenElement && !localStorage.getItem('iosTip')) {
+    localStorage.setItem('iosTip', 1);
+    setTimeout(() => toast('iPhone 的 Safari 不能隱藏網址列：分享 →「加入主畫面」，從主畫面打開就是全螢幕'), 700);
+  }
+}
+function closeEditor(fromHistory) {
+  if (!edOpen) return;
+  if (pushed && !fromHistory) { pushed = false; history.back(); return; }   // 讓返回鍵和 ✕ 走同一條路
+  pushed = false;
+  if (capture) stopCapture();
+  sel = null; panel(); hideLoupe();
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  from = $('#pv').getBoundingClientRect();
+  openSp.to(0).then(() => { if (openSp.t === 0) { edOpen = false; ed.hidden = true; ed.style.clipPath = ''; $('#home').style.transform = ''; dirty(); layout(); } });
+}
+addEventListener('popstate', () => { if (hrOn) closeRec(true); else if (edOpen) closeEditor(true); });
+$('#openBtn').onclick = $('#pv').onclick = openEditor;
+$('#exitBtn').onclick = () => closeEditor();
+$('#turnBtn').onclick = () => { turnOk = true; $('#turn').hidden = true; };
+addEventListener('resize', () => { layout(); drawHand(); });
+document.addEventListener('fullscreenchange', () => setTimeout(layout, 50));
+
+// ------------------------------------------------------------ 截圖
+function loadShot(url, fromFile) {
+  const img = new Image();
+  img.onload = () => {
+    shot = img;
+    if (fromFile) {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if (w !== p.screenW || h !== p.screenH) { p.screenW = w; p.screenH = h; if ((w > h) !== (p.rotation % 2 === 1)) p.rotation = w > h ? 1 : 0; commit(); rotation(); }
+      // 縮小後存在瀏覽器，下次打開還在
+      const k = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement('canvas');
+      c.width = Math.round(w * k); c.height = Math.round(h * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      try { localStorage.setItem('shot', c.toDataURL('image/jpeg', .82)); } catch (e) {}
+      toast(`截圖 ${w}×${h}，保存時會用這個尺寸`);
+    }
+    zoom = 1;
+    layout();
+  };
+  img.src = url;
+}
+for (const id of ['#file', '#file2']) $(id).onchange = e => { const f = e.target.files[0]; if (f) loadShot(URL.createObjectURL(f), true); e.target.value = ''; };
+const rotTabs = tabs(['頂部朝左', '頂部朝右', '直屏'], 0, k => { p.rotation = [1, 3, 0][k]; rotation(); commit(); });
+$('#rot').append(rotTabs);
+function rotation() {
+  rotTabs.select(Math.max(0, [1, 3, 0].indexOf(p.rotation)));
+  $('#sizeNote').textContent = `遊戲畫面 ${p.screenW}×${p.screenH}。換手機或解析度時重新上傳截圖。`;
+}
+
+// ------------------------------------------------------------ S3-B
+async function load(quiet) {
+  try {
+    const r = await fetch('/api/profile', { cache: 'no-store' });
+    const b = new Uint8Array(await r.arrayBuffer());
+    if (r.headers.has('X-Rev')) rev = +r.headers.get('X-Rev');
+    const q = P.adopt(p, b);
+    board = q ? hex(b) : '';
+    appChanged = false;
+    if (q) p = q;
+    else if (!quiet) toast('S3-B 上還沒有鍵位，已放入預設按鍵');
+    hist.length = 0; sel = null; commit(); panel(); rotation(); layout();
+    if (q && !quiet) toast('已讀取 S3-B 上的鍵位');
+  } catch (e) { toast('連不到 S3-B，請確認已連上它的 Wi-Fi'); }
+}
+async function save() {
+  try {
+    const b = P.toBytes(p);
+    saving = true;
+    const r = await (await fetch('/api/profile', { method: 'POST', body: b, headers: { 'Content-Type': 'application/octet-stream' } })).json();
+    if (r.r !== undefined) rev = r.r;
+    if (r.result === 1 || r.result === 2) { board = hex(b); appChanged = false; dirty(); toast(r.result === 1 ? '已寫入 S3-B' : '已套用，但 S3-B 存檔失敗，斷電後會丟失'); }
+    else toast('S3-B 拒絕了這份鍵位');
+  } catch (e) { toast('寫入失敗，請確認已連上 S3-B 的 Wi-Fi'); }
+  saving = false;
+}
+let polling = false, pollTimer;
+async function poll() {
+  clearTimeout(pollTimer);
+  if (polling) { pollTimer = setTimeout(poll, 50); return; }
+  polling = true;
+  try {
+    const r = await (await fetch(`/api/poll?since=${since}&edit=${capture ? 1 : 0}`, { cache: 'no-store' })).json();
+    if (flags < 0) dirty();
+    since = r.s;
+    if (r.r !== undefined && rev >= 0 && r.r !== rev && !saving) {      // 別人（APP）寫入了新的鍵位
+      rev = r.r;
+      if (hex(P.toBytes(p)) === board) { await load(true); toast('APP 寫入了新的鍵位，已更新'); }
+      else { appChanged = true; dirty(); }                               // 這裡有沒保存的修改：讓使用者選
+    }
+    for (const [code, down] of r.k) if (down && capture) { capture.done(code); break; }
+    if (r.h !== undefined && r.h !== handSeen && !handBusy && !hrOn) loadHand();
+    status(r.f, r.a || 0);
+    if (test && edOpen) { live = { t: r.t, c: r.c }; paint(); }
+  } catch (e) { status(-1); }
+  polling = false;
+  pollTimer = setTimeout(poll, document.hidden ? 2000 : capture || test ? 100 : 400);
+}
+// 沒偵測到鍵鼠的原因，順序同 kmlink.h 的 KMLINK_D_*，和 APP 的 UsbLink.WHY 一起改
+const WHY = ['沒偵測到鍵盤和鼠標。鍵盤燈不亮就檢查供電和轉接頭；燈亮就先插好鍵鼠，再把 S3-A 斷電重插。', 'S3-A 的 USB 口沒有偵測到任何設備。鍵盤燈不亮就是沒有電，檢查擴展塢的充電器和 S3-A 的供電；燈亮就換一個轉接頭或線。',
+  '正在識別鍵鼠，請等幾秒。', '插上了設備但識別失敗，正在自動重試。換一個轉接頭或線，或先只插一個有線鍵盤。', '只偵測到 Hub，上面沒有認到鍵鼠。把鍵鼠插緊，三模鍵鼠撥到有線，帶供電口的擴展塢要插充電器。',
+  '插上的設備不是鍵盤或鼠標。三模鍵鼠要撥到有線，或換一套鍵鼠試試。', '插的設備太多，S3-A 接不下。換成簡單的 USB 2.0 Hub，只接鍵盤和鼠標。', '鍵鼠耗電太大，S3-A 已限流。拔掉多餘的設備，或用帶電源的 Hub。'];
+let why = 0;
+function status(f, d = 0) {
+  const changed = f !== flags || d !== why;
+  flags = f; why = d;
+  if (!changed && $('#chain').childElementCount) return;
+  const on = f >= 0, a = on && f & 1, kb = on && f & 2, ms = on && f & 4, edit = on && f & 8, game = on && f & 16;
+  $('#state').textContent = !on ? '連不到 S3-B' : edit ? '編輯中，觸控暫停' : !a ? '找不到 S3-A' : game ? '映射中' : '沒有鍵位';
+  $('#detail').textContent = !on ? '連上 S3-B 的 Wi-Fi 後重新整理。' : !a ? '檢查兩塊板之間的連線和 S3-A 的電源。' : !(kb || ms) ? WHY[d] || WHY[0]
+    : edit ? '綁定按鍵時手機上的觸控會暫停，綁好自動恢復。' : '鍵盤滑鼠的操作正在送到手機。';
+  $('#dot').style.background = !on || !a || !(kb || ms) ? 'var(--warn)' : 'var(--good)';
+  const node = (name, ic, lit) => { const n = el('div', { className: 'n' + (lit ? ' on' : '') }); n.innerHTML = `<b>${icon(ic)}</b>`; n.append(name); return n; };
+  const seg = s => el('div', { className: 's' + (s === 1 ? ' ok' : s === 2 ? ' bad' : '') }, el('i'));
+  const s0 = !on ? 0 : kb || ms ? 1 : 2, s1 = !on ? 0 : a ? 1 : 2, s2 = on ? 1 : 2;
+  $('#chain').replaceChildren(node(kb && !ms ? '鍵盤' : ms && !kb ? '鼠標' : '鍵鼠', 'keyboard', s0 === 1), seg(s0), node('S3-A', 'chip', s1 === 1), seg(s1),
+    node('S3-B', 'chip', on), seg(s2), node('網頁', 'globe', on));
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+// ------------------------------------------------------------ 輪盤軌跡（計算在 hand.js；採樣流程和 APP 的 HandActivity 相同）
+let hand = null, handSeen = -1, handBusy = false, handWait = null;   // handWait：錄好但還沒寫進 S3-B 的（斷線時）
+let hrOn = false, hrPushed = false, demo = null;
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+const keepPaths = h => store.set('handPaths', JSON.stringify({ id: h.id, v: Hand.paths(h) }));
+const withPaths = h => { let o = null; try { o = JSON.parse(store.get('handPaths')); } catch (e) {} return Hand.setPaths(h, o && o.id === h.id ? o.v : ''); };
+try { const w = JSON.parse(store.get('handWait')); if (w) { handWait = Hand.fromBytes(Uint8Array.from(w)); if (handWait) withPaths(handWait); } } catch (e) {}
+
+async function loadHand() {
+  if (handBusy) return;
+  handBusy = true;
+  try {
+    const h = Hand.fromBytes(new Uint8Array(await (await fetch('/api/hand', { cache: 'no-store' })).arrayBuffer()));
+    hand = h && withPaths(h);
+    handSeen = h ? h.id : 0;
+  } catch (e) {}
+  handBusy = false;
+  handUI();
+}
+async function sendHand(h) {                          // null = 清除。回傳有沒有寫進去
+  handBusy = true;
+  let ok = false;
+  if (h) keepPaths(h);
+  try {
+    const r = await (await fetch('/api/hand', { method: 'POST', body: Hand.toBytes(h), headers: { 'Content-Type': 'application/octet-stream' } })).json();
+    ok = r.result === 1 || r.result === 2;
+    if (r.result === 2) toast('已套用，但 S3-B 存檔失敗，斷電後會丟失');
+    if (r.result === 0) toast('S3-B 拒絕了這份軌跡');
+  } catch (e) {}
+  if (ok) { hand = h; handSeen = h ? h.id : 0; handWait = null; } else if (h) handWait = h;
+  store.set('handWait', handWait ? JSON.stringify(Array.from(Hand.toBytes(handWait))) : null);
+  handBusy = false;
+  handUI();
+  return ok;
+}
+const avg = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+function handUI() {
+  const h = handWait || hand, st = $('#handSt'), n = t => h.strokes.filter(s => s.type === t).length;
+  st.replaceChildren(el('b', {}, handWait ? '錄好了，還沒寫入 S3-B' : h ? '使用中' : '目前用內建的輪盤動作'),
+    h ? `推出 ${n(Hand.PUSH)} 次、轉向 ${n(Hand.TURN)} 次，推到 ${avg(h.strokes.filter(s => s.type === Hand.PUSH).map(s => s.dist)).toFixed(2)} 倍半徑。` : '還沒採樣。');
+  const box = $('#handSp');
+  box.replaceChildren();
+  if (h) {
+    const out = el('span', {}, h.pushMs + ' ms'), lo = Hand.SPEED_MIN, hi = Hand.SPEED_MAX;
+    field(box, '推出時間（越小越靈敏）', out, sliderEl(clamp((h.pushMs - lo) / (hi - lo), 0, 1),
+      t => { Hand.speed(h, Math.round((lo + t * (hi - lo)) / 5) * 5); out.textContent = h.pushMs + ' ms'; },
+      async () => { const id = h.id; h.id = Hand.newId(id); if (await sendHand(h)) toast('已寫入 S3-B'); else toast('寫入失敗，請確認已連上 S3-B 的 Wi-Fi'); }));
+  }
+  $('#handDemo').disabled = !h; $('#handClr').hidden = !h;
+  $('#handRec').classList.toggle('main', !handWait);
+  $('#handRec').lastChild.textContent = h ? '重新採樣' : '開始採樣';
+  let w = $('#handPut');
+  if (handWait && !w) {
+    w = el('button', { className: 'btn main', id: 'handPut', textContent: '寫入', on: { click: async () => toast(await sendHand(handWait) ? '已寫入 S3-B' : '寫入失敗，請確認已連上 S3-B 的 Wi-Fi') } });
+    $('#handRec').after(w);
+  } else if (!handWait && w) w.remove();
+  drawHand();
+}
+
+// 畫輪盤和軌跡：c 畫布、(cx,cy) 中心、r 半徑
+function handRing(c, cx, cy, r) {
+  c.lineWidth = 1.5; c.fillStyle = 'rgba(255,255,255,.05)'; c.strokeStyle = 'rgba(255,255,255,.28)';
+  c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.stroke();
+  c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.1)'; c.beginPath(); c.arc(cx, cy, r / 2, 0, 7); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.4)';
+  for (let d = 0; d < 360; d += 45) { const v = Hand.dirVec(d); c.beginPath(); c.arc(cx + v[0] * r, cy + v[1] * r, 2, 0, 7); c.fill(); }
+  c.beginPath(); c.arc(cx, cy, 3, 0, 7); c.fill();
+}
+function line(c, pts, color, w) {
+  c.strokeStyle = color; c.lineWidth = w; c.lineCap = c.lineJoin = 'round';
+  c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke();
+}
+function fit(cv2) {                                   // 畫布配合實際大小，回傳已設好比例的 ctx
+  const w = cv2.clientWidth, h = cv2.clientHeight, k = devicePixelRatio || 1;
+  if (cv2.width !== Math.round(w * k) || cv2.height !== Math.round(h * k)) { cv2.width = Math.round(w * k); cv2.height = Math.round(h * k); }
+  const c = cv2.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, w, h);
+  return [c, w, h];
+}
+function drawHand() {
+  const [c, w, hh] = fit($('#hpc')), h = handWait || hand, r = Math.min(w, hh) * .29, cx = w / 2, cy = hh / 2;
+  if (!w) return;
+  handRing(c, cx, cy, r);
+  const at = q => [cx + q[0] * r, cy + q[1] * r];
+  if (!h) return;
+  if (!demo) {
+    for (const s of h.strokes) {
+      const e = Hand.ends(s), pts = [];
+      for (let i = 0; i <= 32; i++) pts.push(at(Hand.play(s, s, 0, e, i / 32)));
+      line(c, pts, s.type === Hand.PUSH ? 'rgba(50,145,255,.75)' : 'rgba(90,216,255,.6)', 1.6);
+    }
+    return;
+  }
+  // 試播：照 S3-B 的做法隨機挑兩條混合，速度和實際相同；推出後停一下，再轉 90°
+  const now = performance.now();
+  while (demo.next <= now && demo.left > 0) {
+    const pick = t => { const v = h.strokes.filter(s => s.type === t); return v[Math.floor(Math.random() * v.length)]; };
+    const turn = demo.dir !== null, t = turn ? Hand.TURN : Hand.PUSH, a = pick(t), b = pick(t), k = Math.random();
+    if (!a) { demo.left = 0; break; }
+    const from = demo.dir, to = turn ? from + (Math.random() < .5 ? 90 : -90) : Math.floor(Math.random() * 8) * 45;
+    const e = Hand.ends(turn ? { type: t, from, to } : { type: t, dir: to * Math.PI / 180, dist: a.dist * (1 - k) + b.dist * k });
+    demo.list.push({ t0: now, ms: turn ? h.turnMs : h.pushMs, a, b, k, e });
+    demo.dir = turn ? null : to; demo.next = now + (turn ? 750 : 450); demo.left--;
+  }
+  for (const d of demo.list) {
+    const u = clamp((now - d.t0) / d.ms, 0, 1), old = clamp(1 - (now - d.t0 - d.ms) / 1400, 0, 1), pts = [];
+    if (!old) continue;
+    for (let i = 0; i <= 24; i++) pts.push(at(Hand.play(d.a, d.b, d.k, d.e, u * i / 24)));
+    line(c, pts, `rgba(90,216,255,${.9 * old})`, 2.4);
+    if (d === demo.list[demo.list.length - 1]) { c.fillStyle = `rgba(255,255,255,${old})`; c.beginPath(); c.arc(...pts[24], 6, 0, 7); c.fill(); }
+  }
+  if (demo.left <= 0 && now > demo.next + 1200) { demo = null; drawHand(); } else requestAnimationFrame(drawHand);
+}
+$('#handDemo').onclick = () => { const run = demo; demo = { list: [], dir: null, next: performance.now(), left: 16 }; if (!run) requestAnimationFrame(drawHand); };
+$('#handClr').onclick = async () => {
+  if (!await ask('恢復內建輪盤？', '錄好的軌跡會從 S3-B 刪除，要用就得重新採樣。', '刪除軌跡')) return;
+  handWait = null; demo = null;
+  toast(await sendHand(null) ? '已恢復內建輪盤' : '清除失敗，請確認已連上 S3-B 的 Wi-Fi');
+};
+$('#handRec').onclick = () => openRec();
+
+// ---- 全螢幕採樣
+const GOOD = '#30D158', BAD = '#FF6B6B', BLUE = '#3291FF', HOLD_TURN = 450, READY = 320;
+const R = {};                                         // 採樣中的狀態
+function openRec() {
+  if (hrOn) return;
+  const de = document.documentElement;
+  if (de.requestFullscreen) de.requestFullscreen({ navigationUI: 'hide' }).then(() => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); }).catch(() => {});
+  hrOn = true; $('#hr').hidden = false; demo = null;
+  history.pushState({ hr: 1 }, ''); hrPushed = true;
+  Object.assign(R, { state: 'intro', tasks: [], results: [], ghosts: [], cur: null, say: '', sayColor: '#fff', near: 0, buzz: 0, switched: false, glide: 0, burst: -1e4, shake: -1e4, size: 1 });
+  recPanel();
+  requestAnimationFrame(recFrame);
+}
+function closeRec(fromHistory) {
+  if (!hrOn) return;
+  if (hrPushed && !fromHistory) { hrPushed = false; history.back(); return; }
+  hrPushed = false; hrOn = false; R.cur = null;
+  $('#hr').hidden = true;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  handUI();
+}
+async function quitRec() { if (!R.results.length || R.state === 'done' || await ask('放棄這次採樣？', `已經錄了 ${R.results.length} 次，離開就要從頭來。`, '放棄')) closeRec(); }
+function startRec() { Object.assign(R, { state: 'rec', tasks: Hand.plan(), results: [], ghosts: [], cur: null, say: '', near: 0, buzz: 0, switched: false }); recPanel(); }
+const task = () => R.state === 'rec' ? R.tasks[R.results.length] : null;
+function recSay(s, color) { R.say = s; R.sayColor = color; recPanel(); }
+const hzOf = r => Math.round(1000 / r.period);
+
+function recPanel() {
+  const box = $('#hpan'), btn = (s, run, main) => el('button', { className: 'btn' + (main ? ' main' : ''), textContent: s, on: { click: run } });
+  const nums = list => el('div', { className: 'nums' }, ...list.map(([v, k]) => el('div', {}, el('b', {}, v), k)));
+  box.replaceChildren();
+  if (R.state === 'intro') {
+    box.append(el('h2', {}, '錄製你的輪盤軌跡'),
+      el('p', {}, '像玩遊戲一樣，從中心往發光的圓點推，按住到圓點變綠再放開。推出圈外沒關係。'),
+      el('p', {}, `共 ${Hand.TOTAL} 次，前 ${Hand.N_PUSH} 次推出，後面是轉向：先推到第一個圓點按住，等圓點滑走再跟過去。`),
+      el('p', {}, navigator.vibrate ? '推到圓點會輕震，完成會重震。' : '這個瀏覽器不能震動：推到圓點時圓點變大，完成時變綠並打勾。'),
+      el('div', { className: 'btns' }, btn('取消', () => closeRec()), btn('開始', startRec, true)));
+    return;
+  }
+  if (R.state === 'done') {
+    const push = R.results.filter(r => r.stroke.type === Hand.PUSH), j = avg(R.results.map(r => Math.max(0, r.jitter))), hz = Math.round(avg(R.results.map(hzOf)));
+    box.append(el('h2', {}, '採樣完成'),
+      el('p', { className: 'say', style: 'color:' + (R.sent === undefined ? '#fff' : R.sent ? GOOD : BAD) }, R.sent === undefined ? '正在寫入 S3-B…' : R.sent ? '已寫入 S3-B，馬上生效' : '寫入失敗，軌跡已存在這支手機，連上 Wi-Fi 後再寫入'),
+      nums([[Math.round(avg(push.map(r => r.stroke.ms))) + ' ms', '你的推出時間'], [(avg(push.map(r => Math.abs(Hand.bow(r.stroke)))) * 100).toFixed(1) + '%', '弧度'], [avg(push.map(r => r.stroke.dist)).toFixed(2) + ' 倍', '推出距離']]),
+      nums([[hz + ' 次/秒', '觸點'], ['±' + j.toFixed(1) + ' ms', '抖動，已校正'], [Math.round(avg(R.results.map(r => r.samples))) + ' 個', '每次的觸點']]),
+      el('p', {}, `播放時推出會照「推出時間」${(handWait || hand || {}).pushMs || Hand.PUSH_MS} ms，可以在主頁調。`),
+      el('div', { className: 'btns' }, btn('重錄', startRec), R.sent === false ? btn('再寫入', async () => { R.sent = undefined; recPanel(); R.sent = await sendHand(handWait); recPanel(); }) : null, btn('完成', () => closeRec(), true)));
+    return;
+  }
+  const t = task(), n = R.results.length, last = R.results[n - 1];
+  box.append(el('h2', {}, t[0] === Hand.PUSH ? '推出' : '轉向', el('span', {}, `${n + 1} / ${R.tasks.length}`)));
+  const bar = el('i'); bar.style.width = n / R.tasks.length * 100 + '%';
+  box.append(el('div', { className: 'bar' }, bar),
+    el('p', {}, t[0] === Hand.PUSH ? '從中心往發光的圓點推，按住到變綠再放開。' : '先推到發光的圓點按住，等它滑走再跟過去，變綠再放開。'),
+    el('p', { className: 'say', style: 'color:' + R.sayColor }, R.say || '照平常玩遊戲的速度推就好'));
+  if (last) box.append(nums([[last.stroke.ms + ' ms', '上一次'], [last.samples + ' 個', `觸點，${hzOf(last)}/秒`], [last.jitter < 0 ? '—' : '±' + last.jitter.toFixed(1) + ' ms', '時間抖動']]));
+  box.append(el('div', { className: 'btns' }, n ? btn('上一步', () => { R.results.pop(); R.ghosts.pop(); recSay('已撤回上一次', 'rgba(255,255,255,.7)'); }) : null, btn('取消', quitRec)));
+}
+
+function recGeo() {                                   // 輪盤的位置和大小照鍵位；直屏時放在面板下面
+  const w = $('#hc').clientWidth, h = $('#hc').clientHeight, land = w > h;
+  const r = clamp((p.joyOn ? p.joyR : .14) * Math.min(w, h), 56, Math.min(w, h) * .26);
+  const jx = p.joyOn ? p.joyX : .17, jy = p.joyOn ? p.joyY : .72;
+  return land ? { w, h, r, x: clamp(jx * w, r * 1.6 + 28, w * .5 - r - 20), y: clamp(jy * h, r * 1.6 + 12, h - r * 1.6 - 12) } : { w, h, r, x: w / 2, y: h * .72 };
+}
+const ease = k => 1 - (1 - clamp(k, 0, 1)) ** 3;
+const nearDir = (q, deg) => { if (!q || Math.hypot(q[1], q[2]) < .6) return false; const v = Hand.dirVec(deg); return Math.abs(Math.atan2(q[1] * v[1] - q[2] * v[0], q[1] * v[0] + q[2] * v[1])) <= 25 * Math.PI / 180; };
+const buzz = ms => { if (navigator.vibrate) navigator.vibrate(ms); };
+
+function recFrame() {
+  if (!hrOn) return;
+  const now = performance.now(), [c] = fit($('#hc')), g = recGeo(), { x: cx, y: cy, r } = g;
+  const sh = now - R.shake < 380 ? Math.sin((now - R.shake) / 380 * Math.PI * 6) * 7 * (1 - (now - R.shake) / 380) : 0;
+  c.translate(sh, 0);
+  const glow = c.createRadialGradient(cx, cy, 0, cx, cy, r * 2.4);
+  glow.addColorStop(0, 'rgba(50,145,255,.2)'); glow.addColorStop(1, 'rgba(50,145,255,0)');
+  c.fillStyle = glow; c.fillRect(cx - r * 2.4, cy - r * 2.4, r * 4.8, r * 4.8);
+  handRing(c, cx, cy, r);
+  const at = q => [cx + q[1] * r, cy + q[2] * r];
+  R.ghosts.forEach((k, i) => line(c, k.map(at), i === R.ghosts.length - 1 ? 'rgba(50,145,255,.4)' : 'rgba(50,145,255,.16)', 1.4));
+
+  const t = task();
+  if (t) {
+    const cur = R.cur, q = cur && cur.pts[cur.pts.length - 1], turn = t[0] === Hand.TURN;
+    let near = false, ready = false;
+    if (cur && turn && !R.switched) {                 // 在第一個圓點按住一陣子，圓點滑走
+      if (nearDir(q, t[1])) {
+        near = true;
+        if (R.buzz < 1) { R.buzz = 1; buzz(12); }
+        if (!R.near) R.near = now;
+        if (now - R.near >= HOLD_TURN) { R.switched = true; R.glide = now; cur.switchMs = now - R.downAt; R.near = 0; near = false; }
+      } else R.near = 0;
+    } else if (cur) {
+      if (nearDir(q, t[2])) {
+        near = true;
+        if (!R.near) R.near = now;
+        if (R.buzz < 2) { R.buzz = 2; buzz(12); }
+        ready = now - R.near >= READY;
+        if (ready && R.buzz < 3) { R.buzz = 3; buzz(45); }
+      } else R.near = 0;
+    }
+    const deg = !turn ? t[2] : !R.switched ? t[1] : t[1] + (t[2] - t[1]) * ease((now - R.glide) / 280), v = Hand.dirVec(deg), ox = cx + v[0] * r, oy = cy + v[1] * r;
+    c.setLineDash([4, 6]); c.lineWidth = 1.5;
+    if (!cur) { c.strokeStyle = 'rgba(50,145,255,.35)'; c.beginPath(); c.moveTo(cx, cy); c.lineTo(ox, oy); c.stroke(); }
+    if (turn && !R.switched) {                        // 預告第二個方向
+      const a = (t[1] - 90) * Math.PI / 180, b = (t[2] - 90) * Math.PI / 180, e = Hand.dirVec(t[2]);
+      c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, r, a, b, b < a); c.stroke();
+      c.setLineDash([]); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(cx + e[0] * r, cy + e[1] * r, 5, 0, 7); c.fill();
+    }
+    c.setLineDash([]);
+    // 圓點：推到時變大，完成時再大一點、變綠打勾（iPhone 不能震動，全靠這個提示）
+    R.size += ((ready ? 1.75 : near ? 1.35 : 1) - R.size) * .35;
+    const col = ready ? '48,209,88' : '50,145,255', base = 13 * R.size, pulse = now % 1300 / 1300;
+    c.strokeStyle = `rgba(${col},${.6 * (1 - pulse)})`; c.lineWidth = 2; c.beginPath(); c.arc(ox, oy, base + pulse * 22, 0, 7); c.stroke();
+    const o = c.createRadialGradient(ox, oy, 0, ox, oy, base * 2.6);
+    o.addColorStop(0, `rgba(${col},.45)`); o.addColorStop(1, `rgba(${col},0)`); c.fillStyle = o; c.beginPath(); c.arc(ox, oy, base * 2.6, 0, 7); c.fill();
+    const f = c.createRadialGradient(ox - base * .3, oy - base * .3, 0, ox - base * .3, oy - base * .3, base * 1.3);
+    f.addColorStop(0, '#fff'); f.addColorStop(1, `rgb(${col})`); c.fillStyle = f; c.beginPath(); c.arc(ox, oy, base, 0, 7); c.fill();
+    if (ready) line(c, [[ox - 7, oy], [ox - 2, oy + 5], [ox + 8, oy - 6]], '#fff', 3);
+    if (cur) {                                        // 手指的軌跡
+      const pts = cur.pts.map(at), tip = pts[pts.length - 1];
+      line(c, pts, 'rgba(90,216,255,.14)', 14); line(c, pts, 'rgba(90,216,255,.28)', 7); line(c, pts, '#5AD8FF', 2.6);
+      c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.arc(tip[0], tip[1], 16, 0, 7); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(tip[0], tip[1], 5, 0, 7); c.fill();
+    }
+  }
+  const b = (now - R.burst) / 520;
+  if (b >= 0 && b <= 1) { c.strokeStyle = `rgba(48,209,88,${1 - b})`; c.lineWidth = 3 * (1 - b) + .1; c.beginPath(); c.arc(cx + R.bx * r, cy + R.by * r, 14 + ease(b) * 46, 0, 7); c.stroke(); }
+  requestAnimationFrame(recFrame);
+}
+
+// 觸點的時間用事件自己的（手指碰到的時間），不用程式收到的時間；少數瀏覽器的時間基準不同，就退回收到的時間
+const evTime = e => { const n = performance.now(); return Math.abs(n - e.timeStamp) < 5000 ? e.timeStamp : n; };
+function recPoint(x, y, t) {
+  const g = R.geo, pts = R.cur.pts, q = [t - R.downAt, (x - g.x) / g.r, (y - g.y) / g.r];
+  if (!pts.length || q[0] > pts[pts.length - 1][0]) pts.push(q);
+}
+const hc = $('#hc');
+hc.addEventListener('touchstart', e => e.preventDefault(), { passive: false });   // 不擋的話 Android 會吃掉起步那一小段，iPhone 會跳出放大鏡
+hc.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+hc.addEventListener('contextmenu', e => e.preventDefault());
+hc.addEventListener('pointerdown', e => {
+  const t = task();
+  if (!t || R.cur) return;
+  if (e.pointerType === 'mouse') { recSay('要用手機，用手指在螢幕上推', BAD); return; }
+  e.preventDefault();
+  try { hc.setPointerCapture(e.pointerId); } catch (x) {}
+  R.geo = recGeo(); R.downAt = evTime(e); R.pid = e.pointerId;
+  R.cur = { type: t[0], from: t[1], to: t[2], switchMs: -1, pts: [] };
+  Object.assign(R, { near: 0, buzz: 0, switched: false });
+  recPoint(e.clientX, e.clientY, R.downAt);
+});
+hc.addEventListener('pointermove', e => {
+  if (!R.cur || e.pointerId !== R.pid) return;
+  // 瀏覽器肯給的話，把同一幀裡的觸點都拿出來（iOS 18.2 起、Android Chrome；HTTP 網頁不一定有）
+  const all = e.getCoalescedEvents ? e.getCoalescedEvents() : [], end = evTime(e), last = R.downAt + R.cur.pts[R.cur.pts.length - 1][0];
+  const good = all.length > 1 && all.every((q, i) => i ? q.timeStamp > all[i - 1].timeStamp : q.timeStamp > 0);
+  if (good) for (const q of all) recPoint(q.clientX, q.clientY, evTime(q));
+  else all.slice(0, -1).forEach((q, i) => recPoint(q.clientX, q.clientY, last + (end - last) * (i + 1) / all.length));   // 沒有各自的時間：平均分開
+  recPoint(e.clientX, e.clientY, end);
+});
+hc.addEventListener('pointerup', e => {
+  if (!R.cur || e.pointerId !== R.pid) return;
+  const k = R.cur, l = k.pts[k.pts.length - 1];
+  k.pts.push([Math.max(l[0] + .5, evTime(e) - R.downAt), l[1], l[2]]);   // 放開時手指常滑一下，位置用最後一個觸點的
+  R.cur = null; R.near = 0; R.switched = false; R.buzz = 0;
+  const r = Hand.analyze(k);
+  if (!r.stroke) { R.shake = performance.now(); buzz([30, 60, 30]); recSay(r.problem, BAD); return; }
+  [R.bx, R.by] = Hand.dirVec(k.to); R.burst = performance.now();
+  R.results.push(r); R.ghosts.push(k.pts);
+  if (R.results.length < R.tasks.length) { recSay(R.results.length === Hand.N_PUSH ? '推出完成！接下來 15 次是轉向' : '✓ 收到', GOOD); return; }
+  R.state = 'done'; R.sent = undefined;
+  const h = Hand.build(R.results, (handWait || hand || {}).pushMs);
+  handWait = h; recPanel();
+  sendHand(h).then(ok => { R.sent = ok; if (hrOn && R.state === 'done') recPanel(); });
+});
+hc.addEventListener('pointercancel', e => { if (R.cur && e.pointerId === R.pid) { R.cur = null; R.near = 0; R.switched = false; recSay('被系統手勢打斷了，再推一次', BAD); } });
+
+// ------------------------------------------------------------ 設定
+$('#passBtn').onclick = async () => {
+  const s = $('#pass').value;
+  if (!/^[\x20-\x7e]{8,63}$/.test(s)) { toast('密碼要 8 到 63 個英文、數字或符號'); return; }
+  try {
+    const r = await (await fetch('/api/wifi', { method: 'POST', body: s })).json();
+    toast(r.ok ? '已更改，請用新密碼重新連線' : '更改失敗');
+    if (r.ok) $('#pass').value = '';
+  } catch (e) { toast('更改失敗'); }
+};
+$('#offBtn').onclick = async () => {
+  if (!await ask('關閉 Wi-Fi？', '這個網頁會斷線。要再調整時，按一下 S3-B 的 BOOT 鍵打開熱點。', '關閉')) return;
+  try { await fetch('/api/wifi/off', { method: 'POST' }); } catch (e) {}
+  toast('Wi-Fi 已關閉，要再調整時按一下 S3-B 的 BOOT 鍵');
+};
+$('#dlBtn').onclick = () => {
+  const a = el('a', { href: URL.createObjectURL(new Blob([P.toBytes(p)], { type: 'application/octet-stream' })), download: 'keymap.bin' });
+  a.click();
+};
+$('#bin').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const q = P.fromBytes(new Uint8Array(await f.arrayBuffer()));
+  if (!q) { toast('這不是鍵位備份檔'); return; }
+  p = q; sel = null; commit(); panel(); rotation(); layout(); toast('已匯入，按保存寫入 S3-B');
+};
+$('#reloadBtn').onclick = () => load(false);
+$('#readBtn').onclick = () => load(false);
+
+accordion($('#help'), [
+  ['使用方法', '<p>1. 在遊戲裡截一張圖，按「上傳截圖」。</p><p>2. 按「全螢幕編輯」，用上面的工具列新增按鍵、輪盤和視角，拖到截圖上對應的按鈕。點一下按鍵可以改綁定的鍵和其他設定。</p><p>3. 按「保存」寫入 S3-B，馬上生效，斷電也會保留。</p>'],
+  ['對不準時', '<p>兩根手指捏開可以放大截圖，放大後一根手指拖空白處移動畫面；連點兩下空白處放大或還原，左下角的倍數也能點一下還原。</p><p>拖動按鍵時，手指上方會出現放大鏡，十字就是按鍵中心。</p>'],
+  ['全螢幕', '<p>Android 的 Chrome 會真正全螢幕並轉成橫屏。iPhone 的 Safari 不能隱藏網址列：按分享 →「加入主畫面」，以後從主畫面的圖示打開，就沒有網址列（要先連上 S3-B 的 Wi-Fi）。</p><p>按左上角的 ✕ 或返回鍵回到這一頁。</p>'],
+  ['綁定按鍵', '<p>點按鍵欄位後，直接按接在 S3-A 上的鍵盤或鼠標；用電腦打開這個網頁時，也可以按電腦的鍵盤。或從下面的清單選。等待綁定時 S3-B 會暫停觸控，綁好後自動恢復。</p>'],
+  ['測試', '<p>打開「測試」後，按鍵盤、鼠標時截圖上會顯示手指的位置，手機上也會真的點下去。可以用電腦開網頁、手機開遊戲，一邊按一邊對照。</p>'],
+  ['輪盤軌跡', '<p>要用手機打開這個網頁，用手指在螢幕上推，電腦的滑鼠錄不出真人的動作。</p><p>瀏覽器每秒通常只給 60 個觸點，網頁會校正觸點時間並用平滑曲線補上中間。提示「太快」時稍微慢一點推就好，遊戲裡的快慢由「推出時間」決定，錄慢不會讓輪盤變慢。</p><p>APP 2.7.4 以後不會自動蓋掉這裡錄的；更舊的 APP 若也錄過，接上 S3-B 時會寫回它自己那份。</p>'],
+  ['和 APP 一起用', '<p>網頁和 APP 改的是同一份 S3-B 上的鍵位。用網頁改過後，APP 會顯示「鍵位還沒寫入 S3-B」，這時在 APP 按「寫入」會用手機上那份蓋掉網頁的修改。遊戲游標的箭頭只有 APP 能顯示，網頁版沒有。</p>'],
+]);
+
+// 手機系統：Android 用觸控螢幕；iPhone／iPad 用觸控板，手機要打開「輔助使用 → 縮放」
+const IOS_NOTE = 'iPhone／iPad 要打開「設定 → 輔助使用 → 縮放」，畫面保持 1 倍（被放大時三指點兩下回到 1 倍）。' +
+  '最多同時 6 根手指，截圖上的橙色菱形「墊底」要拖到遊戲裡的空白處。iPhone 不會告訴 S3-B 手機怎麼放，上面的「手機橫放方向」要自己選對。iPhone 上沒有 APP，鍵位都在這個網頁調。' +
+  '遊戲游標用系統的圓形指標：要打開「輔助使用 → 觸控 → AssistiveTouch」，按游標鍵後鼠標移動指標、左鍵點擊，再按一次回到遊戲。';
+const AND_NOTE = '切換後 S3-B 會重新開機，熱點會自動打開，等幾秒再回到這個網頁。';
+let osNow = 0;
+const osTabs = tabs(['Android', 'iPhone／iPad'], 0, async k => {
+  const ios = k === 1;
+  if (!await ask(`改成「${ios ? 'iPhone／iPad' : 'Android'}」？`, 'S3-B 會重新開機，手機要重新接上。鍵位會保留。', '切換')) { osTabs.select(osNow); return; }
+  try {
+    const r = await (await fetch('/api/output', { method: 'POST', body: ios ? '1' : '0' })).json();
+    if (!r.ok) { toast('切換失敗'); osTabs.select(osNow); return; }
+    showOs(ios);
+    toast('S3-B 重新開機中，約 10 秒後重新整理這個網頁');
+    setTimeout(() => location.reload(), 10000);
+  } catch (e) { toast('切換失敗'); osTabs.select(osNow); }
+});
+$('#os').append(osTabs);
+function showOs(ios) { osNow = ios ? 1 : 0; osTabs.select(osNow); $('#osNote').textContent = ios ? IOS_NOTE : AND_NOTE; }
+showOs(false);
+
+const snWait = 'S3-B 重新開機中，約 10 秒後重新整理這個網頁';
+function showSn(i) {
+  $('#snSec').hidden = i.fresh === undefined;
+  if (i.fresh === undefined) return;
+  $('#snNote').textContent = (i.product ? '產品名 ' + i.product + '。' : '') +
+    (i.fresh ? '序號 ' + i.sn + '。' : '使用原廠序號。') +
+    [i.manufacturer, i.interface, i.bcd].filter(Boolean).join(' · ') +
+    '。斷電重接後更新，手機可能要求重新授權。' +
+    (i.ids ? 'VID / PID ' + i.ids + (i.pairs > 1 ? '，可用配對 ' + i.pairs + ' 組。' : '，只有一組配對，維持固定。') : '');
+  for (const [key, id, title] of [['rename','#rename','每次插電換產品名（HYA＋四碼）'],['fresh','#sn','每次插電換新序號'],
+      ['maker','#maker','每次插電換製造商尾碼'],['iface','#iface','每次插電換介面名稱（Android）'],
+      ['revision','#revision','每次插電換設備版本末位'],['pair','#pair','上電隨機選用 VID / PID 配對']]) {
+    $(id).replaceChildren();
+    $(id).hidden = i[key] === undefined || (key === 'pair' && !(i.pairs > 1));
+    if ($(id).hidden) continue;
+    toggle($(id), title, !!i[key], async on => {
+      if (!await ask(on ? title + '？' : '關閉「' + title + '」並恢復原值？', 'S3-B 會重新開機，鍵位會保留。', on ? '打開' : '恢復')) return showSn(i);
+      try {
+        const r = await (await fetch('/api/' + key, {method:'POST',body:on?'1':'0'})).json();
+        if (!r.ok) throw Error();
+        $('#snNote').textContent = snWait;
+        $('#snSec').inert = true;
+        toast(snWait);
+        setTimeout(() => location.reload(), 10000);
+      } catch { toast('沒有存好，請再試一次'); showSn(i); }
+    });
+  }
+}
+
+fetch('/api/info').then(r => r.json()).then(i => {
+  showSn(i);
+  $('#ssid').textContent = i.ssid;
+  if (i.ios === undefined) $('#osSec').hidden = true;   // 舊韌體不能切換
+  else showOs(i.ios);
+  iosMode = !!i.ios;
+  cursorUI();
+  if (i.dummy) dummy = { x: i.dummy[0], y: i.dummy[1] };
+  draw(true);
+  if (i.up === undefined) return;                       // 舊韌體沒有診斷
+  const d = $('#diag');
+  d.textContent = `連線診斷（開機 ${Math.round(i.up / 60)} 分鐘）：鍵鼠輸入斷線 ${i.drops} 次` + (i.drops ? `（最長 ${i.longest} ms）` : '') +
+    `，S3-A 重新開機 ${i.aboots} 次，S3-A 讀鍵鼠出錯 ${i.aerr} 次，懸浮窗心跳中斷 ${i.appgaps} 次，傳輸校驗錯誤 ${i.crc} 次。`;
+  d.hidden = false;
+}).catch(() => {});
+const saved = localStorage.getItem('shot');
+if (saved) loadShot(saved, false);
+commit(); rotation(); layout(); handUI();
+load(true);
+loadHand();
+poll();
+</script>
+</body>
+</html>

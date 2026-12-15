@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USB 識別檢測 · CHY Lab</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#182733;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;--muted:#667483;--line:#e4e9ed;--green:#047b69}
+main,nav{width:min(1056px,92vw);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+nav,.row,button,.logo,.status,.actions,footer{display:flex;align-items:center}
+nav,.row,footer{justify-content:space-between;gap:12px}
+nav{height:70px}.logo{font-size:18px;font-weight:680;letter-spacing:-.5px;gap:10px}.logo b{font-size:16px;letter-spacing:.5px;margin-left:8px;border-left:1px solid #d4dde2;padding-left:18px}
+button{border:1px solid transparent;border-radius:9px;padding:8px 13px;gap:7px;color:#42525f;background:none;font:inherit;font-weight:550;cursor:pointer;white-space:nowrap}
+button:hover{background:#edf3f4;color:#0b645a}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid #21b39d}
+.ico{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+#hero{position:relative;overflow:hidden;border-radius:19px;background:radial-gradient(ellipse at 82% 60%,#21504f,transparent 52%),linear-gradient(115deg,#102429,#102e33);color:white;margin:28px 0 22px;isolation:isolate;min-height:245px}
+#hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#93dfd838 .85px,transparent 1px) center/15px 15px;mask-image:linear-gradient(100deg,transparent 33%,black)}
+#drawing{position:absolute;right:1%;top:50%;transform:translateY(-50%);width:43%;z-index:-1}
+.intro{width:60%;padding:32px 0 32px 36px}.status{gap:10px;font-size:13px;color:#bcd1d2;font-weight:500}
+#state{color:#ffe0a8;display:flex;align-items:center;gap:9px}
+#state:before{content:"";width:7px;height:7px;border-radius:50%;background:#ffcb77;box-shadow:0 0 0 4px #ffcb771c}
+.live #state{color:#89f6d1}.live #state:before{background:#79f9c6;box-shadow:0 0 0 4px #79f9c627}
+.status small{font:12px ui-monospace,Menlo,monospace;letter-spacing:1.4px;border-left:1px solid #527173;padding-left:12px}
+h1{font-size:clamp(24px,3vw,32px);letter-spacing:.3px;margin:14px 0 5px;line-height:1.35}
+#note{color:#c0d2d5;margin:0 0 22px;font-size:14px;min-height:22px}
+#scan{background:#74ebc5;color:#0c3630;font-weight:620;padding:10px 18px}#scan:hover{background:#adf9db}
+.actions{gap:16px}.actions small{color:#adcbcb;font-size:12px}
+.panel{background:white;border-radius:16px;border:1px solid #dee6ea;box-shadow:0 3px 9px #0b243604;overflow:hidden}
+.tabs{display:flex;gap:23px;align-self:stretch}.tabs button{border:0;border-radius:0;border-bottom:3px solid transparent;padding:3px 2px 0;color:#6a7783;font-size:15px}
+.tabs button.active{color:var(--green);border-bottom-color:var(--green);font-weight:650}
+.tabs button:hover{background:transparent;color:var(--green)}.tabs .ico{width:18px;height:18px}
+#total{background:#edf1f3;font:12px/20px ui-monospace,monospace;color:#506471;padding:0 6px;border-radius:6px}
+.bar{padding:0 24px;min-height:65px;border-bottom:1px solid var(--line)}
+#save,#clear{font-size:13px;border-color:#dce4e8;padding:7px 12px}.bar .actions{gap:9px}
+#summary{padding:13px 24px;background:#eef9f5;color:#136250;border-bottom:1px solid #dfefeb;font-weight:500}
+#summary.warn{background:#fff8ed;color:#845014}
+table{width:100%;border-collapse:collapse;text-align:left;table-layout:fixed}
+th,td{border-bottom:1px solid #e9edf0;padding:12px 25px;overflow-wrap:anywhere}
+th{background:#f8fafb;color:#697684;font-size:13px;font-weight:500}
+td{font-size:14px;height:49px}td:first-child{font-weight:500;color:#41515c}
+tr:last-child td{border:0}td:last-child,th:last-child{text-align:right;width:15%}th:first-child{width:23%}
+td:nth-child(3){color:#637486}.mono{font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diff{background:#f4fcf9}.diff td:nth-child(2){color:#047564;font-weight:650}
+.tag{display:inline-block;font-size:12px;white-space:nowrap;padding:3px 9px;border-radius:7px;color:#607382;background:#f1f4f6}
+.diff .tag{background:#d6f5e9;color:#076955}.empty{color:#afbbc5}
+details{border-top:1px solid var(--line)}summary{padding:14px 25px;font-weight:550;color:#506574;cursor:pointer;font-size:13px}summary:hover{color:var(--green)}
+#log table{min-width:820px}#log{overflow:auto}#log th:first-child{width:15%}#log th:nth-child(2){width:18%}#log th:nth-child(3){width:24%}#log th:last-child{width:12%}
+#blank{padding:52px 12px;color:var(--muted);text-align:center}
+footer{font-size:12px;color:var(--muted);padding:18px 3px 28px}footer span{display:flex;align-items:center;gap:7px}footer svg.ico{width:15px}
+[hidden]{display:none!important}
+dialog{border:none;border-radius:18px;padding:28px;max-width:min(460px,92vw);color:inherit}
+dialog::backdrop{background:#071d285f}h2{margin:0;font-size:20px}ol{padding-left:20px}li{margin:12px 0}dialog p{color:var(--muted)}
+#close{background:var(--green);color:white;justify-content:center;width:100%;margin-top:18px}
+@media(max-width:820px){.intro{padding-left:24px}th,td{padding:11px 14px}.bar{padding:0 14px}.tabs{gap:15px}.actions{gap:9px}}
+@media(max-width:650px){
+nav{height:60px}.logo{font-size:16px;gap:7px}.logo b{font-size:14px;margin-left:3px;padding-left:10px}
+#help{padding:6px;font-size:13px}#hero{margin:16px 0;border-radius:14px;min-height:0}
+.intro{width:100%;padding:22px 19px}#drawing{width:150px;right:-12px;top:26px;opacity:.65}.status small{display:none}h1{margin-top:21px;font-size:22px}
+#note{font-size:13px;margin-bottom:16px}.bar{min-height:56px}.tabs button{font-size:14px}.tabs .ico{display:none}.bar .actions button{padding:7px}
+#save span,#clear span{display:none}th:first-child{width:23%}td,th{padding:10px 7px;font-size:12px}.mono{font-size:11px;word-break:break-all}
+td:last-child,th:last-child{width:16%;padding-right:9px}.tag{padding:2px 4px;font-size:11px}#summary,summary{padding:12px 14px;font-size:13px}footer{flex-wrap:wrap;gap:6px}
+}
+</style>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/></symbol>
+<symbol id="sync" viewBox="0 0 24 24"><path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 16-1l1 2M3 14l1 2a8.5 8.5 0 0 0 16-1"/></symbol>
+<symbol id="chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9z"/></symbol>
+<symbol id="history" viewBox="0 0 24 24"><path d="M3 4v6h5M3 10a9 9 0 1 1 1 7M12 7v5l4 2"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></symbol>
+<symbol id="delete" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+</svg>
+<header><nav><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#0a7969"/><use href="#chip" x="4" y="4" width="24" height="24" stroke="white" stroke-width="1.65" stroke-linecap="round" fill="none"/></svg>CHY Lab<b>USB 識別檢測</b></div>
+<button id="help"><svg class="ico"><use href="#book"/></svg>測試步驟</button></nav></header>
+<main>
+<section id="hero">
+<svg id="drawing" aria-hidden="true" viewBox="0 0 460 260">
+<defs>
+ <linearGradient id="pcb" x2="1" y2="1"><stop stop-color="#246956"/><stop offset="1" stop-color="#104038"/></linearGradient>
+ <linearGradient id="steel" x2=".5" y2="1"><stop stop-color="#92afae"/><stop offset=".48" stop-color="#edf5eb"/><stop offset="1" stop-color="#88aaa8"/></linearGradient>
+ <pattern id="pins" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="4.6" fill="#dbc285"/><circle cx="7" cy="7" r="2.55" fill="#0b2e2a"/></pattern>
+ <pattern id="pad" width="7" height="7" patternUnits="userSpaceOnUse"><rect x="1" width="4" height="6" rx=".7" fill="#d0b478"/></pattern>
+ <g id="port"><rect x="-3" y="0" width="33" height="28" rx="4" fill="#071f20"/><rect x="-5" y="-1" width="34" height="26" rx="3" fill="url(#steel)"/><path stroke="#67817e" stroke-width="2" d="M1 1v22m7-16h6M8 17h6"/></g>
+ <g id="sw"><rect width="19" height="19" rx="3" fill="url(#steel)"/><circle cx="9.5" cy="9.5" r="6" fill="#1b3033"/></g>
+ <g id="comp"><rect width="14" height="6" rx="1.5" fill="#c2cfbe"/><path stroke="#171f23" stroke-width="6" d="M3 3h8"/></g>
+</defs>
+<g transform="translate(75 96) rotate(-12) skewX(8)">
+<rect y="14" width="308" height="125" rx="13" fill="#001c1d" opacity=".6"/>
+<rect y="6" width="308" height="125" rx="12" fill="#0d3232" stroke="#649687"/>
+<rect width="308" height="125" rx="12" fill="url(#pcb)" stroke="#9ac5ac" stroke-width="1.4"/>
+<path stroke="#619c80" opacity=".66" fill="none" d="M25 40h54l20 20h48l32-32h100M9 86h45l29-29h51l32 32h103M40 11l16 16h44l20 20h53M31 77h29l12 12h38l30-30h66M90 116l15-15h67l20-20h75M125 13l25 25h37M135 12l23 23h31M40 96h78l18-18h27M40 100h79l18-18h23M114 16v15l22 22h22M10 62h42l24-24v-6"/>
+<rect x="14" y="1" width="280" height="14" fill="url(#pins)"/><rect x="14" y="111" width="280" height="13" fill="url(#pins)"/>
+<use href="#port" y="26"/><use href="#port" y="72"/><use href="#sw" x="42" y="25"/><use href="#sw" x="42" y="79"/>
+<g fill="#acd9c4" font-family="monospace" font-size="7" text-anchor="middle"><text x="51" y="53">BOOT</text><text x="51" y="74">RST</text></g>
+<rect x="79" y="36" width="36" height="7" fill="url(#pad)"/><rect x="79" y="62" width="36" height="8" fill="url(#pad)"/>
+<rect x="77" y="41" width="39" height="24" rx="2" fill="#182425" stroke="#0e1b1b"/><circle cx="82" cy="46" r="1.8" fill="#56706a"/>
+<use href="#comp" x="88" y="78"/><use href="#comp" x="86" y="90"/><use href="#comp" x="124" y="42"/><use href="#comp" x="124" y="54"/><use href="#comp" x="124" y="66"/><use href="#comp" x="159" y="28"/><use href="#comp" x="158" y="39"/><use href="#comp" x="159" y="86"/><use href="#comp" x="159" y="96"/>
+<circle cx="134" cy="88" r="11" fill="#65fbc5" opacity=".18"/><rect x="129" y="84" width="10" height="8" fill="#86ffd5" rx="1.4"/>
+<rect x="182" y="19" width="125" height="88" rx="2" fill="#182b29"/>
+<path d="M270 96h10V32h7v64h7V32h7v40" stroke="#cbb57f" stroke-width="3" fill="none"/>
+<rect x="182" y="19" width="85" height="88" fill="url(#pad)"/>
+<rect x="183" y="22" width="86" height="82" rx="5" fill="#486461"/>
+<rect x="182" y="20" width="86" height="80" rx="5" fill="url(#steel)" stroke="#cfdfd8"/>
+<g fill="#436261" font-family="monospace"><text x="192" y="41" font-size="10" font-weight="bold">ESP32-S3</text><text x="192" y="54" font-size="7">WROOM-1</text><text x="192" y="89" font-size="8">CHY LAB</text></g>
+<path d="M239 70h7v7h-7zM251 70h7v7h-7zM239 82h7v7h-7zM252 82h5m-5 5h5" stroke="#4f6a65" fill="none" stroke-width="2.4"/>
+</g></svg>
+<div class="intro">
+<div class="status"><span id="state">等待連線</span><small>ESP32-S3 / B</small></div>
+<div aria-live="polite"><h1 id="title">請接上 B 板的 USB 口</h1><p id="note">用資料線把平常接手機的 USB 口連到電腦。</p></div>
+<div class="actions"><button id="scan"><svg class="ico"><use href="#sync"/></svg><span id="scanText">重新偵測</span></button><small id="tick">自動偵測中</small></div>
+</div></section>
+<section class="panel">
+<div class="row bar">
+<div class="tabs"><button class="active" id="tabInfo" aria-pressed="true"><svg class="ico"><use href="#chip"/></svg>識別資訊</button><button id="tabLog" aria-pressed="false"><svg class="ico"><use href="#history"/></svg>連線紀錄 <span id="total">0</span></button></div>
+<div class="actions"><button hidden id="clear" aria-label="清除紀錄" title="清除紀錄"><svg class="ico"><use href="#delete"/></svg><span>清除</span></button><button disabled id="save" aria-label="匯出 JSON" title="匯出 JSON"><svg class="ico"><use href="#download"/></svg><span>匯出 JSON</span></button></div>
+</div>
+<div id="summary" hidden></div>
+<div id="info"><div id="primary"></div><details><summary>更多 USB 描述符</summary><div id="extra"></div></details></div>
+<div id="log" hidden></div>
+</section>
+<footer><span><svg class="ico"><use href="#lock"/></svg>本機唯讀 · 紀錄僅保留在這個分頁</span><span>測試換號時，請先拔掉 B 板的所有電源再重接。</span></footer>
+</main>
+<dialog id="steps"><h2>如何驗證上電換名與換號</h2>
+<ol><li>在 B 板網頁「USB 識別」分別開關產品名和序號。測試換名時，先固定序號。此檢測頁不會修改設定。</li>
+<li>用資料線把 B 板平常接手機的 <b>USB 口</b> 接到電腦。COM 口只會顯示串口晶片。若使用瀏覽器選擇器，請選 HYA 加四碼或 Input Bridge。</li>
+<li>等第一次讀取完成，保留本分頁。拔掉 USB、COM 和其他供電，確認板上電源燈熄滅後再重接。</li>
+<li>看「識別資訊」的兩次數值。若板號相同、序號不同，代表同一塊板的序號已變更。重讀或軟體重啟可能沿用原序號。</li></ol>
+<p>紀錄按 USB 重新連線計算，無法判斷你是否真的斷電。匯出的檔案包含序號與板號摘要，分享前請遮蔽。</p>
+<button id="close">知道了</button></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), local=location.hostname==='127.0.0.1'&&location.port==='8792';
+const profiles=[[12346, 16400, 16405], [8746, 1, 32], [8746, 64, 96], [8746, 40, 56], [8746, 256, 512], [8746, 2, 3], [8746, 65, 97], [1267, 257, 1], [1267, 3074, 3075], [1267, 8617, 8618], [1267, 8215, 8216], [1267, 538, 539], [1267, 9250, 9251], [10182, 273, 274], [10182, 480, 481], [10182, 416, 417], [10182, 8212, 8213], [10182, 274, 275], [10182, 8215, 8216], [10182, 481, 482], [1739, 52744, 52745], [1739, 12816, 12832], [1739, 12832, 12833], [1739, 2, 3], [1739, 10850, 10851], [1739, 52752, 52753], [1003, 8476, 8477], [1003, 8496, 8497], [1003, 8484, 8485], [1003, 8512, 8513], [1003, 8478, 8479], [1003, 8498, 8499], [1204, 8193, 8194], [1204, 8195, 8196], [1204, 8197, 8198], [1204, 8199, 8200], [1204, 1, 2], [1204, 8201, 8202], [9094, 1025, 1026], [9094, 12549, 12550], [9094, 12569, 12570], [9094, 13313, 13314], [9094, 17189, 17190], [9094, 12551, 12552], [8146, 32775, 32776], [8146, 100, 101], [8146, 102, 103], [8146, 32777, 32778], [8146, 104, 105], [8146, 106, 107], [8146, 32779, 32780]];
+const hex=(n,size=4)=>n==null?null:'0x'+n.toString(16).toUpperCase().padStart(size,'0');
+const pad=n=>String(n).padStart(2,'0');
+const time=t=>{let d=new Date(t);return [d.getHours(),d.getMinutes(),d.getSeconds()].map(pad).join(':')};
+const rows=[
+ ['serial','USB 序號'],['board','板號摘要'],['policy','序號設定'],['mode','輸出模式'],
+ ['vid','廠商 ID · VID'],['pid','產品 ID · PID'],['manufacturer','製造商'],['product','產品名稱'],
+ ['names','介面名稱'],['device','設備版本'],['proto','APP 協議'],
+ ['usb','USB 規範版本'],['cls','裝置類別'],['interfaces','介面配置'],['intervals','中斷端點 bInterval'],['power','宣告用電量']
+];
+let records=[],connected='',busy=false,manualDevice=null;
+function parseInfo(bytes) {
+ if(!bytes||bytes.length!==24||String.fromCharCode(...bytes.slice(0,4))!=='CHYB'||
+    bytes[4]!==1||bytes[5]!==24||bytes[6]!==2||bytes[7]>1||bytes[8]>1||bytes[10]||bytes[11]) return null;
+ return {board:Array.from(bytes.slice(12),x=>hex(x,2).slice(2)).join(''),ios:!!bytes[7],fresh:!!bytes[8],proto:bytes[9]};
+}
+function decode(b) {
+ const bytes=b.info?Uint8Array.from(atob(b.info),c=>c.charCodeAt(0)):null,meta=parseInfo(bytes);
+ const matches=profiles.filter(([v,a,i])=>v===b.vid&&(a===b.pid||i===b.pid));
+ const profile=meta ? matches.find(row=>row[meta.ios?2:1]===b.pid) : matches.length===1 ? matches[0] : null;
+ const ios=profile?.[2]===b.pid, warnings=[];
+ if(!matches.length)warnings.push('未知 USB 配對');
+ if(!meta)warnings.push(bytes?'板號回覆格式不符':'未讀到板號，請確認韌體有支援唯讀查詢');
+ if(meta&&!profile)warnings.push('回報模式和 PID 不一致');
+ if(!b.serial)warnings.push('未讀到 USB 序號');
+ else if(meta&&!(meta.fresh?/^B-[0-9A-F]{16}$/:/^[0-9A-F]{12}$/).test(b.serial))warnings.push('序號格式與設定不符');
+ const names=b.interfaces?.map(i=>i.name).filter(Boolean).join('、');
+ const fields={
+  serial:b.serial||null,board:meta?.board||null,policy:meta?(meta.fresh?'每次上電更換':'原廠固定'):null,
+  mode:!meta&&!profile?'模式待確認':(meta?meta.ios:ios)?'iOS':'Android',vid:hex(b.vid),pid:hex(b.pid),manufacturer:b.manufacturer||null,product:b.product||null,
+  names:names||(b.interfaces?.length&&ios?'無廠商介面':null), device:hex(b.bcdDevice),
+  proto:meta?'v'+meta.proto:null,usb:hex(b.bcdUSB),
+  cls:b.bDeviceClass==null?null:[b.bDeviceClass,b.bDeviceSubClass,b.bDeviceProtocol].map(v=>hex(v,2)).join(' / '),
+  interfaces:b.interfaces?.map(i=>'#'+i.num+' '+(i.cls===3?'HID':i.cls===255?'Vendor':hex(i.cls,2))).join(' · ')||null,
+  intervals:b.intervals?.join(' / ')||null,power:b.power==null?null:b.power+' mA'
+ };
+ return {time:new Date().toISOString(),fields,warnings};
+}
+function comparison(cur,prev){
+ const a=cur.fields,b=prev?.fields;
+ if(!b)return ['首次讀取已完成。保持網頁開啟，完全斷電再重接即可比對。',false];
+ if(cur.warnings.length||prev.warnings.length)return ['識別資訊不完整，暫不判定是否為同一塊板。',true];
+ if(!a.board||!b.board)return ['缺少板號摘要，無法確認兩次是否為同一塊板。',true];
+ if(a.board!==b.board)return ['板號不同，請確認兩次接入的是同一塊 B 板。',true];
+ if(!a.serial||!b.serial)return ['板號相同，但缺少序號，無法比較。',true];
+ const product=a.product&&b.product?(a.product===b.product?'產品名未變。':'產品名已變更。'):'';
+ if(a.serial!==b.serial)return ['同一塊板，USB 序號已變更。'+product,false];
+ if(a.policy==='原廠固定')return ['同一塊板，原廠固定序號維持不變。'+product,false];
+ return ['同一塊板，序號未變。'+product+'請確認 COM 和其他供電也已經拔除。',true];
+}
+function el(tag,text,cls){
+ const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;
+}
+function table(head){
+ const t=el('table'),tr=t.createTHead().insertRow();
+ for(const h of head)tr.append(el('th',h));t.createTBody();return t;
+}
+function displayTable(id,spec){
+ const [newest,older]=records,a=newest?.fields,b=older?.fields;
+ const t=table(['欄位',connected?'本次讀取':a?'最近讀取':'本次讀取','上次讀取','比較']);
+ for(const [key,label] of spec){
+  const tr=t.tBodies[0].insertRow(),x=a?.[key],y=b?.[key],valid=x!=null&&y!=null;
+  tr.insertCell().textContent=label;
+  for(const val of [x,y])tr.insertCell().append(el('span',val??'—',val==null?'empty':'mono'));
+  tr.insertCell().append(el('span',valid?(x===y?'相同':'已變更'):'—',valid?'tag':'empty'));
+  if(valid&&x!==y)tr.className='diff';
+ }
+ $(id).replaceChildren(t);
+}
+function draw(){
+ $('total').textContent=records.length;
+ $('save').disabled=$('clear').disabled=!records.length;
+ displayTable('primary',rows.slice(0,11));displayTable('extra',rows.slice(11));
+ $('summary').hidden=!records.length;
+ if(!records.length){$('log').replaceChildren(el('div','接上 B 板後，這裡會記錄每次 USB 連線。'));$('log').firstChild.id='blank';return}
+ const [msg,warn]=comparison(...records.slice(0,2)),issues=records[0].warnings;
+ $('summary').textContent=(issues.length?issues.join('。')+'。':'')+msg;
+ $('summary').className=warn||issues.length?'warn':'';
+ const t=table(['連線時間','產品名稱','USB 序號','板號摘要','模式']);
+ for(const r of records){
+  const tr=t.tBodies[0].insertRow();
+  for(const v of [time(r.time),r.fields.product,r.fields.serial,r.fields.board,r.fields.mode])tr.insertCell().append(el('span',v||'—','mono'));
+ }
+ $('log').replaceChildren(t);
+}
+function banner(state,title,note,ok=false){
+ $('state').textContent=state;$('title').textContent=title;$('note').textContent=note;$('hero').classList.toggle('live',ok);
+}
+function offline(msg){
+ if(connected){connected='';draw()}
+ banner(...msg);
+}
+function receive(data){
+ if(local)$('scanText').textContent=data.boards.length===1?'重新讀取':'重新偵測';
+ if(data.boards.length>1)return offline(['多台裝置','請只接一塊 B 板','拔掉其他 B 板後再試，避免不同板子的紀錄混在一起。']);
+ if(!data.boards.length){
+  if(data.rom)return offline(['下載模式','偵測到 ESP32 下載介面','請等韌體正常啟動後再測試。此頁不會切換板子模式。']);
+  const text=data.com?'目前只偵測到串口。請用資料線連接 B 板平常接手機的 USB 口。':'用資料線把平常接手機的 USB 口連到電腦，無需連接 COM 口。';
+  return offline([records.length?'已斷開':'等待連線',records.length?'等待 B 板重新接入':'請接上 B 板的 USB 口',text]);
+ }
+ const b=data.boards[0],r=decode(b),f=r.fields;
+ if(connected!==b.key||!records.length){
+  connected=b.key;records.unshift(r);draw();
+ }else if(JSON.stringify([records[0].fields,records[0].warnings])!==JSON.stringify([f,r.warnings])){
+  r.time=records[0].time;records[0]=r;draw();
+ }
+ banner(r.warnings.length?'部分資訊已讀取':'已連線',f.serial||'未取得 USB 序號',
+  [f.product,f.mode+(f.board?'':'（依 PID）'),f.policy||'序號設定未知'].filter(Boolean).join('  ·  '),!r.warnings.length);
+}
+async function scan(force=false){
+ if(busy)return;
+ busy=true;
+ if(force){$('scan').disabled=true;$('tick').textContent='正在讀取…'}
+ try{
+  const res=await fetch(force?'/refresh':'/scan',{headers:{'X-Board-Read':'1'},cache:'no-store'});
+  if(!res.ok)throw Error('scan');
+  receive(await res.json());
+  $('tick').textContent='自動偵測中 · '+time(Date.now());
+ }catch{
+  banner('讀取中斷','無法讀取本機 USB','請確認「啟動USB檢測.command」仍在執行，然後重新偵測。');
+  $('tick').textContent='正在重試';
+ }finally{busy=false;$('scan').disabled=false}
+}
+// Portable fallback for opening this HTML directly in a WebUSB browser.
+const bcd=(a,b,c)=>parseInt(''+a+b+c,16);
+let webId=0;
+async function webRead(){
+ if(busy)return;
+ busy=true;$('scan').disabled=true;
+ try{
+  const d=await navigator.usb.requestDevice({filters:[...new Map(profiles.flatMap(([vendorId,a,i])=>[a,i].map(productId=>[vendorId*65536+productId,{vendorId,productId}]))).values()]});
+  if(!(d.vendorId===profiles[0][0]&&profiles[0].slice(1).includes(d.productId))&&
+     !/^(HYA[0-9A-F]{4}|Input Bridge)$/.test(d.productName)){
+   banner('未確認板型','裝置名稱不匹配','請選擇 B 板，已停止查詢。');return;
+  }
+  if(d!==manualDevice){webId++;manualDevice=d}
+  const b={key:'web'+webId,vid:d.vendorId,pid:d.productId,serial:d.serialNumber,manufacturer:d.manufacturerName,product:d.productName,
+   bcdDevice:bcd(d.deviceVersionMajor,d.deviceVersionMinor,d.deviceVersionSubminor),
+   bcdUSB:bcd(d.usbVersionMajor,d.usbVersionMinor,d.usbVersionSubminor),bDeviceClass:d.deviceClass,
+   bDeviceSubClass:d.deviceSubclass,bDeviceProtocol:d.deviceProtocol,
+   interfaces:(d.configuration||d.configurations[0])?.interfaces.map(i=>({num:i.interfaceNumber,cls:i.alternate.interfaceClass,name:i.alternate.interfaceName}))};
+  try{
+   await d.open();
+   const reply=await d.controlTransferIn({requestType:'vendor',recipient:'device',request:0x4e,value:0,index:0},24);
+   if(reply.status==='ok'&&reply.data)b.info=btoa(String.fromCharCode(...new Uint8Array(reply.data.buffer,reply.data.byteOffset,reply.data.byteLength)));
+  }catch{/* macOS or the browser may reserve the HID interfaces. */}
+  finally{if(d.opened)await d.close().catch(()=>{})}
+  if(d===manualDevice)receive({boards:[b]});
+ }catch(e){if(e.name!=='NotFoundError')banner('無法讀取','請確認 USB 存取權限','在 Mac 上可雙擊「啟動USB檢測.command」使用本機檢測。')}
+ finally{busy=false;$('scan').disabled=false}
+}
+function tab(log){
+ $('info').hidden=log;$('log').hidden=$('clear').hidden=!log;
+ for(const [id,on] of [['tabLog',log],['tabInfo',!log]]){$(id).classList.toggle('active',on);$(id).setAttribute('aria-pressed',on)}
+}
+$('tabInfo').onclick=()=>tab(false);$('tabLog').onclick=()=>tab(true);
+$('help').onclick=()=>$('steps').showModal();$('close').onclick=()=>$('steps').close();
+$('clear').onclick=()=>{
+ if(confirm('清除本頁的連線紀錄？目前連線的板子會保留一筆。')){
+  records=connected?records.slice(0,1):[];draw();
+ }
+};
+$('save').onclick=()=>{
+ const a=el('a');a.download='CHY-USB-'+Date.now()+'.json';
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(records,null,2)],{type:'application/json'}));
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+draw();
+if(local){
+ $('scan').onclick=()=>scan(true);scan();setInterval(()=>scan(),1400);
+}else if(navigator.usb){
+ $('scanText').textContent='選擇 B 板';$('tick').textContent='WebUSB · 手動讀取';
+ $('scan').onclick=webRead;
+ navigator.usb.addEventListener('disconnect',e=>{
+  if(e.device===manualDevice){manualDevice=null;offline(['已斷開','等待 B 板重新接入','重新接入後按「選擇 B 板」再讀一次。'])}
+ });
+}else{
+ banner('需要本機服務','請雙擊「啟動USB檢測.command」','或使用電腦版 Chrome、Edge 開啟這個 HTML 檔。');
+ $('scan').hidden=$('tick').hidden=true;
+}
+</script>
+</html>

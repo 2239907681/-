@@ -1,0 +1,51 @@
+VID,Android PID,iOS PID,Manufacturer,Product
+222A,0001,0020,ILITEK,ILITEK Multi-Touch Screen
+222A,0040,0060,ILITEK,ILITEK Touchscreen
+222A,0028,0038,ILITEK,ILITEK Touch Controller
+222A,0100,0200,ILITEK,ILITEK Capacitive Touch Screen
+222A,0002,0003,ILITEK,ILITEK Panel Touch
+222A,0041,0061,ILITEK,ILITEK USB Multi-Touch
+04F3,0101,0001,ELAN,ELAN Multi-Touch Touchscreen
+04F3,0C02,0C03,ELAN,ELAN Touch Controller
+04F3,21A9,21AA,ELAN,ELAN Capacitive Touchscreen
+04F3,2017,2018,ELAN,ELAN Panel Touch
+04F3,021A,021B,ELAN,ELAN USB Touchscreen
+04F3,2422,2423,ELAN,ELAN Touchscreen
+27C6,0111,0112,Goodix,Goodix Capacitive TouchScreen
+27C6,01E0,01E1,Goodix,Goodix Multi-Touch TouchScreen
+27C6,01A0,01A1,Goodix,Goodix Touch Panel
+27C6,2014,2015,Goodix,Goodix GT Touch
+27C6,0112,0113,Goodix,Goodix USB TouchScreen
+27C6,2017,2018,Goodix,Goodix Touch Controller
+27C6,01E1,01E2,Goodix,Goodix GT9 Series Touch
+06CB,CE08,CE09,Synaptics,Synaptics ClearPad
+06CB,3210,3220,Synaptics,Synaptics ClearPad 3200
+06CB,3220,3221,Synaptics,Synaptics ClearPad Touchscreen
+06CB,0002,0003,Synaptics,Synaptics Multi-Touch Touchscreen
+06CB,2A62,2A63,Synaptics,Synaptics Touch Controller
+06CB,CE10,CE11,Synaptics,Synaptics ClearPad 7300
+03EB,211C,211D,Atmel,Atmel maXTouch Touchscreen
+03EB,2130,2131,Atmel,Atmel maXTouch Multi-Touch
+03EB,2124,2125,Atmel,Atmel mXT2952T Touch
+03EB,2140,2141,Atmel,Atmel mXT1664T Touch
+03EB,211E,211F,Atmel,Atmel maXTouch Controller
+03EB,2132,2133,Atmel,Atmel maXTouch Panel
+04B4,2001,2002,Cypress,Cypress TrueTouch
+04B4,2003,2004,Cypress,Cypress TrueTouch Touchscreen
+04B4,2005,2006,Cypress,Cypress TrueTouch Gen5
+04B4,2007,2008,Cypress,Cypress Capacitive Touch
+04B4,0001,0002,Cypress,Cypress TrueTouch Controller
+04B4,2009,200A,Cypress,Cypress Multi-Touch Screen
+2386,0401,0402,Raydium,Raydium TouchScreen
+2386,3105,3106,Raydium,Raydium Multi-Touch Screen
+2386,3119,311A,Raydium,Raydium Panel Touch
+2386,3401,3402,Raydium,Raydium Touch Controller
+2386,4325,4326,Raydium,Raydium Capacitive Touch
+2386,3107,3108,Raydium,Raydium USB Touchscreen
+1FD2,8007,8008,Melfas,Melfas Touch Controller
+1FD2,0064,0065,Melfas,Melfas Capacitive Touch Screen
+1FD2,0066,0067,Melfas,Melfas Multi-Touch Touchscreen
+1FD2,8009,800A,Melfas,Melfas MCS8000 Touch
+1FD2,0068,0069,Melfas,Melfas Touch Panel
+1FD2,006A,006B,Melfas,Melfas USB Touchscreen
+1FD2,800B,800C,Melfas,Melfas Capacitive Multi-Touch

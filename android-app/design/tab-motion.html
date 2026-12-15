@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分頁切換動效</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; background: #111216; color: #e8e8ee; padding: 20px 24px 40px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .hint { color: #9a9aa6; margin: 0 0 14px; font-size: 13px; max-width: 980px; }
+  #top { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 18px; }
+  #panel { width: 460px; border: 1px solid #2c2d35; border-radius: 12px; padding: 12px 16px; }
+  #panel h2 { font-size: 16px; margin: 0 0 2px; }
+  #panel .desc { color: #9a9aa6; font-size: 13px; margin-bottom: 8px; min-height: 38px; }
+  label { display: grid; grid-template-columns: 120px 1fr 64px; align-items: center; gap: 10px; margin: 5px 0; }
+  label span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: #b9c7ff; }
+  input[type=range] { width: 100%; accent-color: #5b8cff; }
+  .row { display: flex; gap: 8px; margin: 10px 0 0; flex-wrap: wrap; align-items: center; }
+  button, select { background: #2a2c35; color: #fff; border: 1px solid #3a3c47; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:hover { background: #343744; }
+  button.on { background: #2f5fd0; border-color: #2f5fd0; }
+  textarea { width: 100%; height: 120px; margin-top: 10px; background: #0b0c10; color: #cfe0ff; border: 1px solid #2c2d35; border-radius: 10px; padding: 10px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
+
+  #grid { display: flex; flex-wrap: wrap; gap: 22px; }
+  .cell { width: 216px; cursor: pointer; }
+  .cell .name { font-weight: 700; margin: 8px 2px 0; }
+  .cell .sub { color: #8b8b96; font-size: 12px; margin: 0 2px; }
+  .cell.sel .frame { box-shadow: 0 0 0 3px #5b8cff, 0 16px 40px #000; }
+  .frame { width: 216px; height: 468px; border-radius: 26px; overflow: hidden; position: relative; box-shadow: 0 0 0 2px #2a2b31, 0 16px 40px #000; }
+
+  /* 手機：393 × 852 dp，縮小顯示 */
+  .phone { position: absolute; left: 0; top: 0; width: 393px; height: 852px; transform-origin: 0 0; overflow: hidden; color: #fff;
+           background: #222 url(../res/drawable-nodpi/wallpaper.jpg) center 34% / cover no-repeat; }
+  .page { position: absolute; inset: 0; padding: 58px 16px 0; will-change: transform, opacity, filter; }
+  .title { font-size: 34px; font-weight: 700; margin: 0 8px 14px; text-shadow: 0 1px 6px rgba(0,0,0,.45); }
+  .card { border-radius: 25px; border: 1px solid rgba(255,255,255,.34); padding: 16px 20px; margin-bottom: 12px;
+          box-shadow: 0 4px 10px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.18); text-shadow: 0 .5px 3px rgba(0,0,0,.6); }
+  .card b { font-size: 20px; display: block; }
+  .card small { font-size: 15px; opacity: .92; }
+  .pill { display: inline-block; border: 2px solid #6fdc8c; border-radius: 20px; padding: 6px 12px; margin: 12px 6px 0 0; font-weight: 700; font-size: 14px; }
+  .btn { border-radius: 28px; border: 1px solid rgba(255,255,255,.34); height: 56px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; margin-top: 8px; text-shadow: 0 .5px 3px rgba(0,0,0,.6); }
+  .rowi { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.18); font-size: 17px; }
+  .rowi:last-child { border: 0; }
+  .map { height: 120px; border-radius: 18px; border: 1px solid rgba(255,255,255,.3); margin-top: 12px; position: relative; }
+  .map i { position: absolute; width: 20px; height: 20px; border-radius: 50%; background: #e9eaf0; }
+  .dock { position: absolute; left: 62px; bottom: 12px; width: 270px; height: 66px; border-radius: 33px; border: 1px solid rgba(255,255,255,.5);
+          background: rgba(16,17,20,.04); box-shadow: 0 10px 24px rgba(0,0,0,.45); }
+  .lens { position: absolute; left: 5px; top: 5px; width: 86px; height: 54px; border-radius: 27px; border: 1px solid rgba(255,255,255,.6); }
+  .tab { position: absolute; top: 0; width: 86px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+  .tab .ic { font-size: 18px; line-height: 22px; }
+  .tab.on { color: #6cb6ff; }
+</style>
+</head>
+<body>
+<h1>分頁切換動效</h1>
+<p class="hint">每台手機是一種動效，會自動來回切換「控制 → 遊戲 → 設定 → 遊戲」。點手機下方的標籤列可以自己切，點一台手機選中它，在右邊調參數。動畫用和 APP 一樣的彈簧（反應時間 + 阻尼比，阻尼比 1 = 不回彈）。選好後按「複製參數」貼給 Claude。</p>
+
+<div id="top">
+  <div id="panel">
+    <h2 id="selName"></h2>
+    <div class="desc" id="selDesc"></div>
+    <div id="sliders"></div>
+    <div class="row">
+      <button id="auto" class="on">自動播放</button>
+      <span>速度</span>
+      <button data-speed="1" class="on">1×</button><button data-speed="0.5">0.5×</button><button data-speed="0.25">0.25×</button>
+      <button id="reset">恢復預設</button>
+      <button id="copy">複製參數</button>
+    </div>
+    <textarea id="out" readonly></textarea>
+  </div>
+</div>
+<div id="grid"></div>
+
+<script>
+// ============================================================ 動效
+// p：彈簧值，0 → 1（可能衝過頭）。dir：往右的分頁 = 1，往左 = -1。W：畫面寬度（dp）
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const EFFECTS = [
+  { id: 'slide', name: '整頁滑動（現在）', sub: '兩頁一起橫移，結尾略回彈',
+    desc: 'APP 目前的效果：新舊兩頁並排整頁橫移，背景不動，結尾略微衝過頭再回來。',
+    params: { response: .55, damping: .84 },
+    apply(s, p, dir, W) { s.in.x = dir * W * (1 - p); s.out.x = -dir * W * p; } },
+  { id: 'parallax', name: '視差推入', sub: '新頁整頁推入，舊頁只退 30% 並淡出',
+    desc: '像 iOS 推入下一頁：新頁從側邊整頁推進來，舊頁只往反方向退一小段並變淡，有前後層次。',
+    params: { response: .5, damping: 1, depth: .3 },
+    apply(s, p, dir, W, P) { s.in.x = dir * W * (1 - p); s.out.x = -dir * W * P.depth * p; s.out.a = clamp(1 - p, 0, 1); } },
+  { id: 'slideFade', name: '短距滑入淡入', sub: '只移動一小段，同時交叉淡化',
+    desc: '新舊頁只橫移一小段距離（預設 48dp），同時交叉淡化。動作小、看起來輕盈，不會整個畫面晃。',
+    params: { response: .4, damping: .9, distance: 48 },
+    apply(s, p, dir, W, P) { const q = clamp(p, 0, 1); s.in.x = dir * P.distance * (1 - p); s.in.a = q; s.out.x = -dir * P.distance * p; s.out.a = clamp(1 - q * 1.6, 0, 1); } },
+  { id: 'fadeScale', name: '淡入縮放', sub: '舊頁縮小淡出，新頁從略大縮回',
+    desc: '不分左右方向：舊頁縮小 4% 淡出，新頁從 104% 縮回 100% 淡入。像 iOS 打開 App 的感覺，很安靜。',
+    params: { response: .35, damping: 1, scale: .04 },
+    apply(s, p, dir, W, P) { const q = clamp(p, 0, 1); s.out.a = 1 - q; s.out.s = 1 - P.scale * p; s.in.a = q; s.in.s = 1 + P.scale * (1 - p); } },
+  { id: 'blur', name: '景深模糊', sub: '舊頁模糊退後，新頁從模糊對焦',
+    desc: '舊頁一邊縮小一邊模糊淡出，新頁從模糊中對焦出現，像相機換焦點。Android 12 以上才有模糊，舊系統只剩淡入縮放。',
+    params: { response: .45, damping: 1, blur: 12, scale: .06 },
+    apply(s, p, dir, W, P) { const q = clamp(p, 0, 1); s.out.a = 1 - q; s.out.s = 1 - P.scale * p; s.out.b = P.blur * q; s.in.a = q; s.in.s = 1 + P.scale * .5 * (1 - p); s.in.b = P.blur * (1 - q); } },
+  { id: 'stagger', name: '卡片逐個升起', sub: '舊頁淡出，新頁的卡片一張接一張浮上來',
+    desc: '舊頁快速淡出；新頁的標題和卡片依序從下方浮上來（每張延遲一點），有彈性。內容多時最生動。',
+    params: { response: .5, damping: .8, distance: 28, delay: 40 },
+    stagger: true,
+    apply(s, p, dir, W, P) { s.out.a = clamp(1 - p * 2.2, 0, 1); s.out.y = -8 * clamp(p, 0, 1); } },
+  { id: 'zoom', name: '縮放推入', sub: '新頁從遠處放大進來，舊頁放大消失',
+    desc: '不分方向：新頁從 90% 放大到 100%，舊頁放大到 108% 同時淡出，像穿過舊頁進到新頁。',
+    params: { response: .45, damping: .85, scale: .1 },
+    apply(s, p, dir, W, P) { const q = clamp(p, 0, 1); s.in.s = 1 - P.scale * (1 - p); s.in.a = q; s.out.s = 1 + P.scale * .8 * p; s.out.a = clamp(1 - q * 1.5, 0, 1); } },
+  { id: 'none', name: '直接切換', sub: '沒有換頁動畫，只有標籤列透鏡滑動',
+    desc: 'iOS 原生標籤列的做法：內容直接換掉，動感只留給下方標籤列的透鏡。最快、最不干擾。',
+    params: {},
+    apply(s, p) { } },
+];
+const LABELS = { response: ['反應時間', .15, 1.2, .01, 's'], damping: ['阻尼比', .4, 1.2, .01, ''], depth: ['舊頁退後比例', 0, 1, .05, '%'],
+  distance: ['移動距離', 0, 120, 2, 'dp'], scale: ['縮放幅度', 0, .2, .005, '%'], blur: ['模糊', 0, 30, 1, 'dp'], delay: ['每張延遲', 0, 120, 5, 'ms'] };
+const DEFAULTS = Object.fromEntries(EFFECTS.map(e => [e.id, { ...e.params }]));
+let params = JSON.parse(JSON.stringify(DEFAULTS));
+try { const s = JSON.parse(localStorage.getItem('tab-motion')); if (s) for (const k in params) Object.assign(params[k], s.params?.[k] || {}); } catch (e) {}
+let selected = localStorage.getItem('tab-motion-sel') || 'slide';
+let speed = 1, auto = true;
+
+// ============================================================ 彈簧（和 Spring.java 相同的積分）
+class Spring {
+  constructor(response, damping, out) { this.set(response, damping); this.out = out; this.v = 0; this.x = 0; this.t = 0; this.done = null; }
+  set(response, damping) { const w = 2 * Math.PI / response; this.k = w * w; this.c = 2 * damping * w; }
+  step(dt) {
+    const n = Math.max(1, Math.ceil(dt * 480)), h = dt / n;
+    for (let i = 0; i < n; i++) { const a = -this.k * (this.x - this.t) - this.c * this.v; this.v += a * h; this.x += this.v * h; }
+    const stop = Math.abs(this.x - this.t) < .0005 && Math.abs(this.v) < .005;
+    if (stop) { this.x = this.t; this.v = 0; }
+    this.out(this.x);
+    return stop;
+  }
+}
+const live = new Set();
+let last = 0;
+function frame(now) {
+  const dt = last ? Math.min((now - last) / 1000, 1 / 24) * speed : 1 / 60;
+  last = now;
+  for (const s of [...live]) if (s.step(dt)) { live.delete(s); const d = s.done; s.done = null; d && d(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+function run(s, target, done) { s.t = target; s.done = done || null; live.add(s); }
+
+// ============================================================ 手機
+const PAGES = [
+  `<div class="title">鍵鼠映射</div>
+   <div class="card"><b>全部連線正常</b><small>映射中，可以進入遊戲。</small><br><span class="pill">鍵鼠</span><span class="pill">S3-A</span><span class="pill">S3-B</span><span class="pill">手機</span></div>
+   <div class="card"><b>射擊遊戲</b><div class="map"><i style="left:60px;top:70px;border:2px solid #6fdc8c;background:none;width:30px;height:30px"></i><i style="left:230px;top:30px"></i><i style="left:262px;top:62px"></i><i style="left:210px;top:84px"></i></div></div>
+   <div class="btn">啟動懸浮球</div>`,
+  `<div class="title">遊戲</div>
+   <div class="card" style="padding:6px 16px"><div class="rowi"><span>我的遊戲<br><small>7 個按鍵</small></span><span>⚙︎</span></div><div class="rowi"><span>射擊遊戲<br><small>26 個按鍵・Shift 奔跑</small></span><span>⚙︎</span></div><div class="rowi"><span>賽車<br><small>11 個按鍵</small></span><span>⚙︎</span></div></div>
+   <div class="card"><small>點名稱切換鍵位，點右邊的圖示調整設定。</small></div>`,
+  `<div class="title">設定</div>
+   <div class="card"><div class="rowi"><span>懸浮球大小</span><span>中</span></div><div class="rowi"><span>遊戲游標大小</span><span>中</span></div><div class="rowi"><span>遊戲游標幀率</span><span>120</span></div></div>
+   <div class="card"><div class="rowi"><span>降低透明度</span><span>關</span></div></div>
+   <div class="card" style="padding:6px 20px"><div class="rowi"><span>開始使用</span><span>›</span></div><div class="rowi"><span>遊戲游標</span><span>›</span></div><div class="rowi"><span>多功能按鍵</span><span>›</span></div></div>`,
+];
+const W = 393;
+const phones = [];
+function makePhone(effect) {
+  const cell = document.createElement('div');
+  cell.className = 'cell';
+  cell.innerHTML = `<div class="frame"><div class="phone"></div></div><div class="name">${effect.name}</div><div class="sub">${effect.sub}</div>`;
+  const phone = cell.querySelector('.phone');
+  phone.style.transform = `scale(${216 / 393})`;
+  const pages = PAGES.map(h => { const d = document.createElement('div'); d.className = 'page'; d.innerHTML = h; phone.appendChild(d); return d; });
+  const dock = document.createElement('div'); dock.className = 'dock';
+  dock.innerHTML = `<div class="lens"></div>` + ['控制', '遊戲', '設定'].map((t, i) => `<div class="tab" style="left:${5 + i * 86}px"><span class="ic">${['⌁', '◉', '☰'][i]}</span>${t}</div>`).join('');
+  phone.appendChild(dock);
+  const lens = dock.querySelector('.lens'), tabs = [...dock.querySelectorAll('.tab')];
+  const ph = { effect, cell, pages, tab: 0, flip: null, cards: [] };
+  // 標籤列透鏡：和 APP 相同的彈簧 .34 / .78
+  ph.pos = new Spring(.34, .78, v => {
+    lens.style.transform = `translateX(${v * 86}px) scaleX(${1 + Math.min(.16, Math.abs(ph.pos.v) * .025)})`;
+    const n = clamp(Math.round(v), 0, 2);
+    tabs.forEach((t, i) => t.classList.toggle('on', i === n));
+  });
+  ph.pos.out(0);
+  tabs.forEach((t, i) => t.onclick = e => { e.stopPropagation(); show(ph, i); select(effect.id); });
+  pages.forEach((p, i) => p.style.display = i ? 'none' : '');
+  cell.onclick = () => select(effect.id);
+  document.getElementById('grid').appendChild(cell);
+  phones.push(ph);
+  return ph;
+}
+function style(el, st) {
+  el.style.transform = `translate(${st.x || 0}px, ${st.y || 0}px) scale(${st.s ?? 1})`;
+  el.style.opacity = st.a ?? 1;
+  el.style.filter = st.b ? `blur(${st.b}px)` : '';
+}
+function settle(ph) {
+  ph.flip = null;
+  for (const s of ph.cards) live.delete(s);
+  ph.cards = [];
+  ph.pages.forEach((p, i) => { style(p, {}); p.style.display = i === ph.tab ? '' : 'none'; for (const c of p.children) style(c, {}); });
+}
+function show(ph, k) {
+  const from = ph.tab;
+  if (k === from) return;
+  if (ph.flip) { live.delete(ph.flip); settle(ph); }
+  ph.tab = k;
+  run(ph.pos, k);
+  const e = ph.effect, P = params[e.id], dir = k > from ? 1 : -1;
+  const inEl = ph.pages[k], outEl = ph.pages[from];
+  if (e.id === 'none') { settle(ph); return; }
+  inEl.style.display = outEl.style.display = '';
+  ph.flip = new Spring(P.response, P.damping, p => {
+    const s = { in: {}, out: {} };
+    e.apply(s, p, dir, W, P);
+    style(inEl, s.in); style(outEl, s.out);
+  });
+  ph.flip.out(0);
+  if (e.stagger) {                                  // 新頁每個區塊各自一個彈簧，依序啟動
+    [...inEl.children].forEach((c, i) => {
+      const s = new Spring(P.response, P.damping, v => style(c, { y: P.distance * (1 - v), a: clamp(v * 1.4, 0, 1), s: .97 + .03 * v }));
+      s.out(0);
+      ph.cards.push(s);
+      setTimeout(() => { if (ph.cards.includes(s)) run(s, 1); }, i * P.delay / speed);
+    });
+  }
+  run(ph.flip, 1, () => { if (!e.stagger || ph.cards.every(s => !live.has(s))) settle(ph); else setTimeout(() => settle(ph), 600 / speed); });
+}
+
+// ============================================================ 面板
+function select(id) {
+  selected = id;
+  localStorage.setItem('tab-motion-sel', id);
+  phones.forEach(p => p.cell.classList.toggle('sel', p.effect.id === id));
+  const e = EFFECTS.find(x => x.id === id);
+  document.getElementById('selName').textContent = e.name;
+  document.getElementById('selDesc').textContent = e.desc;
+  const box = document.getElementById('sliders');
+  box.innerHTML = '';
+  for (const k in params[id]) {
+    const [label, lo, hi, step, unit] = LABELS[k];
+    const l = document.createElement('label');
+    l.innerHTML = `<span>${label}</span><input type="range" min="${lo}" max="${hi}" step="${step}" value="${params[id][k]}"><span></span>`;
+    const inp = l.querySelector('input'), val = l.lastChild;
+    const fmt = v => unit === '%' ? Math.round(v * 100) + '%' : unit === 's' ? v.toFixed(2) + ' s' : unit ? v + ' ' + unit : (+v).toFixed(2);
+    val.textContent = fmt(params[id][k]);
+    inp.oninput = () => { params[id][k] = +inp.value; val.textContent = fmt(+inp.value); save(); };
+    box.appendChild(l);
+  }
+  if (!Object.keys(params[id]).length) box.innerHTML = '<div class="desc">這個效果沒有參數。</div>';
+  save();
+}
+function save() {
+  localStorage.setItem('tab-motion', JSON.stringify({ params }));
+  document.getElementById('out').value = JSON.stringify({ effect: selected, name: EFFECTS.find(x => x.id === selected).name, ...params[selected] }, null, 2);
+}
+document.getElementById('copy').onclick = () => { const o = document.getElementById('out'); o.select(); navigator.clipboard?.writeText(o.value); document.execCommand?.('copy'); };
+document.getElementById('reset').onclick = () => { params[selected] = { ...DEFAULTS[selected] }; select(selected); };
+document.getElementById('auto').onclick = e => { auto = !auto; e.target.classList.toggle('on', auto); };
+document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
+  speed = +b.dataset.speed;
+  document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
+});
+
+EFFECTS.forEach(makePhone);
+select(EFFECTS.some(e => e.id === selected) ? selected : 'slide');
+const ORDER = [1, 2, 1, 0];
+let step = 0, wait = 0, prev = performance.now();
+(function tick(now) {                                 // 自動播放：所有手機同時切換，方便比較
+  wait += (now - prev) * speed; prev = now;
+  if (auto && wait > 1900) { wait = 0; const k = ORDER[step++ % ORDER.length]; phones.forEach(p => show(p, k)); }
+  requestAnimationFrame(tick);
+})(prev);
+</script>
+</body>
+</html>

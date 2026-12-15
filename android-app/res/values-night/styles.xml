@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#000000</color>
+    <color name="accent">#3291FF</color>
+    <color name="alert">#1C1C1E</color>
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:alertDialogTheme">@style/Alert</item>
+        <!-- 玻璃的投影：深淺由 GlassView 用陰影顏色的透明度控制（卡片 58%、浮層 50%），這裡放到最大 -->
+        <item name="android:spotShadowAlpha">1.0</item>
+        <item name="android:ambientShadowAlpha">0.2</item>
+    </style>
+    <style name="Alert" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowBackground">@drawable/alert_bg</item>
+        <item name="android:windowAnimationStyle">@style/AlertMotion</item>
+        <item name="android:backgroundDimAmount">0.35</item>
+    </style>
+    <style name="AlertMotion">
+        <item name="android:windowEnterAnimation">@anim/alert_in</item>
+        <item name="android:windowExitAnimation">@anim/alert_out</item>
+    </style>
+</resources>

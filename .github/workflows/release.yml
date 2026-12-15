@@ -1,0 +1,249 @@
+name: Build and release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v1.3.2-personal"
+        required: true
+        type: string
+      notes:
+        description: "Release notes (empty = use last commit message)"
+        required: false
+        default: ""
+        type: string
+      publish:
+        description: "Create the GitHub Release"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the update repository into the source
+        run: python3 tools/configure_repo.py "$GITHUB_REPOSITORY"
+
+      - name: Install Zig 0.17.1
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/zig.tar.xz https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz
+          mkdir -p .tools/zig
+          tar -xJf /tmp/zig.tar.xz -C .tools/zig --strip-components=1
+          .tools/zig/zig version
+
+      - name: Build Windows app
+        run: bash windows-app/build.sh
+
+      - name: Stage Windows artifact
+        run: |
+          set -euo pipefail
+          mkdir -p out-windows
+          cp windows-app/build/keymapper-pc.exe out-windows/keymapper-pc.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: out-windows/keymapper-pc.exe
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the update repository into the source
+        run: python3 tools/configure_repo.py "$GITHUB_REPOSITORY"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build-tools
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Install zip and prepare the non-Gradle build paths
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends zip
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          T="$PWD/.tools/android"
+          mkdir -p "$T/jdk/Contents" "$T/bt" "$T/platform"
+          ln -sfn "$JAVA_HOME" "$T/jdk/Contents/Home"
+          ln -sfn "$SDK/build-tools/34.0.0" "$T/bt/android-14"
+          ln -sfn "$SDK/platforms/android-34" "$T/platform/android-34"
+
+      - name: Restore the Android signing keystore
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ANDROID_KEYSTORE_B64" ]; then
+            echo "Missing repository secret ANDROID_KEYSTORE_B64" >&2
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_B64" | base64 -d > .tools/android/release.keystore
+
+      - name: Build Android app
+        env:
+          KEYSTORE: ${{ github.workspace }}/.tools/android/release.keystore
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KEY_ALIAS: key
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_PASS" ]; then
+            echo "Missing repository secret ANDROID_KEYSTORE_PASS" >&2
+            exit 1
+          fi
+          bash android-app/build.sh
+
+      - name: Stage Android artifact
+        run: |
+          set -euo pipefail
+          mkdir -p out-android
+          cp android-app/build/keymapper.apk out-android/keymapper.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: out-android/keymapper.apk
+          if-no-files-found: error
+
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build ESP32-S3 firmware in ESP-IDF 5.5.1
+        run: |
+          set -euo pipefail
+          mkdir -p out-firmware
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE":/project \
+            -w /project \
+            espressif/idf:v5.5.1 \
+            bash -c '
+              set -e
+              . "${IDF_PATH:-/opt/esp/idf}/export.sh" >/dev/null 2>&1 || true
+              idf.py -C input-side set-target esp32s3 build
+              idf.py -C touch-side set-target esp32s3 build
+              cd input-side/build
+              python -m esptool --chip esp32s3 merge_bin -o /project/out-firmware/esp32-a-full.bin @flash_args
+              cd ../../touch-side/build
+              python -m esptool --chip esp32s3 merge_bin -o /project/out-firmware/esp32-b-full.bin @flash_args
+            '
+          ls -l out-firmware
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-images
+          path: out-firmware/esp32-*-full.bin
+          if-no-files-found: error
+
+  release:
+    needs: [windows, android, firmware]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the update repository into the source
+        run: python3 tools/configure_repo.py "$GITHUB_REPOSITORY"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-exe
+          path: in/windows
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: in/android
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware-images
+          path: in/firmware
+
+      - name: Restore the update signing keys
+        env:
+          UPDATE_KEY_MAIN_B64: ${{ secrets.UPDATE_KEY_MAIN_B64 }}
+          UPDATE_KEY_BACKUP_B64: ${{ secrets.UPDATE_KEY_BACKUP_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$UPDATE_KEY_MAIN_B64" ] || [ -z "$UPDATE_KEY_BACKUP_B64" ]; then
+            echo "Missing repository secret UPDATE_KEY_MAIN_B64 or UPDATE_KEY_BACKUP_B64" >&2
+            exit 1
+          fi
+          mkdir -p .tools/release-key
+          echo "$UPDATE_KEY_MAIN_B64" | base64 -d > .tools/release-key/main.pem
+          echo "$UPDATE_KEY_BACKUP_B64" | base64 -d > .tools/release-key/backup.pem
+
+      - name: Determine tag and release notes
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "push" ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="$INPUT_TAG"
+          fi
+          if [ -z "$TAG" ]; then
+            echo "A release tag is required" >&2
+            exit 1
+          fi
+          if [ -n "$INPUT_NOTES" ]; then
+            printf '%s\n' "$INPUT_NOTES" > release-notes.txt
+          else
+            git log -1 --pretty=%B > release-notes.txt
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Build update manifests
+        run: |
+          set -euo pipefail
+          python3 tools/make_release.py \
+            --exe in/windows/keymapper-pc.exe \
+            --apk in/android/keymapper.apk \
+            --fw-a in/firmware/esp32-a-full.bin \
+            --fw-b in/firmware/esp32-b-full.bin \
+            --out dist \
+            --notes-file release-notes.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-candidate
+          path: dist
+          if-no-files-found: error
+
+      - name: Publish the GitHub Release
+        if: github.event_name == 'push' || inputs.publish == true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" dist/* \
+            --target "$GITHUB_SHA" \
+            --title "延迟键鼠映射 $TAG" \
+            --notes-file release-notes.txt

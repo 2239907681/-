@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>板子檢測 · ESP32 鍵鼠映射</title>
+<style>
+:root{--accent:#3291FF;--ok:#1fae5b;--bad:#e5484d;--warn:#e8a317;--text:#1c1c1e;--sub:#6e6e73;--line:rgba(0,0,0,.08);--card2:rgba(255,255,255,.85)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Helvetica Neue",sans-serif;color:var(--text);
+  background:radial-gradient(1200px 600px at 10% -10%,#cfe3ff 0,transparent 60%),radial-gradient(900px 500px at 110% 10%,#e3dcff 0,transparent 55%),#f2f4f8}
+.wrap{max-width:980px;margin:0 auto;padding:32px 20px 60px}
+h1{margin:0;font-size:28px;letter-spacing:.5px}
+.sub{color:var(--sub);margin:4px 0 24px}
+.card{background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border:1px solid rgba(255,255,255,.7);
+  border-radius:20px;box-shadow:0 10px 30px rgba(30,50,90,.08);padding:20px 22px;margin-bottom:18px}
+.row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.label{font-size:13px;color:var(--sub);margin-bottom:10px;font-weight:600}
+.check{display:flex;gap:8px;align-items:center;cursor:pointer}.check input{accent-color:var(--accent);width:17px;height:17px}
+.banner{border-radius:14px;padding:12px 16px;margin-bottom:18px;font-weight:600;background:rgba(232,163,23,.16);color:#7a5200}
+.banner.bad{background:rgba(229,72,77,.12);color:#a3262b}
+[hidden]{display:none!important}
+.stats{display:flex;gap:10px;margin-left:auto}
+.stat{background:var(--card2);border-radius:12px;padding:6px 14px;text-align:center;min-width:84px}
+.stat b{display:block;font-size:22px;line-height:1.2}.stat span{font-size:12px;color:var(--sub)}
+.stat.ok b{color:var(--ok)}.stat.bad b{color:var(--bad)}
+.boards{display:grid;gap:14px}
+.board{background:var(--card2);border-radius:18px;padding:18px 20px;border:3px solid transparent}
+.board.pass{border-color:var(--ok);background:#eefaf2}.board.bad{border-color:var(--bad)}.board.do{border-color:var(--accent)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+.mono{font-family:ui-monospace,Menlo,monospace}
+.chain{display:flex;align-items:flex-start;max-width:560px;margin:16px auto 12px}
+.node{width:72px;text-align:center;font-size:13px;color:var(--sub);flex:none}
+.node i{display:flex;width:52px;height:52px;margin:0 auto 4px;border-radius:15px;background:#eceef2;align-items:center;justify-content:center;color:#a9adb5}
+.node.on i{color:var(--text);background:#e3eeff}.board.pass .node.on i{background:#d5f3e0}
+.node svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.seg{flex:1;height:52px;display:flex;align-items:center;justify-content:center;min-width:24px}
+.seg::before{content:"";width:100%;border-top:2px dashed #c9ccd3}
+.seg.linked::before{border-top:3px solid var(--ok)}
+.seg.broken::before{content:"✕";border:0;width:auto;color:var(--warn);font-weight:800;font-size:19px}
+.board.bad .seg.broken::before{color:var(--bad)}
+.text{font-size:19px;font-weight:700;text-align:center;min-height:56px;display:flex;align-items:center;justify-content:center;max-width:720px;margin:0 auto}
+.board.pass .text{color:var(--ok);font-size:26px}.board.bad .text{color:var(--bad)}.board.do .text{color:#1669c9}
+.steps{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.step{font-size:13px;border-radius:999px;padding:4px 12px;background:rgba(118,118,128,.12);color:var(--sub);white-space:nowrap}
+.step.ok{background:rgba(31,174,91,.14);color:#127a3c;font-weight:600}
+.empty{color:var(--sub);text-align:center;padding:26px 0}
+.port{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.port:last-child{border:0}.port .d{grid-column:2;color:var(--sub);font-size:13px}.port .d.bad{color:var(--bad);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}
+.scroll{overflow-x:auto}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--sub);font-weight:600;white-space:nowrap}
+td.mono{white-space:nowrap;font-size:12px}
+.chip{font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.chip.pass{background:rgba(31,174,91,.14);color:#127a3c}.chip.fail{background:rgba(229,72,77,.12);color:#b4272c}
+.link{border:0;background:none;color:#1669c9;font:inherit;cursor:pointer;padding:0}
+details summary{cursor:pointer;font-weight:700}
+.wire{width:100%;max-width:860px;display:block;margin:14px auto 6px}
+ol,ul{margin:8px 0 0;padding-left:22px}li{margin:4px 0}
+.danger{background:rgba(229,72,77,.1);color:#8f1f24;border-radius:12px;padding:10px 14px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>板子檢測</h1>
+  <p class="sub">和手機 APP 首頁同一套檢測，用這台 Mac 代替手機。S3-B 的 USB 口一插上就自動開始。</p>
+  <div class="banner" id="flasher" hidden>自動燒錄正在運行，先不讀 S3-A 的 COM 口。S3-B 照常檢測；要看 S3-A 的詳細狀況，請先在燒錄網頁按「停止」。</div>
+  <div class="banner bad" id="offline" hidden></div>
+
+  <div class="card">
+    <details id="wiring" open>
+      <summary>接線方法</summary>
+      <svg class="wire" viewBox="0 0 860 330" role="img" aria-label="鍵盤和鼠標接轉接器，轉接器接 S3-A 的 USB 口；S3-A 的 17 接 S3-B 的 18，GND 接 GND；S3-A 的 COM 口和 S3-B 的 USB 口接 Mac">
+        <g font-family="-apple-system,PingFang TC,sans-serif" text-anchor="middle" font-size="14" fill="#1c1c1e">
+          <g fill="#fff" stroke="#c9ccd3" stroke-width="1.5">
+            <rect x="10" y="30" width="110" height="46" rx="12"/><rect x="10" y="104" width="110" height="46" rx="12"/><rect x="170" y="56" width="100" height="68" rx="12"/>
+            <rect x="350" y="20" width="150" height="150" rx="16"/><rect x="650" y="20" width="150" height="150" rx="16"/><rect x="350" y="266" width="450" height="50" rx="14"/>
+          </g>
+          <text x="65" y="58">有線鍵盤</text><text x="65" y="132">有線鼠標</text><text x="220" y="87">轉接器</text><text x="220" y="107" font-size="12" fill="#6e6e73">或 USB Hub</text>
+          <text x="425" y="50" font-size="19" font-weight="700">S3-A</text><text x="725" y="50" font-size="19" font-weight="700">S3-B</text>
+          <text x="575" y="297" font-size="16" font-weight="700">Mac</text>
+          <g font-size="13" font-weight="600">
+            <text x="358" y="95" text-anchor="start">USB 口</text>
+            <text x="492" y="84" text-anchor="end">17</text><text x="492" y="130" text-anchor="end">GND</text><text x="658" y="84" text-anchor="start">18</text><text x="658" y="130" text-anchor="start">GND</text>
+            <text x="425" y="162">COM 口</text><text x="725" y="162">USB 口</text>
+          </g>
+          <g fill="none" stroke-width="4" stroke-linecap="round">
+            <path d="M122 53 H146 V80 H168 M122 127 H146 V100 H168 M272 90 H348" stroke="#8e8e93"/>
+            <path d="M502 79 H648" stroke="#3291FF"/><path d="M502 125 H648" stroke="#1c1c1e"/>
+            <path d="M425 172 V264 M725 172 V264" stroke="#1fae5b"/>
+          </g>
+          <text x="575" y="69" font-size="13" fill="#1669c9">資料線</text><text x="575" y="115" font-size="13">地線</text>
+          <text x="435" y="222" text-anchor="start" font-size="13" fill="#127a3c">供電 ＋ 看日誌</text><text x="715" y="222" text-anchor="end" font-size="13" fill="#127a3c">代替手機</text>
+        </g>
+      </svg>
+      <ol>
+        <li>先接兩板之間的兩條線：<b>A 的 17 → B 的 18</b>、<b>GND ↔ GND</b>。不要接 5V 和 3V3。</li>
+        <li>鍵盤和鼠標接轉接器，轉接器接 <b>S3-A 的 USB 口</b>。S3-A 背面的 USB-OTG 焊盤要先短接，鍵鼠才有電。</li>
+        <li>S3-A 的 <b>COM 口</b>接 Mac。也可以只接充電器供電，但就看不到 S3-A 的詳細狀況。</li>
+        <li>S3-B 的 <b>USB 口</b>接 Mac，檢測自動開始。按一下鍵盤、點一下鼠標左鍵，等 5 秒，出現「合格」就能換下一塊。</li>
+      </ol>
+      <ul>
+        <li><b>批量測 B</b>：留一塊確定正常的 A 不動，只換 B。先拔 B 的 USB，再換那兩條線。</li>
+        <li><b>批量測 A</b>：留一塊確定正常的 B 不動，只換 A。先拔 A 的 COM，再換線和轉接器。</li>
+      </ul>
+      <div class="danger"><b>S3-A 的 USB 口只能接鍵鼠的轉接器。</b>它會向外輸出 5V，不可以接 Mac、手機、充電器，也不要和 S3-B 的 USB 口互連。</div>
+    </details>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <label class="check"><input type="checkbox" id="keyboard">測鍵盤</label>
+      <label class="check"><input type="checkbox" id="mouse">測鼠標</label>
+      <label class="check"><input type="checkbox" id="sound">播放提示音</label>
+      <div class="stats">
+        <div class="stat ok"><b id="nA">0</b><span>A 合格</span></div>
+        <div class="stat ok"><b id="nB">0</b><span>B 合格</span></div>
+        <div class="stat bad"><b id="nBad">0</b><span>未通過（次）</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card"><div class="label">正在檢測</div><div class="boards" id="boards"></div></div>
+  <div class="card"><div class="label">COM 口</div><div id="ports"></div></div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><div class="label" style="margin:0">紀錄</div><button class="link" id="clear">清空紀錄</button></div>
+    <div class="scroll"><table><thead><tr><th>時間</th><th>結果</th><th>S3-B</th><th>S3-A</th><th>說明</th><th>斷線</th><th>耗時</th></tr></thead><tbody id="hist"></tbody></table></div>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s), seen = {};
+let S = null, audio, first = true;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const put = (e, h) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } };      // 內容沒變就不重畫，按鈕才點得到
+
+// 按鍵名稱，和 APP 的 Keys.java 相同
+const KEYS = {};
+'左鍵 右鍵 中鍵 側鍵後 側鍵前 滾輪上 滾輪下'.split(' ').forEach((n, i) => KEYS[0xF0 + i] = n);
+for (let i = 0; i < 26; i++) KEYS[4 + i] = String.fromCharCode(65 + i);
+for (let i = 0; i < 10; i++) KEYS[0x1E + i] = String((i + 1) % 10);
+'Enter Esc 退格 Tab 空格 - = [ ] \\ # ; \' ` , . / Caps'.split(' ').forEach((n, i) => KEYS[0x28 + i] = n);
+for (let i = 0; i < 12; i++) KEYS[0x3A + i] = 'F' + (i + 1);
+'Ins Home PgUp Del End PgDn → ← ↓ ↑'.split(' ').forEach((n, i) => KEYS[0x49 + i] = n);
+'左Ctrl 左Shift 左Alt 左Win 右Ctrl 右Shift 右Alt 右Win'.split(' ').forEach((n, i) => KEYS[0xE0 + i] = n);
+const keyName = c => KEYS[c] || '0x' + c.toString(16).toUpperCase();
+
+const ICON = {
+  kb: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>',
+  chip: '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5"/></svg>',
+  mac: '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></svg>'};
+
+function beep(kind) {
+  if (!$('#sound').checked || !audio) return;
+  const seq = kind === 'pass' ? [[880, 0], [1320, .16]] : kind === 'do' ? [[660, 0]] : [[220, 0], [180, .25]];
+  seq.forEach(([f, t]) => {
+    const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + t;
+    o.frequency.value = f; o.type = kind === 'bad' ? 'square' : 'sine';
+    g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(.25, at + .02); g.gain.exponentialRampToValueAtTime(.0001, at + .28);
+    o.connect(g).connect(audio.destination); o.start(at); o.stop(at + .3);
+  });
+}
+
+// 鏈上從電腦端數起通了 links 段；第一個斷點畫叉，更上游還不知道的畫虛線（同 APP 的 ChainView）
+function chain(links) {
+  const names = [['kb', '鍵鼠'], ['chip', 'S3-A'], ['chip', 'S3-B'], ['mac', '電腦']];
+  return '<div class="chain">' + names.map(([i, n], k) => {
+    const from = 2 - k, seg = k < 3 ? `<div class="seg ${from < links ? 'linked' : from === links ? 'broken' : ''}"></div>` : '';
+    return `<div class="node ${k >= 3 - links ? 'on' : ''}"><i>${ICON[i]}</i>${n}</div>${seg}`;
+  }).join('') + '</div>';
+}
+
+function boardHtml(b) {
+  const pass = b.state === 'pass', cls = pass ? 'pass' : b.level === 'bad' && b.trouble ? 'bad' : b.level === 'do' ? 'do' : '';
+  const C = S.config, f = b.flags, step = (ok, t) => `<span class="step ${ok ? 'ok' : ''}">${ok ? '✓ ' : ''}${t}</span>`;
+  const steps = [step(b.links > 0, 'S3-B 回應'), step(f & 1, 'S3-A 連線')];
+  if (C.keyboard) steps.push(step(f & 2, '鍵盤'), step(b.key_ok, '按鍵實測'));
+  if (C.mouse) steps.push(step(f & 4, '鼠標'), step(b.button_ok, '鼠標鍵實測'));
+  steps.push(step(pass, pass ? '穩定 5 秒' : `穩定 ${Math.floor(b.stable)}/5 秒`));
+  const info = [b.last_key != null ? '最後按下：' + keyName(b.last_key) : '', b.hz ? `鼠標 ${b.hz} 次/秒` : '', b.drops ? `測試中斷線 ${b.drops} 次` : ''].filter(Boolean).join('　');
+  return `<div class="board ${cls}"><div class="top"><span class="mono">B ${esc(b.mac || '—')} · ${esc(b.ids || '')} ${esc(b.tag || '')}${b.a ? '　A ' + esc(b.a) : ''}</span>
+    ${pass ? `<button class="link" data-again="${b.id}">重測一次</button>` : ''}</div>${chain(b.links)}
+    <div class="text">${pass ? '✓ 合格，可以換下一塊' : esc(b.text)}</div><div class="steps">${steps.join('')}</div>
+    <div class="top" style="justify-content:center;margin-top:10px;min-height:20px">${esc(info)}</div></div>`;
+}
+
+const KIND = {wait: ['辨認中…', ''], busy: ['打不開，可能有其他程式正在使用這個 COM 口', 1], silent: ['沒有任何輸出。按一下 RST，再拔掉重插；還是一樣就重新燒錄', 1],
+  empty: ['空板，還沒燒韌體', 1], download: ['停在下載模式。按一下 RST', 1]};
+function portHtml(p) {
+  let head = KIND[p.kind]?.[0], bad = KIND[p.kind]?.[1], rows = [];
+  if (p.kind === 'other') { head = p.project ? `不是本專案的韌體（${p.project}）` : '認不出韌體，重新插拔或重新燒錄'; bad = 1; }
+  if (p.kind === 'B') { head = '這是 S3-B。請改插它的 USB 口來檢測'; bad = 1; }
+  if (p.kind === 'A') {
+    head = 'S3-A 運作中'; bad = 0;
+    rows.push([`鍵盤 ${p.keyboard ? '已就緒' : '未偵測到'}・鼠標 ${p.mouse ? '已就緒' : '未偵測到'}` + (p.hz ? `・移動 ${p.hz} 次/秒` : '') + (p.version ? `・韌體 ${p.version}` : ''), 0]);
+    if (!p.keyboard && !p.mouse && p.attached === false) rows.push(['USB 口沒有偵測到任何設備', 1]);
+    if (p.overcurrent) rows.push(['USB 口過流', 1]);
+    if (p.reboots) rows.push([`接上後自己重開機 ${p.reboots} 次${p.reason ? '（' + p.reason + '）' : ''}`, 1]);
+    if (p.errors) rows.push([`USB 傳輸錯誤 ${p.errors} 次`, 1]);
+  }
+  return `<div class="port"><span class="mono">${esc(p.mac || p.port)}</span><b style="${bad ? 'color:var(--bad)' : ''}">${esc(head)}</b>${rows.map(([t, b]) => `<span class="d ${b ? 'bad' : ''}">${esc(t)}</span>`).join('')}</div>`;
+}
+
+function render() {
+  $('#flasher').hidden = !S.flasher;
+  $('#offline').hidden = S.probe; if (!S.probe) $('#offline').textContent = 'USB 檢測程式沒有啟動。請關掉終端機視窗，重新雙擊「啟動板子檢測.command」。';
+  $('#keyboard').checked = S.config.keyboard; $('#mouse').checked = S.config.mouse;
+  $('#nA').textContent = S.pass_a; $('#nB').textContent = S.pass_b; $('#nBad').textContent = S.fails;
+  put($('#boards'), S.boards.length ? S.boards.map(boardHtml).join('') : '<div class="empty">把 S3-B 的 USB 口接到這台 Mac 就會開始</div>');
+  put($('#ports'), S.ports.length ? S.ports.map(portHtml).join('') : '<div class="empty">沒有接著的 COM 口</div>');
+  put($('#hist'), S.history.slice().reverse().map(r => `<tr><td class="mono">${esc(r.time.slice(5))}</td><td><span class="chip ${r.result}">${r.result === 'pass' ? '合格' : '未通過'}</span></td>
+    <td class="mono">${esc(r.b)}</td><td class="mono">${esc(r.a || '—')}</td><td>${esc(r.msg)}${r.tested.length < 2 ? `（只測${esc(r.tested[0])}）` : ''}</td><td>${r.drops || ''}</td><td>${r.seconds} 秒</td></tr>`).join(''));
+  for (const b of S.boards) {
+    const now = b.state === 'pass' ? 'pass' : b.level === 'bad' && b.trouble ? 'bad' : b.level === 'do' ? 'do' : '';
+    if (now && seen[b.n] !== now && !first) beep(now);
+    seen[b.n] = now || seen[b.n];
+  }
+  first = false;
+}
+
+const post = async (u, d = {}) => { const r = await fetch(u, {method: 'POST', body: JSON.stringify(d)}); if (!r.ok) alert((await r.json()).error); poll(); };
+$('#keyboard').onchange = $('#mouse').onchange = e => post('/api/config', {[e.target.id]: e.target.checked});
+$('#sound').onchange = () => { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); beep('do'); };
+$('#clear').onclick = () => { if (confirm('清空畫面上的紀錄？（檔案裡的舊紀錄會保留）')) post('/api/clear'); };
+$('#boards').addEventListener('click', e => { if (e.target.dataset.again) post('/api/again', {id: +e.target.dataset.again}); });
+$('#wiring').open = localStorage.wiring !== '0';
+$('#wiring').ontoggle = () => localStorage.wiring = $('#wiring').open ? '1' : '0';
+
+async function poll() {
+  try { S = await (await fetch('/api/state', {cache: 'no-store'})).json(); } catch {
+    $('#offline').hidden = false; $('#offline').textContent = '連不上檢測程式，請重新雙擊「啟動板子檢測.command」'; return;
+  }
+  render();
+}
+setInterval(poll, 300);
+poll();
+</script>
+</body>
+</html>

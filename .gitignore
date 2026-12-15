@@ -1,0 +1,24 @@
+.tools/
+build/
+dist/
+managed_components/
+sdkconfig
+sdkconfig.old
+
+# Local backups, recordings and machine-specific files
+/backup/
+/captures/
+.DS_Store
+*.log
+*.jks
+*.keystore
+local.properties
+__pycache__/
+
+# 由 make-tuner.sh 產生（內嵌背景圖）
+android-app/design/glass-tuner.html
+/release/
+
+# 工具的檢測紀錄（含板子資料）和編譯產物
+/tools/**/*.jsonl
+/tools/boardtest/usbprobe
