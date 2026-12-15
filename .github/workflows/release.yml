@@ -89,25 +89,23 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
-
-      - name: Install Android platform and build-tools
-        run: |
-          set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
-
-      - name: Install zip and prepare the non-Gradle build paths
+      - name: Download Android build-tools and platform
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends zip
-          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          T="$PWD/.tools/android"
-          mkdir -p "$T/jdk/Contents" "$T/bt" "$T/platform"
-          ln -sfn "$JAVA_HOME" "$T/jdk/Contents/Home"
-          ln -sfn "$SDK/build-tools/34.0.0" "$T/bt/android-14"
-          ln -sfn "$SDK/platforms/android-34" "$T/platform/android-34"
+          sudo apt-get install -y --no-install-recommends zip unzip
+          curl -fsSL -o /tmp/android-build-tools.zip https://dl.google.com/android/repository/build-tools_r34-linux.zip
+          curl -fsSL -o /tmp/android-platform-34.zip https://dl.google.com/android/repository/platform-34-ext7_r03.zip
+          mkdir -p /tmp/android-bt /tmp/android-platform
+          unzip -q /tmp/android-build-tools.zip -d /tmp/android-bt
+          unzip -q /tmp/android-platform-34.zip -d /tmp/android-platform
+          BT_DIR=$(dirname "$(find /tmp/android-bt -type f -name aapt2 | head -n 1)")
+          JAR=$(find /tmp/android-platform -type f -name android.jar | head -n 1)
+          test -n "$BT_DIR" && test -x "$BT_DIR/aapt2"
+          test -n "$JAR" && test -f "$JAR"
+          echo "ANDROID_BT=$BT_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_JAR=$JAR" >> "$GITHUB_ENV"
+          mkdir -p .tools/android
 
       - name: Restore the Android signing keystore
         env:
