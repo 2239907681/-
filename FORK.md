@@ -14,6 +14,8 @@
 
 仓库必须是公开仓库，因为应用和手机 App 要在不登录 GitHub 的情况下下载 Release 资产。若是私有仓库，需要另建一个公开的发布仓库（本流程暂未自动处理这种情况）。
 
+> **仓库哈希算法：** 当前使用的 GitHub 仓库是 Git 的 SHA-256 对象格式（GitHub 2026 年公开预览功能）。本地工作树的 Git 仓库也已用 `git init --object-format=sha256` 建立；SHA-1 与 SHA-256 仓库不能互相推送。GitHub-hosted runner 目前的 Git 还不能检出 SHA-256 仓库，所以工作流不使用 `actions/checkout`，而是直接从当前 commit 下载源码 tarball 后再构建。
+
 1. 在 GitHub 创建公开仓库并推送本分支。
 2. 在仓库的 `Settings → Secrets and variables → Actions` 添加四个 Repository secret：
 
