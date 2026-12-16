@@ -5,24 +5,24 @@ import android.os.Build;
 import android.view.View;
 
 /**
- * 液態玻璃控件（開關、滑桿、分段選擇）共用的引擎：控件先畫自己的底（軌道、文字），
- * 再用一片玻璃透鏡折射它。透鏡平常是白色膠囊（霧面），按住時膨脹成透明玻璃。
+ * 液态玻璃控件（开关、滑杆、分段选择）共用的引擎：控件先画自己的底（轨道、文字），
+ * 再用一片玻璃透镜折射它。透镜平常是白色胶囊（雾面），按住时膨胀成透明玻璃。
  *
- * 移植自 liquid-glass（github.com/bilalgursen/liquid-glass，MIT 授權，Copyright (c) Bilal Gürsen）的
- * controls/glass：physics.ts 的彈簧和 pressedLens，runtime.ts 的光學模型。長度單位換成像素。
- * Android 13+ 用 AGSL；更舊的手機用 Canvas 畫一個近似版（放大底下的內容、白色霧面、亮邊）。
+ * 移植自 liquid-glass（github.com/bilalgursen/liquid-glass，MIT 授权，Copyright (c) Bilal Gürsen）的
+ * controls/glass：physics.ts 的弹簧和 pressedLens，runtime.ts 的光学模型。长度单位换成像素。
+ * Android 13+ 用 AGSL；更旧的手机用 Canvas 画一个近似版（放大底下的内容、白色雾面、亮边）。
  */
 final class Liquid {
     private Liquid() {}
 
-    // ------------------------------------------------------------ 彈簧（physics.ts 的 stepSpring，解析解）
+    // ------------------------------------------------------------ 弹簧（physics.ts 的 stepSpring，解析解）
 
     static final class S {
         float x, v;
         S(float x) { this.x = x; }
     }
 
-    /** omega = 速度，zeta = 阻尼比（1 = 不回彈）。回傳是否還在動。 */
+    /** omega = 速度，zeta = 阻尼比（1 = 不回弹）。回传是否还在动。 */
     static boolean step(S s, float target, float omega, float zeta, float dt) {
         float d = s.x - target;
         if (zeta > .9995f) {
@@ -41,22 +41,22 @@ final class Liquid {
         return !settled;
     }
 
-    static final float PRESS_W = 16, PRESS_Z = .6f;      // 按住膨脹
+    static final float PRESS_W = 16, PRESS_Z = .6f;      // 按住膨胀
     static float lerp(float a, float b, float t) { return a + (b - a) * t; }
     static float sat(float v) { return Math.max(0, Math.min(1, v)); }
 
-    // ------------------------------------------------------------ 透鏡
+    // ------------------------------------------------------------ 透镜
 
-    /** 一片透鏡此刻的樣子（像素）。由 {@link #press} 從膨脹程度算出。 */
+    /** 一片透镜此刻的样子（像素）。由 {@link #press} 从膨胀程度算出。 */
     static final class Lens {
         float cx, cy, hx, hy, radius, bevel, refract, mag, disp, frost, rim, inner, topRefl, caustic, shadow, shadowSoft, shadowOff;
         float stretchX = 1, stretchY = 1, shiftX;
-        int frostCenter = 0xFFFFFFFF, frostEdge = 0xFFE9EBEF;  // 平常是白色膠囊（深淺色都是）
+        int frostCenter = 0xFFFFFFFF, frostEdge = 0xFFE9EBEF;  // 平常是白色胶囊（深浅色都是）
     }
 
     /**
-     * pressedLens：從平常的小膠囊（rw × rh）變成按住的大透鏡（lw × lh）。press 可以超出 0..1（彈簧回彈）。
-     * u = 設計單位換成像素的比例；k = 光學參數的縮放（參考實作是為 120 單位高的透鏡調的）。
+     * pressedLens：从平常的小胶囊（rw × rh）变成按住的大透镜（lw × lh）。press 可以超出 0..1（弹簧回弹）。
+     * u = 设计单位换成像素的比例；k = 光学参数的缩放（参考实作是为 120 单位高的透镜调的）。
      */
     static void press(Lens L, float press, float rw, float rh, float lw, float lh, float frostAtRest, float u, float k) {
         float p = Math.max(-.12f, Math.min(1.15f, press)), pc = sat(press);
@@ -78,7 +78,7 @@ final class Liquid {
         L.mag = 0;
     }
 
-    /** 透鏡著色器：runtime.ts 的折射、色散、霧面、頂部反光、三層內陰影、冷暖邊緣光、焦散。 */
+    /** 透镜著色器：runtime.ts 的折射、色散、雾面、顶部反光、三层内阴影、冷暖边缘光、焦散。 */
     private static final String SHADER =
         "uniform shader src; uniform float2 size; uniform float radius; uniform float bevel; uniform float bendPx; uniform float disp; uniform float mag;\n" +
         "uniform float frost; uniform float3 fc; uniform float3 fe; uniform float rim; uniform float inner; uniform float topRefl; uniform float caustic; uniform float px;\n" +
@@ -112,14 +112,14 @@ final class Liquid {
         "  float rw = max(px * 1.1, 1.); float yy = q.y / (30. * px);\n" +
         "  float light = right * right * exp(-yy * yy) * .9 + down * down * .2 + left * left * .55 + up * up * .45;\n" +
         "  float3 add = rc * ss(rw * 1.6, 0., abs(d + rw * 1.8)) * light * rim + float3(1., .92, .86) * ss(.72, .98, depth) * down * caustic;\n" +
-        "  c += add; a = clamp(a + max(add.r, max(add.g, add.b)), 0., 1.);\n" +   // 透明玻璃底下沒東西時只剩亮邊
+        "  c += add; a = clamp(a + max(add.r, max(add.g, add.b)), 0., 1.);\n" +   // 透明玻璃底下没东西时只剩亮边
         "  float cover = clamp(.5 - d, 0., 1.);\n" +
         "  return half4(half3(min(c, float3(a)) * cover), a * cover);\n" +
         "}";
 
-    private static boolean broken;                       // 這台手機編譯不了著色器：之後都用 Canvas 版
+    private static boolean broken;                       // 这台手机编译不了著色器：之后都用 Canvas 版
 
-    /** 畫底和透鏡的工具，每個控件一份。 */
+    /** 画底和透镜的工具，每个控件一份。 */
     static final class Painter {
         private final float dp;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG), shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -144,7 +144,7 @@ final class Liquid {
             c.scale(L.stretchX, L.stretchY);
             c.translate(-L.hx, -L.hy);
             if (!broken && !Ui.safe && Build.VERSION.SDK_INT >= 33 && c.isHardwareAccelerated() && shaded(c, L, under, w, h)) { c.restore(); return; }
-            path.reset();                                // 後備：裁成透鏡的形狀，放大底下的內容
+            path.reset();                                // 后备：裁成透镜的形状，放大底下的内容
             path.addRoundRect(0, 0, w, h, L.radius, L.radius, Path.Direction.CW);
             c.save();
             c.clipPath(path);
@@ -158,7 +158,7 @@ final class Liquid {
             paint.setAlpha(Math.round(255 * sat(L.frost)));
             c.drawPath(path, paint);
             paint.setShader(null);
-            paint.setStyle(Paint.Style.STROKE);          // 亮邊：上緣最亮
+            paint.setStyle(Paint.Style.STROKE);          // 亮边：上缘最亮
             paint.setStrokeWidth(dp);
             paint.setShader(new LinearGradient(0, 0, 0, h, 0xCCFFFFFF, 0x33FFFFFF, Shader.TileMode.CLAMP));
             paint.setAlpha(Math.round(255 * sat(L.rim / .55f)));
@@ -172,7 +172,7 @@ final class Liquid {
             try {
                 if (shader == null) shader = new RuntimeShader(SHADER);
             } catch (RuntimeException e) {
-                android.util.Log.w("Liquid", "液態玻璃著色器無法使用，改用後備畫法", e);
+                android.util.Log.w("Liquid", "液态玻璃著色器无法使用，改用后备画法", e);
                 broken = true;
                 return false;
             }
@@ -206,14 +206,14 @@ final class Liquid {
         }
     }
 
-    // ------------------------------------------------------------ 動畫的 View
+    // ------------------------------------------------------------ 动画的 View
 
-    /** 每一幀先推進彈簧再畫；有東西在動就排下一幀。系統關閉動畫時直接到終點。 */
+    /** 每一帧先推进弹簧再画；有东西在动就排下一帧。系统关闭动画时直接到终点。 */
     abstract static class Animated extends View {
         private long last;
         Animated(android.content.Context c) { super(c); }
 
-        /** dt 秒；instant = 不做動畫。回傳是否還在動。 */
+        /** dt 秒；instant = 不做动画。回传是否还在动。 */
         abstract boolean advance(float dt, boolean instant);
 
         void kick() { postInvalidateOnAnimation(); }

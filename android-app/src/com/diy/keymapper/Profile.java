@@ -4,30 +4,30 @@ import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 一個遊戲的鍵位。座標都是遊戲畫面方向的比例 0..1。不依賴 Android，方便在電腦上測試。 */
+/** 一个游戏的键位。座标都是游戏画面方向的比例 0..1。不依赖 Android，方便在电脑上测试。 */
 final class Profile {
-    static final int HOLD = 1, TOGGLE = 2, SWIPE = 3, MENU = 4, BAG = 5, MAX_NODES = 40;   // BAG：背包，(x,y) 打開、(x2,y2) 關閉，輪流點
-    static final float SIZE = .054f;                              // 按鍵圓圈預設半徑，相對螢幕短邊（約 21dp）
-    /** 按住類按鍵按下後的動作；和韌體的 NF_* 旗標對應，見 common/mapper/profile.h */
+    static final int HOLD = 1, TOGGLE = 2, SWIPE = 3, MENU = 4, BAG = 5, MAX_NODES = 40;   // BAG：背包，(x,y) 打开、(x2,y2) 关闭，轮流点
+    static final float SIZE = .054f;                              // 按键圆圈预设半径，相对萤幕短边（约 21dp）
+    /** 按住类按键按下后的动作；和韧体的 NF_* 旗标对应，见 common/mapper/profile.h */
     static final int MODE_HOLD = 0, MODE_TAP_PRESS = 1, MODE_REPEAT = 2, MODE_TAP_RELEASE = 3;
-    static final int RADIUS = 5, REPEAT_MIN = 45;                 // 預設落點隨機半徑（遊戲畫面像素）；連點最短間隔（韌體也是）
+    static final int RADIUS = 5, REPEAT_MIN = 45;                 // 预设落点随机半径（游戏画面像素）；连点最短间隔（韧体也是）
 
     static final class Node {
         int type = HOLD, code;
         float x = .5f, y = .5f, x2 = .6f, y2 = .5f;
-        float size = SIZE;                                        // 圓圈半徑，只用來對準遊戲的按鈕，不寫入板子
-        float menuR = .2f, menuSens = 1f;                         // 多功能：長按後手指可移動的半徑（相對螢幕高度）、鼠標靈敏度
-        int mode = MODE_HOLD;                                     // 只對「按住」類型有效
-        int holdMs = 0;                                           // 按住多久才生效，0 = 立刻；「放開才點」不用
-        int repeatMs = 100;                                       // 連點間隔
-        int radius = RADIUS;                                      // 落點隨機半徑（遊戲畫面像素）
-        boolean bagHold;                                          // 只對背包：true = 按住打開、放開關閉；false = 按一下切換
-        boolean stopRun;                                          // 按下時取消「按一下 Shift 切換」的奔跑（蹲、趴、開鏡）；任何類型都能用
+        float size = SIZE;                                        // 圆圈半径，只用来对准游戏的按钮，不写入板子
+        float menuR = .2f, menuSens = 1f;                         // 多功能：长按后手指可移动的半径（相对萤幕高度）、鼠标灵敏度
+        int mode = MODE_HOLD;                                     // 只对「按住」类型有效
+        int holdMs = 0;                                           // 按住多久才生效，0 = 立刻；「放开才点」不用
+        int repeatMs = 100;                                       // 连点间隔
+        int radius = RADIUS;                                      // 落点随机半径（游戏画面像素）
+        boolean bagHold;                                          // 只对背包：true = 按住打开、放开关闭；false = 按一下切换
+        boolean stopRun;                                          // 按下时取消「按一下 Shift 切换」的奔跑（蹲、趴、开镜）；任何类型都能用
 
         Node() {}
         Node(int type, int code, float x, float y) { this.type = type; this.code = code; this.x = x; this.y = y; x2 = Math.min(1, x + .1f); y2 = y; }
 
-        /** 寫入板子的觸發旗標，只有按住類型和背包才有 */
+        /** 写入板子的触发旗标，只有按住类型和背包才有 */
         int flags() { return trigger() | (stopRun ? 16 : 0); }    // NF_STOP_RUN
         private int trigger() {
             if (type == BAG) return bagHold ? 1 : 0;              // NF_BAG_HOLD
@@ -44,40 +44,40 @@ final class Profile {
         }
     }
 
-    String name = "新遊戲";
+    String name = "新游戏";
     int rotation = 1, screenW = 2400, screenH = 1080;
-    int toggleCode = 0x35;                                        // `：按一下顯示遊戲游標，再按一下隱藏
-    boolean cursorHold;                                           // 呼出游標：false = 按一下切換，true = 按住顯示、放開隱藏（和 toggleCode 一樣所有遊戲共用）
-    float cursorX = .5f, cursorY = .5f;                           // 游標每次出現的位置
-    float cursorSens = 1f;                                        // 遊戲游標靈敏度，只取 2^(k/16) 這些值（寫進 [42] bit2..7）
+    int toggleCode = 0x35;                                        // `：按一下显示游戏游标，再按一下隐藏
+    boolean cursorHold;                                           // 呼出游标：false = 按一下切换，true = 按住显示、放开隐藏（和 toggleCode 一样所有游戏共用）
+    float cursorX = .5f, cursorY = .5f;                           // 游标每次出现的位置
+    float cursorSens = 1f;                                        // 游戏游标灵敏度，只取 2^(k/16) 这些值（写进 [42] bit2..7）
 
-    /** 游標靈敏度寫入板子的 6 位元：0 = 1 倍，其他 = 2^((v-32)/16) 倍。和 profile.js、profile.c 相同 */
+    /** 游标灵敏度写入板子的 6 位元：0 = 1 倍，其他 = 2^((v-32)/16) 倍。和 profile.js、profile.c 相同 */
     static int cursorSensCode(float s) {
         int v = Math.max(1, Math.min(63, Math.round(32 + 16 * (float) (Math.log(s) / Math.log(2)))));
         return v == 32 ? 0 : v;
     }
     static float cursorSensOf(int v) { return v == 0 ? 1f : (float) Math.pow(2, (v - 32) / 16.0); }
     static float snapCursorSens(float s) { return cursorSensOf(cursorSensCode(s)); }
-    int sprintAngle = 45;                                         // 奔跑時按左右鍵，往側邊轉幾度
+    int sprintAngle = 45;                                         // 奔跑时按左右键，往侧边转几度
     boolean joyOn = true, lookOn = true;
     int[] joyCodes = {0x1A, 0x04, 0x16, 0x07};                    // 上左下右 = WASD
-    float joyX = .17f, joyY = .72f, joyR = .14f;                  // 半徑相對螢幕高度
-    boolean sprintOn = false;                                     // 輪盤正上方的奔跑鈕，Shift + 前進觸發
-    float sprintReach = 2.8f;                                     // 鈕心到輪盤中心的距離，相對輪盤半徑
-    boolean sprintToggle;                                         // 奔跑方式：false = 按住 Shift，true = 按一下 Shift 切換（再按一下才取消）
-    boolean joyRangeOn = false;                                   // 浮動輪盤：每次按下時輪盤中心在框內隨機
+    float joyX = .17f, joyY = .72f, joyR = .14f;                  // 半径相对萤幕高度
+    boolean sprintOn = false;                                     // 轮盘正上方的奔跑钮，Shift + 前进触发
+    float sprintReach = 2.8f;                                     // 钮心到轮盘中心的距离，相对轮盘半径
+    boolean sprintToggle;                                         // 奔跑方式：false = 按住 Shift，true = 按一下 Shift 切换（再按一下才取消）
+    boolean joyRangeOn = false;                                   // 浮动轮盘：每次按下时轮盘中心在框内随机
     float joyRangeX = .04f, joyRangeY = .38f, joyRangeW = .3f, joyRangeH = .58f;
     float lookX = .48f, lookY = .12f, lookW = .34f, lookH = .62f;
-    float sensX = 1f, sensY = 1f;                                 // 每個鼠標計數移動的像素
-    int lookMode = 0;                                             // 邊緣換手：0 單指 1 雙指接力 2 單指穩定
-    int touchMs = 0;                                              // 觸控回報最短間隔（毫秒），0 = 每毫秒；有些遊戲收太密會卡
+    float sensX = 1f, sensY = 1f;                                 // 每个鼠标计数移动的像素
+    int lookMode = 0;                                             // 边缘换手：0 单指 1 双指接力 2 单指稳定
+    int touchMs = 0;                                              // 触控回报最短间隔（毫秒），0 = 每毫秒；有些游戏收太密会卡
     final List<Node> nodes = new ArrayList<>();
 
     float sprintY() { return Math.max(0, joyY - joyR * sprintReach); }
-    /** 奔跑鈕的半徑（占畫面高）：0 = 跟著輪盤（輪盤半徑的 0.49 倍）。只用來對準遊戲的奔跑圖示，不在二進位裡，存在手機上。 */
+    /** 奔跑钮的半径（占画面高）：0 = 跟著轮盘（轮盘半径的 0.49 倍）。只用来对准游戏的奔跑图示，不在二进位里，存在手机上。 */
     float sprintSize = 0;
     float sprintR() { return sprintSize > 0 ? sprintSize : joyR * .49f; }
-    /** 改輪盤大小：奔跑鈕的位置和大小都不跟著變（兩個分開調）。 */
+    /** 改轮盘大小：奔跑钮的位置和大小都不跟著变（两个分开调）。 */
     void setJoyR(float r) {
         float sy = joyY - joyR * sprintReach;
         if (sprintOn && sprintSize == 0) sprintSize = sprintR();
@@ -85,7 +85,7 @@ final class Profile {
         if (sprintOn) sprintReach = Math.max(1.1f, Math.min(8f, (joyY - sy) / joyR));
     }
 
-    /** 剛打開輪盤隨機時：框沒有包住輪盤中心，就換成以輪盤為中心、輪盤四倍大的框 */
+    /** 刚打开轮盘随机时：框没有包住轮盘中心，就换成以轮盘为中心、轮盘四倍大的框 */
     void fitRange() {
         float rx = joyR * screenH / screenW;
         if (joyX >= joyRangeX && joyX <= joyRangeX + joyRangeW && joyY >= joyRangeY && joyY <= joyRangeY + joyRangeH) return;
@@ -105,7 +105,7 @@ final class Profile {
         return p;
     }
 
-    /** 就地換成另一份內容（復原用）。畫布和面板都拿著同一個物件。 */
+    /** 就地换成另一份内容（复原用）。画布和面板都拿著同一个物件。 */
     void copyFrom(Profile o) {
         name = o.name; rotation = o.rotation; screenW = o.screenW; screenH = o.screenH; toggleCode = o.toggleCode; cursorHold = o.cursorHold;
         joyOn = o.joyOn; lookOn = o.lookOn; joyCodes = o.joyCodes.clone();
@@ -120,24 +120,24 @@ final class Profile {
         nodes.addAll(copy);
     }
 
-    /** 這個按鍵目前用在哪裡。超過一項代表按一下會同時觸發多件事，可能是故意的，所以只提醒。 */
+    /** 这个按键目前用在哪里。超过一项代表按一下会同时触发多件事，可能是故意的，所以只提醒。 */
     List<String> uses(int code) {
         List<String> u = new ArrayList<>();
         if (code == 0) return u;
-        String[] dir = {"移動・上", "移動・左", "移動・下", "移動・右"}, type = {"", "按住", "切換", "滑動", "多功能", "背包"};
+        String[] dir = {"移动・上", "移动・左", "移动・下", "移动・右"}, type = {"", "按住", "切换", "滑动", "多功能", "背包"};
         if (joyOn) for (int i = 0; i < 4; i++) if (joyCodes[i] == code) u.add(dir[i]);
         if (joyOn && sprintOn && (code == 0xE1 || code == 0xE5)) u.add("Shift 奔跑");
-        if (toggleCode == code) u.add(cursorHold ? "按住顯示游標" : "顯示／隱藏游標");
-        for (Node n : nodes) if (n.code == code) u.add("按鍵（" + type[n.type] + "）");
+        if (toggleCode == code) u.add(cursorHold ? "按住显示游标" : "显示／隐藏游标");
+        for (Node n : nodes) if (n.code == code) u.add("按键（" + type[n.type] + "）");
         return u;
     }
 
-    /** 奔跑方式「按一下切換」下面的說明：哪些鍵會取消奔跑（和 profile.js 的 stopRunNote 相同） */
+    /** 奔跑方式「按一下切换」下面的说明：哪些键会取消奔跑（和 profile.js 的 stopRunNote 相同） */
     String stopRunNote() {
         java.util.LinkedHashSet<String> keys = new java.util.LinkedHashSet<>();
         for (Node n : nodes) if (n.stopRun && n.code != 0) keys.add(Keys.name(n.code));
-        return !keys.isEmpty() ? "會取消奔跑的按鍵：" + String.join("、", keys) + "。按了之後再按一下 Shift 就重新奔跑。"
-                : "遊戲會因為蹲下、趴下、開鏡停止奔跑時：點那個按鍵，打開「按下時取消奔跑」，之後再按一下 Shift 就會重新奔跑，不用按兩下。";
+        return !keys.isEmpty() ? "会取消奔跑的按键：" + String.join("、", keys) + "。按了之后再按一下 Shift 就重新奔跑。"
+                : "游戏会因为蹲下、趴下、开镜停止奔跑时：点那个按键，打开「按下时取消奔跑」，之后再按一下 Shift 就会重新奔跑，不用按两下。";
     }
 
     private static void u16(ByteArrayOutputStream o, int v) {
@@ -148,26 +148,26 @@ final class Profile {
 
     private static void frac(ByteArrayOutputStream o, float v) { u16(o, Math.round(v * 65535)); }
 
-    /** 輪盤隨機框會寫入板子：輪盤開著、有綁按鍵、框不是空的 */
+    /** 轮盘随机框会写入板子：轮盘开著、有绑按键、框不是空的 */
     boolean rangeUsed() {
         return joyOn && joyRangeOn && (joyCodes[0] | joyCodes[1] | joyCodes[2] | joyCodes[3]) != 0
                 && Math.round(joyRangeW * 65535) > 0 && Math.round(joyRangeH * 65535) > 0;
     }
 
-    /** 有背包鍵：2026-12-11 以前的 S3-B 固件不認得，整份鍵位會被拒絕 */
+    /** 有背包键：2026-12-11 以前的 S3-B 固件不认得，整份键位会被拒绝 */
     boolean hasBag() {
         for (int i = 0; i < Math.min(nodes.size(), MAX_NODES); i++) if (nodes.get(i).type == BAG) return true;
         return false;
     }
 
-    /** 有沒有用到版本 3 的功能。沒用到就照舊寫版本 2，舊韌體也讀得懂，現有鍵位的內容不變。 */
+    /** 有没有用到版本 3 的功能。没用到就照旧写版本 2，旧韧体也读得懂，现有键位的内容不变。 */
     boolean needsV3() {
         if (rangeUsed()) return true;
         for (int i = 0; i < Math.min(nodes.size(), MAX_NODES); i++) { Node k = nodes.get(i); if (k.flags() != 0 || k.radius != RADIUS) return true; }
         return false;
     }
 
-    /** 格式見 common/mapper/profile.c */
+    /** 格式见 common/mapper/profile.c */
     byte[] toBytes() {
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         int n = Math.min(nodes.size(), MAX_NODES);
@@ -182,7 +182,7 @@ final class Profile {
         u16(o, lookMode); u16(o, sprintOn ? Math.round(sprintReach * 100) : 0);
         frac(o, cursorX); frac(o, cursorY);
         o.write(Math.max(0, Math.min(80, sprintAngle))); o.write(Math.max(0, Math.min(20, touchMs)));
-        o.write((cursorHold ? 1 : 0) | (sprintToggle ? 2 : 0) | cursorSensCode(cursorSens) << 2); o.write(0);   // [42] bit0 游標按住才顯示、bit1 切換奔跑、bit2..7 游標靈敏度（舊韌體忽略）
+        o.write((cursorHold ? 1 : 0) | (sprintToggle ? 2 : 0) | cursorSensCode(cursorSens) << 2); o.write(0);   // [42] bit0 游标按住才显示、bit1 切换奔跑、bit2..7 游标灵敏度（旧韧体忽略）
         if (v3) {
             boolean range = rangeUsed();
             frac(o, range ? joyRangeX : 0); frac(o, range ? joyRangeY : 0); frac(o, range ? joyRangeW : 0); frac(o, range ? joyRangeH : 0);
@@ -197,14 +197,14 @@ final class Profile {
                 int f = k.flags();
                 o.write(f); o.write(k.radius == RADIUS ? 0 : Math.max(1, Math.min(255, k.radius)));
                 u16(o, (f & 8) != 0 ? k.holdMs : 0); u16(o, (f & 4) != 0 ? k.repeatMs : 0);
-                o.write(0); o.write(0);                           // 預留給步驟序列
+                o.write(0); o.write(0);                           // 预留给步骤序列
             }
         }
         return o.toByteArray();
     }
 
-    /** 板子上的鍵位 -> 模型，和 touch-side/web/profile.js 的 fromBytes 相同。不合法時回傳 null。
-     *  按鍵大小、名稱、關閉的輪盤和視角原本的位置不在二進位裡，用預設值；要保留手機上的請用 adopt。 */
+    /** 板子上的键位 -> 模型，和 touch-side/web/profile.js 的 fromBytes 相同。不合法时回传 null。
+     *  按键大小、名称、关闭的轮盘和视角原本的位置不在二进位里，用预设值；要保留手机上的请用 adopt。 */
     static Profile fromBytes(byte[] b) {
         if (b == null || b.length < 36 || b[0] != 'K' || b[1] != 'M' || b[2] < 1 || b[2] > 3) return null;
         boolean v2 = b[2] >= 2, v3 = b[2] == 3;
@@ -255,13 +255,13 @@ final class Profile {
     private static int u16(byte[] b, int i) { return (b[i] & 255) | (b[i + 1] & 255) << 8; }
     private static float f(byte[] b, int i) { return u16(b, i) / 65535f; }
 
-    /** 換成板子上的鍵位（例如網頁改過的），保留只存在手機上的東西：名稱、呼出游標的按鍵、按鍵大小（類型和按鍵相同、位置最近的那個）、
-     *  關閉的視角範圍和輪盤按鍵、關閉時的奔跑距離和輪盤隨機框。格式不對時不改動並回傳 false。 */
+    /** 换成板子上的键位（例如网页改过的），保留只存在手机上的东西：名称、呼出游标的按键、按键大小（类型和按键相同、位置最近的那个）、
+     *  关闭的视角范围和轮盘按键、关闭时的奔跑距离和轮盘随机框。格式不对时不改动并回传 false。 */
     boolean adopt(byte[] b) {
         Profile q = fromBytes(b);
         if (q == null) return false;
         q.name = name;
-        q.toggleCode = toggleCode;                                // 所有遊戲共用，只在 APP 的設定裡改
+        q.toggleCode = toggleCode;                                // 所有游戏共用，只在 APP 的设定里改
         q.cursorHold = cursorHold;
         if (!q.lookOn) { q.lookW = lookW; q.lookH = lookH; }
         if (!q.joyOn) q.joyCodes = joyCodes.clone();

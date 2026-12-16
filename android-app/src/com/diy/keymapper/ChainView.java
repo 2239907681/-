@@ -6,14 +6,14 @@ import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 
-/** 訊號鏈：鍵鼠 → S3-A → S3-B → 手機，每個節點是圓角方塊裡的圖示，下面寫名稱。從手機往回看，第一個斷點畫叉，更上游還不知道的畫虛線。 */
+/** 讯号链：键鼠 → S3-A → S3-B → 手机，每个节点是圆角方块里的图示，下面写名称。从手机往回看，第一个断点画叉，更上游还不知道的画虚线。 */
 final class ChainView extends View {
-    private static final String[] NAMES = {"鍵鼠", "S3-A", "S3-B", "手機"};
+    private static final String[] NAMES = {"键鼠", "S3-A", "S3-B", "手机"};
     private static final int[] ICONS = {R.drawable.ic_keyboard, R.drawable.ic_chip, R.drawable.ic_chip, R.drawable.ic_phone};
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Drawable[] icons = new Drawable[4];
     private final Ui ui;
-    private int live = -1;                               // 從手機端數起通了幾段，0..3
+    private int live = -1;                               // 从手机端数起通了几段，0..3
 
     ChainView(Ui ui) {
         super(ui.c);
@@ -53,7 +53,7 @@ final class ChainView extends View {
             paint.setColor(ui.sub);
             c.drawText(NAMES[i], cx, b + 8 * d - paint.ascent(), paint);
             if (i == 3) break;
-            int fromPhone = 2 - i;                       // 這一段是從手機數起第幾段
+            int fromPhone = 2 - i;                       // 这一段是从手机数起第几段
             boolean linked = fromPhone < live, broken = fromPhone == live;
             float a = x + b + 7 * d, e = x + step - 7 * d, m = (a + e) / 2, k = 4.5f * d;
             paint.setStyle(Paint.Style.STROKE);

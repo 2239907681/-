@@ -13,10 +13,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeoutException;
 
-/** 與 S3-B 的 USB 通道，協議見 touch-side/main/applink.h。回呼都在主執行緒。 */
+/** 与 S3-B 的 USB 通道，协议见 touch-side/main/applink.h。回呼都在主执行绪。 */
 final class UsbLink {
     static final int VID = 0x303A, PID = 0x4010;
-    /** S3-B 在 iPhone 模式時的 PID（沒有給 APP 的通道）。APP 看到它就送廠商請求把板子切回 Android，板子會重新開機。 */
+    /** S3-B 在 iPhone 模式时的 PID（没有给 APP 的通道）。APP 看到它就送厂商请求把板子切回 Android，板子会重新开机。 */
     static final int PID_IOS = 0x4015, REQ_SET_MODE = 0x4D, REQ_DOWNLOAD = 0x44;
     static final int SET_PROFILE = 1, GET_PROFILE = 2, SET_EDIT = 3, PING = 4, SET_ROTATION = 5, CURSOR_ENABLE = 6, CURSOR_RATE = 7, SET_HAND = 8, GET_HAND = 9,
             SET_PANEL = 10, PROBE = 11;
@@ -39,15 +39,15 @@ final class UsbLink {
     private volatile Session session;
     private boolean asking;
     private long lastReply, lastSwitch;
-    private boolean switchFailed;                        // 這次插著的 iPhone 模式板子不支援切換（舊版韌體），拔掉前不再試
-    int flags, diag;                                     // diag：沒偵測到鍵鼠的原因（kmlink.h 的 KMLINK_D_*），舊固件為 0
-    int proto = -1;                                      // S3-B 的協議版本（PING 回覆），-1 = 還不知道；2 起有輪盤手勢，3 起能配合外接顯示器
-    int fw = -1;                                         // 板子的固件版本（年月日＋當天第幾版），-1 = 還不知道，0 = 舊固件，不會回報
-    long handId = -1;                                    // S3-B 上的手勢模型 id，0 = 沒有，-1 = 還不知道
-    private boolean handSynced;                          // 這次連線已經自動補送過手勢
+    private boolean switchFailed;                        // 这次插著的 iPhone 模式板子不支援切换（旧版韧体），拔掉前不再试
+    int flags, diag;                                     // diag：没侦测到键鼠的原因（kmlink.h 的 KMLINK_D_*），旧固件为 0
+    int proto = -1;                                      // S3-B 的协议版本（PING 回复），-1 = 还不知道；2 起有轮盘手势，3 起能配合外接显示器
+    int fw = -1;                                         // 板子的固件版本（年月日＋当天第几版），-1 = 还不知道，0 = 旧固件，不会回报
+    long handId = -1;                                    // S3-B 上的手势模型 id，0 = 没有，-1 = 还不知道
+    private boolean handSynced;                          // 这次连线已经自动补送过手势
     private byte[] handPending;
-    private int rev = -1, lastWriter;                    // S3-B 的鍵位版本（每寫入一次加一）、最後是誰寫的：1 APP、2 網頁
-    private byte[] board, pending;                       // S3-B 上的鍵位（null = 還不知道）、正在寫入的鍵位
+    private int rev = -1, lastWriter;                    // S3-B 的键位版本（每写入一次加一）、最后是谁写的：1 APP、2 网页
+    private byte[] board, pending;                       // S3-B 上的键位（null = 还不知道）、正在写入的键位
 
     private static final class Session {
         UsbDevice device;
@@ -87,7 +87,7 @@ final class UsbLink {
     boolean connected() { return session != null; }
     boolean replying() { return session != null && android.os.SystemClock.elapsedRealtime() - lastReply < 3500; }
 
-    /** 裝置清單要跨行程問系統，畫面每秒會查好幾次：記住 0.9 秒，插拔時作廢。 */
+    /** 装置清单要跨行程问系统，画面每秒会查好几次：记住 0.9 秒，插拔时作废。 */
     private volatile java.util.Collection<UsbDevice> seen;
     private long seenAt;
     private java.util.Collection<UsbDevice> devices() {
@@ -100,10 +100,10 @@ final class UsbLink {
     static int candidate(UsbDevice d) {
         int mode = UsbPairs.mode(d.getVendorId(), d.getProductId());
         if (mode < 0 || (d.getVendorId()==VID && (d.getProductId()==PID || d.getProductId()==PID_IOS))) return mode;
-        // 同 VID/PID 可能還有一般觸控螢幕。取得權限前先篩名稱與介面，連線後再核對 0x4E。
+        // 同 VID/PID 可能还有一般触控萤幕。取得权限前先筛名称与介面，连线后再核对 0x4E。
         String name = d.getProductName();
         if (!"Input Bridge".equals(name) && (name == null || !name.matches("HYA[0-9A-F]{4}"))) return -1;
-        // 跨列重複的 PID 以介面配置初判，askId 再查 CHYB 回覆。
+        // 跨列重复的 PID 以介面配置初判，askId 再查 CHYB 回复。
         if (mode == 3) mode = d.getInterfaceCount() == 2 ? 0 : 1;
         if (d.getInterfaceCount() != (mode == 0 ? 2 : 1) ||
                 d.getInterface(0).getInterfaceClass() != UsbConstants.USB_CLASS_HID) return -1;
@@ -121,7 +121,7 @@ final class UsbLink {
         return null;
     }
 
-    // 只供狀態列顯示，認板及燒錄仍使用原有判斷。
+    // 只供状态列显示，认板及烧录仍使用原有判断。
     String productLabel() {
         UsbDevice d = find();
         String label = d == null ? null : d.getProductName();
@@ -135,9 +135,9 @@ final class UsbLink {
         return null;
     }
 
-    /** 板子在 iPhone 模式：要權限（askPermission 時），有權限就送「切回 Android」。同一次插入 8 秒內只送一次。 */
+    /** 板子在 iPhone 模式：要权限（askPermission 时），有权限就送「切回 Android」。同一次插入 8 秒内只送一次。 */
     private void switchToAndroid(UsbDevice d, boolean askPermission) {
-        if (Flash.get(ctx).state == Flash.RUNNING) return;   // 正在燒錄這塊板，別讓它重開
+        if (Flash.get(ctx).state == Flash.RUNNING) return;   // 正在烧录这块板，别让它重开
         if (!usb.hasPermission(d)) {
             if (askPermission) ask(d);
             return;
@@ -151,12 +151,12 @@ final class UsbLink {
         int r = c.controlTransfer(UsbConstants.USB_DIR_OUT | UsbConstants.USB_TYPE_VENDOR, REQ_SET_MODE, 0, 0, null, 0, 1000);
         c.close();
         switchFailed = r < 0;
-        String msg = r >= 0 ? "S3-B 原本是 iPhone 模式，已自動切回 Android 模式，板子重新開機中…"
-                            : "S3-B 是 iPhone 模式，但韌體太舊不能自動切換：請在板子的網頁「手機系統」選 Android，或更新 S3-B 韌體";
+        String msg = r >= 0 ? "S3-B 原本是 iPhone 模式，已自动切回 Android 模式，板子重新开机中…"
+                            : "S3-B 是 iPhone 模式，但韧体太旧不能自动切换：请在板子的网页「手机系统」选 Android，或更新 S3-B 韧体";
         main.post(() -> android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_LONG).show());
     }
 
-    /** 讓 S3-B 重開進 ROM 下載模式（APP 燒錄用）。1 = 板子收到了，-1 = 板子拒絕（舊韌體），0 = 打不開。 */
+    /** 让 S3-B 重开进 ROM 下载模式（APP 烧录用）。1 = 板子收到了，-1 = 板子拒绝（旧韧体），0 = 打不开。 */
     int requestDownload(UsbDevice d, String expected) {
         Session s = session;
         boolean own = s == null || s.closed || !d.equals(s.device);
@@ -176,7 +176,7 @@ final class UsbLink {
         return false;
     }
 
-    // 優先唯讀確認板型和模式。只對原始配對、原始產品名、MAC 序號的舊板保留相容路徑。
+    // 优先唯读确认板型和模式。只对原始配对、原始产品名、MAC 序号的旧板保留相容路径。
     private static String askId(UsbDeviceConnection c, UsbDevice target) {
         byte[] data = new byte[BoardId.LEN];
         int n = c.controlTransfer(UsbConstants.USB_DIR_IN | UsbConstants.USB_TYPE_VENDOR, BoardId.REQ, 0, 0, data, data.length, 300);
@@ -206,7 +206,7 @@ final class UsbLink {
 
     void connect(boolean askPermission) {
         if (session != null) return;
-        if (askPermission) seen = null;              // 使用者剛打開 APP 或剛插上：要最新的
+        if (askPermission) seen = null;              // 使用者刚打开 APP 或刚插上：要最新的
         UsbDevice d = find();
         if (d == null) {
             UsbDevice ios = findIos();
@@ -263,13 +263,13 @@ final class UsbLink {
         rev = -1; lastWriter = 0;
         proto = -1; fw = -1; handId = -1; handSynced = false; handPending = null;
         board = pending = null;
-        if (s != null) s.closed = true;             // 讀取執行緒負責釋放
+        if (s != null) s.closed = true;             // 读取执行绪负责释放
         status();
     }
 
     private void status() { main.post(() -> { for (Listener l : listeners) l.onStatus(); }); }
 
-    /** 每秒呼叫一次：保持連線，還不知道板上鍵位時再問一次。 */
+    /** 每秒呼叫一次：保持连线，还不知道板上键位时再问一次。 */
     void poll() {
         connect(false);
         send(PING);
@@ -283,24 +283,24 @@ final class UsbLink {
 
     boolean handSupported() { return proto >= 2; }
     boolean panelSupported() { return proto >= 3; }
-    /** 每次重新連上都不同的物件，沒連線時是 null。 */
+    /** 每次重新连上都不同的物件，没连线时是 null。 */
     Object sessionId() { return session; }
 
-    /** 寫入輪盤手勢；null = 清除（板子改回內建的輪盤動作）。 */
+    /** 写入轮盘手势；null = 清除（板子改回内建的轮盘动作）。 */
     void sendHand(Hand h) {
         handPending = h != null ? h.toBytes() : new byte[]{'H', 'D', 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
         send(SET_HAND, handPending);
     }
 
-    /** S3-B 上的軌跡是在網頁錄的（或在網頁改過推出時間）。 */
+    /** S3-B 上的轨迹是在网页录的（或在网页改过推出时间）。 */
     boolean handFromWeb() { return handId > 0 && Hand.fromWeb(handId); }
 
-    /** S3-B 上的手勢和這份相同。 */
+    /** S3-B 上的手势和这份相同。 */
     boolean handOnBoard(Hand h) { return h != null ? handId == (h.id & 0xFFFFFFFFL) : handId == 0; }
 
     boolean boardKnown() { return session != null && board != null; }
     boolean onBoard(Profile p) { return boardKnown() && java.util.Arrays.equals(board, p.toBytes()); }
-    /** S3-B 上的鍵位是網頁寫的，而且和這份不同：可以讀回，也可以用手機的蓋過去。 */
+    /** S3-B 上的键位是网页写的，而且和这份不同：可以读回，也可以用手机的盖过去。 */
     boolean webChanged(Profile p) { return lastWriter == 2 && boardKnown() && !onBoard(p); }
     byte[] board() { return board; }
 
@@ -314,7 +314,7 @@ final class UsbLink {
         writer.execute(() -> {
             for (int off = 0; off < f.length && !s.closed; ) {
                 int n = s.conn.bulkTransfer(s.out, f, off, Math.min(64, f.length - off), 500);
-                if (n <= 0) return;                 // 沒有回覆時由介面提示使用者重試
+                if (n <= 0) return;                 // 没有回复时由介面提示使用者重试
                 off += n;
             }
         });
@@ -332,7 +332,7 @@ final class UsbLink {
             try {
                 if (s.conn.requestWait(500) == null) break;
             } catch (TimeoutException e) {
-                continue;                            // 請求仍在佇列中，不會丟資料
+                continue;                            // 请求仍在伫列中，不会丢资料
             }
             queued = false;
             buf.flip();
@@ -354,7 +354,7 @@ final class UsbLink {
         s.closed = true;
         if (queued) req.cancel();
         req.close();
-        writer.execute(() -> { s.conn.releaseInterface(s.itf); s.conn.close(); });   // 等正在進行的寫入結束
+        writer.execute(() -> { s.conn.releaseInterface(s.itf); s.conn.close(); });   // 等正在进行的写入结束
         main.post(() -> { if (session == s) close(); });
     }
 
@@ -367,10 +367,10 @@ final class UsbLink {
             diag = d.length >= 9 ? d[8] & 0xFF : 0;
             fw = d.length >= 8 ? (d[4] & 255) | (d[5] & 255) << 8 | (d[6] & 255) << 16 | (d[7] & 255) << 24 : 0;
             if (proto >= 2 && handId < 0) send(GET_HAND);
-            if (d.length >= 4) {                        // 舊韌體只回兩個 byte
+            if (d.length >= 4) {                        // 旧韧体只回两个 byte
                 lastWriter = d[3] & 0xFF;
                 int r = d[2] & 0xFF;
-                if (r != rev) { rev = r; if (pending == null) send(GET_PROFILE); }   // 別人（網頁）寫過，重新讀取
+                if (r != rev) { rev = r; if (pending == null) send(GET_PROFILE); }   // 别人（网页）写过，重新读取
             }
             for (Listener l : listeners) l.onStatus();
         }
@@ -384,7 +384,7 @@ final class UsbLink {
         else if (cmd == 0x89 && d.length >= 5) {
             handId = (d[0] & 255) | (d[1] & 255) << 8 | (d[2] & 255) << 16 | (long) (d[3] & 255) << 24;
             Hand mine = Store.loadHand(ctx);
-            // 板子上不是 APP 存的那份（換了板子、重燒固件）：自動補送一次。網頁錄的不蓋掉，要改用 APP 的由使用者在「軌跡」頁點
+            // 板子上不是 APP 存的那份（换了板子、重烧固件）：自动补送一次。网页录的不盖掉，要改用 APP 的由使用者在「轨迹」页点
             if (mine != null && !handOnBoard(mine) && !handSynced && !handFromWeb()) { handSynced = true; sendHand(mine); }
             for (Listener l : listeners) l.onStatus();
         }
@@ -405,30 +405,30 @@ final class UsbLink {
         else if (cmd == 0x90 && d.length >= 2) for (Listener l : listeners) l.onKey(d[0] & 0xFF, d[1] != 0);
     }
 
-    /** 訊號鏈從手機端數起通了幾段：1 = S3-B，2 = S3-A，3 = 鍵盤或鼠標。 */
+    /** 讯号链从手机端数起通了几段：1 = S3-B，2 = S3-A，3 = 键盘或鼠标。 */
     int links() { return !replying() ? 0 : (flags & 1) == 0 ? 1 : (flags & 6) == 0 ? 2 : 3; }
 
-    // 鍵盤和鼠標都沒偵測到時說什麼，順序同 kmlink.h 的 KMLINK_D_*，和網頁 CHY.html 的 WHY 一起改。第一個句號前是標題
+    // 键盘和鼠标都没侦测到时说什么，顺序同 kmlink.h 的 KMLINK_D_*，和网页 CHY.html 的 WHY 一起改。第一个句号前是标题
     private static final String[] WHY = {
-        "兩塊板正常，沒偵測到鍵盤和鼠標。鍵盤燈不亮：檢查供電和轉接頭。燈亮：先插好鍵鼠，再把 S3-A 斷電重插。更新 S3-A 固件後，這裡會說出具體原因。",
-        "S3-A 沒有偵測到任何設備。鍵盤燈不亮就是沒有電，檢查擴展塢的充電器和 S3-A 的供電。燈亮就換一個轉接頭或線。",
-        "正在識別鍵鼠。請等幾秒。",
-        "鍵鼠識別失敗，正在自動重試。一直不行就換一個轉接頭或線，或先只插一個有線鍵盤。",
-        "只偵測到 Hub，沒有認到鍵鼠。把鍵鼠插緊，三模鍵鼠撥到有線，帶供電口的擴展塢要插充電器。",
-        "插上的設備不是鍵盤或鼠標。三模鍵鼠要撥到有線，或換一套鍵鼠試試。",
-        "插的設備太多，S3-A 接不下。換成簡單的 USB 2.0 Hub，只接鍵盤和鼠標。",
-        "鍵鼠耗電太大，S3-A 已限流。拔掉多餘的設備，或用帶電源的 Hub。",
+        "两块板正常，没侦测到键盘和鼠标。键盘灯不亮：检查供电和转接头。灯亮：先插好键鼠，再把 S3-A 断电重插。更新 S3-A 固件后，这里会说出具体原因。",
+        "S3-A 没有侦测到任何设备。键盘灯不亮就是没有电，检查扩展坞的充电器和 S3-A 的供电。灯亮就换一个转接头或线。",
+        "正在识别键鼠。请等几秒。",
+        "键鼠识别失败，正在自动重试。一直不行就换一个转接头或线，或先只插一个有线键盘。",
+        "只侦测到 Hub，没有认到键鼠。把键鼠插紧，三模键鼠拨到有线，带供电口的扩展坞要插充电器。",
+        "插上的设备不是键盘或鼠标。三模键鼠要拨到有线，或换一套键鼠试试。",
+        "插的设备太多，S3-A 接不下。换成简单的 USB 2.0 Hub，只接键盘和鼠标。",
+        "键鼠耗电太大，S3-A 已限流。拔掉多余的设备，或用带电源的 Hub。",
     };
 
-    /** 現在的狀況，以及斷線時該做什麼。 */
+    /** 现在的状况，以及断线时该做什么。 */
     String describe() {
-        if (!present()) return "找不到 S3-B。檢查 USB 線，並打開手機的 OTG。";
-        if (!connected()) return "找到 S3-B，等待 USB 授權。請在彈出的視窗按允許。";
-        if (!replying()) return "S3-B 沒有回應。重新插拔 USB 線。";
-        if ((flags & 1) == 0) return "S3-B 正常，收不到 S3-A。檢查 S3-A 的供電和兩板連線。";
+        if (!present()) return "找不到 S3-B。检查 USB 线，并打开手机的 OTG。";
+        if (!connected()) return "找到 S3-B，等待 USB 授权。请在弹出的视窗按允许。";
+        if (!replying()) return "S3-B 没有回应。重新插拔 USB 线。";
+        if ((flags & 1) == 0) return "S3-B 正常，收不到 S3-A。检查 S3-A 的供电和两板连线。";
         if ((flags & 6) == 0) return WHY[diag < WHY.length ? diag : 0];
-        String mode = (flags & 8) != 0 ? "編輯中" : (flags & 16) != 0 ? "遊戲模式" : "普通鼠標模式";
-        return ((flags & 2) == 0 ? "沒偵測到鍵盤，鼠標正常" : (flags & 4) == 0 ? "沒偵測到鼠標，鍵盤正常" : "全部連線正常") + "・" + mode
-                + ((flags & 6) == 6 ? "" : diag == 6 ? "。設備太多，S3-A 接不下。換成簡單的 USB 2.0 Hub，只接鍵盤和鼠標。" : diag == 3 ? "。另一個設備插上了但識別失敗，把它拔掉重插，或換一個 Hub。" : "");
+        String mode = (flags & 8) != 0 ? "编辑中" : (flags & 16) != 0 ? "游戏模式" : "普通鼠标模式";
+        return ((flags & 2) == 0 ? "没侦测到键盘，鼠标正常" : (flags & 4) == 0 ? "没侦测到鼠标，键盘正常" : "全部连线正常") + "・" + mode
+                + ((flags & 6) == 6 ? "" : diag == 6 ? "。设备太多，S3-A 接不下。换成简单的 USB 2.0 Hub，只接键盘和鼠标。" : diag == 3 ? "。另一个设备插上了但识别失败，把它拔掉重插，或换一个 Hub。" : "");
     }
 }

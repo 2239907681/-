@@ -1,20 +1,20 @@
-// 程式更新：從自己的伺服器讀簽過名的清單 update.signed（格式見 tools/app_release.py、tools/update_sign.py），
-// 比現在新就下載新的 exe，核對大小和 SHA-256 後換掉自己再重新打開。
+// 程式更新：从自己的伺服器读签过名的清单 update.signed（格式见 tools/app_release.py、tools/update_sign.py），
+// 比现在新就下载新的 exe，核对大小和 SHA-256 后换掉自己再重新打开。
 //
 //   "windows": {"code": 10301, "version": "1.3.1", "min": 10301, "rollout": 100, "path": "windows/….exe", "size": …, "sha256": "…", "notes": "…"}
 //
-// - 現在的版本比 min 舊 = 一定要更新（main.cpp 用更新頁取代整個畫面）。
-// - rollout：只推給百分之幾的電腦。每台自己抽一個 0..99 的數字記著，不上傳；一定要更新的和自己按檢查的不受影響。
-// - seq 每次發佈加一，比看過的舊就不理，別人不能拿以前的清單來擋更新。
-// - 驗過的清單原樣存起來，每次打開都重新驗；之後斷網也還記得。從來沒讀到過清單（一直沒有網路）就照常能用。
-// - 換成新版後舊程式先不走，等新版真的跑起來；新版打不開就換回舊版，而且不再強制那一版。
-// - 下載失敗時讓人改用夸克網盤。
+// - 现在的版本比 min 旧 = 一定要更新（main.cpp 用更新页取代整个画面）。
+// - rollout：只推给百分之几的电脑。每台自己抽一个 0..99 的数字记著，不上传；一定要更新的和自己按检查的不受影响。
+// - seq 每次发布加一，比看过的旧就不理，别人不能拿以前的清单来挡更新。
+// - 验过的清单原样存起来，每次打开都重新验；之后断网也还记得。从来没读到过清单（一直没有网路）就照常能用。
+// - 换成新版后旧程式先不走，等新版真的跑起来；新版打不开就换回旧版，而且不再强制那一版。
+// - 下载失败时让人改用夸克网盘。
 #include "net.h"
 
 namespace {
 
 const std::wstring BASE = RELEASE_PATH;
-// 清單的簽名公鑰：平常用的、備用的。私鑰在發佈的電腦上。換掉就收不到以後的更新
+// 清单的签名公钥：平常用的、备用的。私钥在发布的电脑上。换掉就收不到以后的更新
 #define KEYS {"942133989569d3679aacac5ad0496d36b607872e0f17c065df32956421b4ee286bf2a9d41c9e89dddd850972c9dbab79e4be1c8b97e117c3f0dfb2c507d893a4", \
               "d6965eeb3983fdc3a934f0787d5fc6a9fe11b391706d83dc8011a6acaaebf5c288b70ecababd1f5739575004afbee51156a3657e17dab8d744cd0716cdf9535e"}
 SRWLOCK mu = SRWLOCK_INIT;
@@ -25,16 +25,16 @@ update::State st;
 std::string path, sha;
 long long size_;
 int code, min_code, fw_latest, rollout = 100;
-double seq;                         // 看過最新的清單是第幾份
-int bucket;                         // 這台電腦抽到的 0..99，見 rollout
-int bad;                            // 在這台電腦打不開的版本
-bool asked;                         // 自己按了檢查更新：不看 rollout
+double seq;                         // 看过最新的清单是第几份
+int bucket;                         // 这台电脑抽到的 0..99，见 rollout
+int bad;                            // 在这台电脑打不开的版本
+bool asked;                         // 自己按了检查更新：不看 rollout
 std::string quark, quark_code;
-HANDLE ev_left, ev_ok, child;       // 換成新版時和新程式打招呼用，見 relaunch、watch
-bool running;                       // 檢查或下載的執行緒在跑
+HANDLE ev_left, ev_ok, child;       // 换成新版时和新程式打招呼用，见 relaunch、watch
+bool running;                       // 检查或下载的执行绪在跑
 ULONGLONG checked_at;
 bool check_ok;
-bool swapped;                       // 檔案已經換成新版，只差重新打開
+bool swapped;                       // 档案已经换成新版，只差重新打开
 
 std::wstring exe_path()
 {
@@ -90,19 +90,19 @@ void judge()                        // 呼叫前要先拿到 mu
     st.available = newer && (st.forced || asked || (bucket < rollout && code != bad));
 }
 
-bool apply(const std::vector<uint8_t> &raw)      // 回傳簽名對不對、看不看得懂、是不是比看過的新
+bool apply(const std::vector<uint8_t> &raw)      // 回传签名对不对、看不看得懂、是不是比看过的新
 {
     std::vector<uint8_t> body = open_signed(raw, KEYS);
-    if (body.empty()) { trace("更新清單的簽名不對，不理它"); return false; }
+    if (body.empty()) { trace("更新清单的签名不对，不理它"); return false; }
     const Json m = parse_json(body), &w = m["windows"];
     if (w.t != Json::OBJ) return false;
     Guard g;
-    if (m["seq"].n < seq) { trace("更新清單是舊的，不理它"); return false; }
+    if (m["seq"].n < seq) { trace("更新清单是旧的，不理它"); return false; }
     seq = m["seq"].n;
     rollout = w["rollout"].t == Json::NUM ? (int)w["rollout"].n : 100;
-    quark = m["quarkWin"].s.compare(0, 21, "https://pan.quark.cn/") ? "" : m["quarkWin"].s;      // quark 是 APP 的資料夾
+    quark = m["quarkWin"].s.compare(0, 21, "https://pan.quark.cn/") ? "" : m["quarkWin"].s;      // quark 是 APP 的资料夹
     quark_code = m["quarkWinCode"].s;
-    fw_latest = (int)m["firmware"]["b"]["build"].n;     // 固件庫裡最新的 S3-B 固件
+    fw_latest = (int)m["firmware"]["b"]["build"].n;     // 固件库里最新的 S3-B 固件
     code = (int)w["code"].n;
     min_code = (int)w["min"].n;
     path = w["path"].s;
@@ -124,7 +124,7 @@ DWORD WINAPI check_thread(void *)
         ok = apply(raw);
         if (ok) write_file(cache_dir() + L"\\update.signed", raw);
     } catch (Fail &f) {
-        trace("檢查更新失敗：%ls", f.msg.c_str());
+        trace("检查更新失败：%ls", f.msg.c_str());
     }
     {
         Guard g;
@@ -140,7 +140,7 @@ DWORD WINAPI check_thread(void *)
 void finish(int state, const std::wstring &error)
 {
     { Guard g; running = false; st.state = state; st.error = error; }
-    if (!error.empty()) trace("更新失敗：%ls", error.c_str());
+    if (!error.empty()) trace("更新失败：%ls", error.c_str());
     post();
 }
 
@@ -159,20 +159,20 @@ DWORD WINAPI download_thread(void *)
             { Guard g; st.fraction = total > 0 ? (float)n / total : 0; }
             post();
         }, size);
-        if ((long long)d.size() != size || sha256(d) != want || d.size() < 2 || d[0] != 'M' || d[1] != 'Z') fail(L"下載的檔案校驗不符，請再試一次");
-        // 執行中的 exe 不能覆寫，但可以改名：自己改成 .old，新的放到原本的檔名
+        if ((long long)d.size() != size || sha256(d) != want || d.size() < 2 || d[0] != 'M' || d[1] != 'Z') fail(L"下载的档案校验不符，请再试一次");
+        // 执行中的 exe 不能覆写，但可以改名：自己改成 .old，新的放到原本的档名
         std::wstring exe = exe_path(), fresh = exe + L".new", old = exe + L".old";
-        if (!write_file(fresh, d)) fail(L"程式所在的資料夾不能寫入。請把程式移到桌面再打開，或用瀏覽器下載");
+        if (!write_file(fresh, d)) fail(L"程式所在的资料夹不能写入。请把程式移到桌面再打开，或用浏览器下载");
         if (!MoveFileExW(exe.c_str(), old.c_str(), MOVEFILE_REPLACE_EXISTING)) {
             DeleteFileW(fresh.c_str());
-            fail(L"換不掉舊的程式檔（可能被防毒軟體擋住），請用瀏覽器下載");
+            fail(L"换不掉旧的程式档（可能被防毒软体挡住），请用浏览器下载");
         }
         if (!MoveFileExW(fresh.c_str(), exe.c_str(), 0)) {
             MoveFileExW(old.c_str(), exe.c_str(), 0);
             DeleteFileW(fresh.c_str());
-            fail(L"換不掉舊的程式檔（可能被防毒軟體擋住），請用瀏覽器下載");
+            fail(L"换不掉旧的程式档（可能被防毒软体挡住），请用浏览器下载");
         }
-        trace("已換成新版，準備重新打開");
+        trace("已换成新版，准备重新打开");
         { Guard g; swapped = true; }
         finish(update::RESTART, L"");
     } catch (Fail &f) {
@@ -191,7 +191,7 @@ void spawn(LPTHREAD_START_ROUTINE fn)
 } // namespace
 
 static std::wstring greet(const wchar_t *what, DWORD pid) { return std::wstring(L"CHYKeymapperPC-") + what + L"-" + std::to_wstring(pid); }
-static bool old_left;               // 還有換下來的舊程式檔沒刪
+static bool old_left;               // 还有换下来的旧程式档没删
 static ULONGLONG born;
 
 bool update::after_restart(const wchar_t *cmd)
@@ -199,7 +199,7 @@ bool update::after_restart(const wchar_t *cmd)
     born = GetTickCount64();
     old_left = true;
     const wchar_t *p = wcsstr(cmd, L"--updated ");
-    if (p) {                                        // 等舊的程式放開視窗和 COM 口，才不會被當成重複開啟
+    if (p) {                                        // 等旧的程式放开视窗和 COM 口，才不会被当成重复开启
         DWORD pid = wcstoul(p + 10, nullptr, 10);
         ev_ok = OpenEventW(EVENT_MODIFY_STATE, FALSE, greet(L"ok", pid).c_str());
         HANDLE h[2] = {OpenProcess(SYNCHRONIZE, FALSE, pid), OpenEventW(SYNCHRONIZE, FALSE, greet(L"left", pid).c_str())};
@@ -212,7 +212,7 @@ bool update::after_restart(const wchar_t *cmd)
 void update::start(HWND h)
 {
     notify = h;
-    DeleteFileW((cache_dir() + L"\\update.json").c_str());     // 1.3.0 留下的，沒有簽名
+    DeleteFileW((cache_dir() + L"\\update.json").c_str());     // 1.3.0 留下的，没有签名
     LARGE_INTEGER t;
     QueryPerformanceCounter(&t);
     bucket = read_number(L"\\bucket.txt", -1);
@@ -238,7 +238,7 @@ void update::check(bool now)
 
 void update::tick()
 {
-    if (GetTickCount64() - born > 2000) {           // 視窗開著、畫過幾次畫面了：新版沒問題，叫舊的程式可以走了
+    if (GetTickCount64() - born > 2000) {           // 视窗开著、画过几次画面了：新版没问题，叫旧的程式可以走了
         if (ev_ok) { SetEvent(ev_ok); CloseHandle(ev_ok); ev_ok = nullptr; }
         if (old_left) {
             std::wstring old = exe_path() + L".old";
@@ -276,9 +276,9 @@ bool update::relaunch()
     STARTUPINFOW si = {sizeof si};
     PROCESS_INFORMATION pi = {};
     if (!CreateProcessW(exe.c_str(), &cmd[0], nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) {
-        trace("新版打不開：%lu", GetLastError());
+        trace("新版打不开：%lu", GetLastError());
         revert();
-        finish(FAILED, L"新版在這台電腦打不開，已經換回原本的版本，可以照常使用");
+        finish(FAILED, L"新版在这台电脑打不开，已经换回原本的版本，可以照常使用");
         return false;
     }
     CloseHandle(pi.hThread);
@@ -286,14 +286,14 @@ bool update::relaunch()
     return true;
 }
 
-// 把換下來的舊程式檔換回來，記住這一版在這台電腦不能用（不再強制，自己按更新還是可以再試）
+// 把换下来的旧程式档换回来，记住这一版在这台电脑不能用（不再强制，自己按更新还是可以再试）
 void update::revert()
 {
     std::wstring exe = exe_path(), old = exe + L".old", broken = exe + L".bad";
     bool ok = MoveFileExW(exe.c_str(), broken.c_str(), MOVEFILE_REPLACE_EXISTING) && MoveFileExW(old.c_str(), exe.c_str(), 0);
     if (!ok) MoveFileExW(broken.c_str(), exe.c_str(), 0);
     else DeleteFileW(broken.c_str());
-    trace("換回舊版%s", ok ? "" : "失敗");
+    trace("换回旧版%s", ok ? "" : "失败");
     Guard g;
     if (ok) { swapped = false; write_number(L"\\bad.txt", bad = code); judge(); }
 }
@@ -304,8 +304,8 @@ void update::watch()
     SetEvent(ev_left);
     HANDLE h[2] = {ev_ok, child};
     DWORD r = WaitForMultipleObjects(2, h, FALSE, 120000);
-    if (r != WAIT_OBJECT_0 + 1) return;              // 跑起來了；或是過了兩分鐘還開著，不動它
-    trace("新版一打開就關掉了");
+    if (r != WAIT_OBJECT_0 + 1) return;              // 跑起来了；或是过了两分钟还开著，不动它
+    trace("新版一打开就关掉了");
     revert();
     std::wstring exe = exe_path(), cmd = L"\"" + exe + L"\" --failed";
     STARTUPINFOW si = {sizeof si};

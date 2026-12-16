@@ -3,12 +3,12 @@ package com.diy.keymapper;
 import android.graphics.*;
 import android.view.View;
 
-/** 控制頁上的鍵位縮圖，只供查看。 */
+/** 控制页上的键位缩图，只供查看。 */
 final class MapView extends View {
     private final Ui ui;
     private final Profile p;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final float PAD = 12;                 // dp，螢幕畫面在框內縮排，邊緣的按鍵才不會被切掉
+    private static final float PAD = 12;                 // dp，萤幕画面在框内缩排，边缘的按键才不会被切掉
 
     MapView(Ui ui, Profile p) { super(ui.c); this.ui = ui; this.p = p; setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); }
 

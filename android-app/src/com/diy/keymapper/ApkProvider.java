@@ -11,7 +11,7 @@ import android.provider.OpenableColumns;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-/** 把下載好的更新檔（只有這一個檔案、只能讀）交給系統安裝程式。不對外開放，靠 Intent 臨時授權。 */
+/** 把下载好的更新档（只有这一个档案、只能读）交给系统安装程式。不对外开放，靠 Intent 临时授权。 */
 public class ApkProvider extends ContentProvider {
     static final String AUTHORITY = "com.diy.keymapper.apk", TYPE = "application/vnd.android.package-archive";
 

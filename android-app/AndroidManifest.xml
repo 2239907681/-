@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.diy.keymapper"
-    android:versionCode="49" android:versionName="2.9.8">
+    android:versionCode="53" android:versionName="3.1.1">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="33" />
     <uses-feature android:name="android.hardware.usb.host" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application android:label="延迟键鼠映射" android:icon="@drawable/icon" android:allowBackup="true"
@@ -24,6 +27,7 @@
         <activity android:name=".HandActivity" android:exported="false" android:screenOrientation="sensorLandscape"
             android:theme="@style/Hand" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
         <service android:name=".OverlayService" android:exported="false" />
+        <service android:name=".PcLinkService" android:exported="false" android:foregroundServiceType="dataSync" />
         <provider android:name=".ApkProvider" android:authorities="com.diy.keymapper.apk" android:exported="false" android:grantUriPermissions="true" />
     </application>
 </manifest>

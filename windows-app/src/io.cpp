@@ -1,10 +1,10 @@
-// 連線與鍵鼠接管。
+// 连线与键鼠接管。
 //
-// 三條執行緒：
-//   - 輸入：一個看不見的訊息視窗收 Raw Input 的滑鼠（原始位移，不經 Windows 加速）；接管時再掛低層鍵盤鉤子，
-//     讀到的按鍵全部吃掉，電腦上的程式收不到，Win 鍵、Alt+Tab 也可以擋。
-//   - 連線：找板子、開串口、送 kmlink 幀（有變化就送，最快 1 ms 一幀；沒變化每 10 ms 一幀當心跳），讀板子的狀態行。
-//   - UI（main.cpp）：接管時把游標鎖在自己的視窗中央並藏起來，點擊落在自己身上；視窗失去焦點就結束接管。
+// 三条执行绪：
+//   - 输入：一个看不见的讯息视窗收 Raw Input 的滑鼠（原始位移，不经 Windows 加速）；接管时再挂低层键盘钩子，
+//     读到的按键全部吃掉，电脑上的程式收不到，Win 键、Alt+Tab 也可以挡。
+//   - 连线：找板子、开串口、送 kmlink 帧（有变化就送，最快 1 ms 一帧；没变化每 10 ms 一帧当心跳），读板子的状态行。
+//   - UI（main.cpp）：接管时把游标锁在自己的视窗中央并藏起来，点击落在自己身上；视窗失去焦点就结束接管。
 #include "app.h"
 #include <setupapi.h>
 #include <mmsystem.h>
@@ -43,28 +43,28 @@ std::vector<PortInfo> list_ports()
     return out;
 }
 
-// ================================================================ 共用狀態
+// ================================================================ 共用状态
 
 static CRITICAL_SECTION cs;
-static HANDLE changed;                      // 鍵鼠狀態變了：叫醒連線執行緒立刻送
+static HANDLE changed;                      // 键鼠状态变了：叫醒连线执行绪立刻送
 static HWND notify_wnd, input_wnd;
 static volatile bool running, capture_on, block_sys = true;
 static float scale = 1;
-static std::wstring want_port;              // 使用者選的串口，空 = 自動
-static volatile LONG want_mode = -1;        // 要送給板子的換模式指令，-1 = 沒有
-static volatile bool paused, pause_ack;   // 燒錄中：不碰串口；pause_ack = 連線執行緒已經放掉串口
+static std::wstring want_port;              // 使用者选的串口，空 = 自动
+static volatile LONG want_mode = -1;        // 要送给板子的换模式指令，-1 = 没有
+static volatile bool paused, pause_ack;   // 烧录中：不碰串口；pause_ack = 连线执行绪已经放掉串口
 
 static uint8_t mods, buttons;
-static std::vector<uint8_t> pressed;        // 按下順序；送前 6 個
+static std::vector<uint8_t> pressed;        // 按下顺序；送前 6 个
 static int32_t acc_x, acc_y, acc_wheel;
 static float frac_x, frac_y;
 static int wheel_rest;
 static LONG mouse_events, frames_sent;
 static int hz_mouse, hz_frames;
 
-static BoardStatus st;                      // 受 cs 保護
+static BoardStatus st;                      // 受 cs 保护
 
-// 程式一載入就建立：設定函式可能在 io::start 之前被呼叫
+// 程式一载入就建立：设定函式可能在 io::start 之前被呼叫
 static struct Init {
     Init() {
         InitializeCriticalSection(&cs);
@@ -83,7 +83,7 @@ static void clear_input()
     poke();
 }
 
-// ================================================================ 按鍵：掃描碼 → USB HID 鍵碼
+// ================================================================ 按键：扫描码 → USB HID 键码
 
 static uint8_t hid_from_scan(DWORD scan, bool ext, DWORD vk)
 {
@@ -99,9 +99,9 @@ static uint8_t hid_from_scan(DWORD scan, bool ext, DWORD vk)
     };
     if (!ext) return scan < sizeof base ? base[scan] : 0;
     switch (scan) {
-    case 0x1C: return 0x58;  // 數字鍵盤 Enter
+    case 0x1C: return 0x58;  // 数字键盘 Enter
     case 0x1D: return 0xE4;  // 右 Ctrl
-    case 0x35: return 0x54;  // 數字鍵盤 /
+    case 0x35: return 0x54;  // 数字键盘 /
     case 0x37: return 0x46;  // Print Screen
     case 0x38: return 0xE6;  // 右 Alt
     case 0x47: return 0x4A;  // Home
@@ -116,9 +116,14 @@ static uint8_t hid_from_scan(DWORD scan, bool ext, DWORD vk)
     case 0x53: return 0x4C;  // Delete
     case 0x5B: return 0xE3;  // 左 Win
     case 0x5C: return 0xE7;  // 右 Win
-    case 0x5D: return 0x65;  // 選單鍵
+    case 0x5D: return 0x65;  // 选单键
     }
-    return 0;                // 0x2A、0x36 帶 E0：NumLock 時系統補的假 Shift，不要
+    return 0;                // 0x2A、0x36 带 E0：NumLock 时系统补的假 Shift，不要
+}
+
+uint8_t io::hid_code(unsigned vk, unsigned scan, bool extended)
+{
+    return hid_from_scan(scan & 0xFF, extended, vk);
 }
 
 static void key(uint8_t code, bool down)
@@ -138,8 +143,8 @@ static void key(uint8_t code, bool down)
 }
 
 static HHOOK kb_hook;
-static volatile unsigned stop_mods = MOD_CONTROL | MOD_ALT, stop_vk = VK_F12;   // 結束接管的組合鍵（MOD_*、VK_*）
-// 接管時按著的修飾鍵，鉤子自己記。被鉤子吃掉的按鍵不會更新 GetAsyncKeyState，所以不能靠它判斷 Ctrl、Alt
+static volatile unsigned stop_mods = MOD_CONTROL | MOD_ALT, stop_vk = VK_F12;   // 结束接管的组合键（MOD_*、VK_*）
+// 接管时按著的修饰键，钩子自己记。被钩子吃掉的按键不会更新 GetAsyncKeyState，所以不能靠它判断 Ctrl、Alt
 static bool held_l[4], held_r[4];           // 0 Ctrl、1 Alt、2 Shift、3 Win
 
 static int mod_index(DWORD vk, bool *right)
@@ -165,7 +170,7 @@ static unsigned held_mods()
     return m;
 }
 
-// 開始接管時（鉤子掛上前）讀一次實際按著的修飾鍵，之後由鉤子自己更新
+// 开始接管时（钩子挂上前）读一次实际按著的修饰键，之后由钩子自己更新
 static void sync_held()
 {
     static const int L[4] = {VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_LWIN}, R[4] = {VK_RCONTROL, VK_RMENU, VK_RSHIFT, VK_RWIN};
@@ -179,27 +184,27 @@ static LRESULT CALLBACK kb_proc(int code, WPARAM w, LPARAM l)
 {
     if (code != HC_ACTION || !capture_on) return CallNextHookEx(kb_hook, code, w, l);
     const KBDLLHOOKSTRUCT *k = (const KBDLLHOOKSTRUCT *)l;
-    if (k->flags & LLKHF_INJECTED) return CallNextHookEx(kb_hook, code, w, l);   // 別的程式模擬的按鍵不管
+    if (k->flags & LLKHF_INJECTED) return CallNextHookEx(kb_hook, code, w, l);   // 别的程式模拟的按键不管
     bool down = w == WM_KEYDOWN || w == WM_SYSKEYDOWN;
     bool right;
     int mi = mod_index(k->vkCode, &right);
     if (mi >= 0) (right ? held_r : held_l)[mi] = down;
-    // 結束接管的組合鍵：不送給手機（要的修飾鍵都按著就算，多按了別的修飾鍵也行）
+    // 结束接管的组合键：不送给手机（要的修饰键都按著就算，多按了别的修饰键也行）
     unsigned sm = stop_mods;
     if (k->vkCode == stop_vk && (held_mods() & sm) == sm) {
         if (down) PostMessageW(notify_wnd, WM_IO_STOP, 0, 0);
         return 1;
     }
     key(hid_from_scan(k->scanCode, k->flags & LLKHF_EXTENDED, k->vkCode), down);
-    if (!block_sys) {                       // 不擋系統按鍵：Win 鍵和 Alt 組合照常給 Windows（切走後接管會結束）
+    if (!block_sys) {                       // 不挡系统按键：Win 键和 Alt 组合照常给 Windows（切走后接管会结束）
         bool sys = k->vkCode == VK_LWIN || k->vkCode == VK_RWIN || (k->flags & LLKHF_ALTDOWN) || k->vkCode == VK_MENU ||
                    k->vkCode == VK_LMENU || k->vkCode == VK_RMENU || k->vkCode == VK_ESCAPE;
         if (sys) return CallNextHookEx(kb_hook, code, w, l);
     }
-    return 1;                               // 電腦上的程式收不到
+    return 1;                               // 电脑上的程式收不到
 }
 
-// ================================================================ 輸入執行緒
+// ================================================================ 输入执行绪
 
 #define WM_HOOK (WM_APP + 10)
 
@@ -208,7 +213,7 @@ static void mouse(const RAWMOUSE &m)
     if (!capture_on) return;
     EnterCriticalSection(&cs);
     bool moved = false;
-    if (!(m.usFlags & MOUSE_MOVE_ABSOLUTE) && (m.lLastX || m.lLastY)) {   // 遠端桌面、繪圖板的絕對座標不管
+    if (!(m.usFlags & MOUSE_MOVE_ABSOLUTE) && (m.lLastX || m.lLastY)) {   // 远端桌面、绘图板的绝对座标不管
         frac_x += m.lLastX * scale;
         frac_y += m.lLastY * scale;
         int dx = (int)floorf(frac_x), dy = (int)floorf(frac_y);
@@ -225,7 +230,7 @@ static void mouse(const RAWMOUSE &m)
         if (f & dn[i]) buttons |= 1 << i;
         if (f & upf[i]) buttons &= ~(1 << i);
     }
-    if (f & RI_MOUSE_WHEEL) {               // 一格 120；高解析度滾輪累積到一格再算
+    if (f & RI_MOUSE_WHEEL) {               // 一格 120；高解析度滚轮累积到一格再算
         wheel_rest += (SHORT)m.usButtonData;
         int n = wheel_rest / WHEEL_DELTA;
         wheel_rest -= n * WHEEL_DELTA;
@@ -264,7 +269,7 @@ static DWORD WINAPI input_thread(void *ready)
     wc.lpszClassName = L"CHYKeymapperInput";
     RegisterClassW(&wc);
     input_wnd = CreateWindowExW(0, wc.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, wc.hInstance, nullptr);
-    RAWINPUTDEVICE rid = {0x01, 0x02, RIDEV_INPUTSINK, input_wnd};   // 滑鼠；視窗不在前景也收得到
+    RAWINPUTDEVICE rid = {0x01, 0x02, RIDEV_INPUTSINK, input_wnd};   // 滑鼠；视窗不在前景也收得到
     RegisterRawInputDevices(&rid, 1, sizeof rid);
     SetEvent((HANDLE)ready);
     MSG m;
@@ -273,19 +278,19 @@ static DWORD WINAPI input_thread(void *ready)
     return 0;
 }
 
-// ================================================================ 連線執行緒
+// ================================================================ 连线执行绪
 
 static HANDLE port = INVALID_HANDLE_VALUE;
 static char line_buf[256];
 static int line_len;
-static DWORD last_status;                   // 上次收到狀態行的時間
+static DWORD last_status;                   // 上次收到状态行的时间
 
 static HANDLE open_port(const std::wstring &name)
 {
     std::wstring path = L"\\\\.\\" + name;
     HANDLE h = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
     if (h == INVALID_HANDLE_VALUE) return h;
-    // 板子的 DTR、RTS 接到 IO0 和 EN（燒錄時自動重開機用）。先放掉 RTS 再放掉 DTR，中間不會出現「只有 RTS」把板子重開
+    // 板子的 DTR、RTS 接到 IO0 和 EN（烧录时自动重开机用）。先放掉 RTS 再放掉 DTR，中间不会出现「只有 RTS」把板子重开
     EscapeCommFunction(h, CLRRTS);
     EscapeCommFunction(h, CLRDTR);
     SetupComm(h, 8192, 4096);
@@ -304,7 +309,7 @@ static HANDLE open_port(const std::wstring &name)
     dcb.fDsrSensitivity = FALSE;
     dcb.fAbortOnError = FALSE;
     if (!SetCommState(h, &dcb)) { CloseHandle(h); return INVALID_HANDLE_VALUE; }
-    COMMTIMEOUTS t = {MAXDWORD, 0, 0, 0, 100};   // 讀：有多少拿多少，立刻回來
+    COMMTIMEOUTS t = {MAXDWORD, 0, 0, 0, 100};   // 读：有多少拿多少，立刻回来
     SetCommTimeouts(h, &t);
     PurgeComm(h, PURGE_RXCLEAR | PURGE_TXCLEAR);
     return h;
@@ -328,7 +333,7 @@ static BoardStatus get_status()
     return s;
 }
 
-// 讀串口裡已經到的資料，找狀態行。回傳 false = 串口壞了（拔掉）
+// 读串口里已经到的资料，找状态行。回传 false = 串口坏了（拔掉）
 static bool read_lines(HANDLE h, BoardStatus *s)
 {
     char buf[512];
@@ -357,13 +362,13 @@ static bool read_lines(HANDLE h, BoardStatus *s)
         } else if (line_len < (int)sizeof line_buf - 1) {
             line_buf[line_len++] = c;
         } else {
-            line_len = 0;                   // 不是文字（開機時 115200 的訊息在 2 Mbps 下是亂碼）
+            line_len = 0;                   // 不是文字（开机时 115200 的讯息在 2 Mbps 下是乱码）
         }
     }
     return true;
 }
 
-// 試一個串口：開起來等狀態行，最多 1.2 秒
+// 试一个串口：开起来等状态行，最多 1.2 秒
 static bool probe(const std::wstring &name)
 {
     if (paused) return false;
@@ -393,7 +398,7 @@ static void connect()
     std::wstring want = want_port;
     LeaveCriticalSection(&cs);
     line_len = 0;
-    if (!want.empty()) {                    // 手動選的：開得起來就用（舊版韌體沒有狀態行也能送）
+    if (!want.empty()) {                    // 手动选的：开得起来就用（旧版韧体没有状态行也能送）
         HANDLE h = open_port(want);
         if (h == INVALID_HANDLE_VALUE) return;
         port = h;
@@ -405,7 +410,7 @@ static void connect()
         return;
     }
     std::vector<PortInfo> all = list_ports();
-    for (int pass = 0; pass < 2 && port == INVALID_HANDLE_VALUE; pass++)   // 先試 CH34x／Espressif，再試其他
+    for (int pass = 0; pass < 2 && port == INVALID_HANDLE_VALUE; pass++)   // 先试 CH34x／Espressif，再试其他
         for (auto &p : all)
             if (p.likely == (pass == 0) && running && probe(p.name)) break;
 }
@@ -430,7 +435,7 @@ static DWORD WINAPI link_thread(void *)
     double last_send = 0, last_rate = 0;
     std::wstring opened_for;
     while (running) {
-        if (paused) {                       // 燒錄：送一幀全部放開後關掉串口，等恢復
+        if (paused) {                       // 烧录：送一帧全部放开后关掉串口，等恢复
             if (port != INVALID_HANDLE_VALUE) {
                 kmlink_state_t up = s;
                 memset(up.keys, 0, sizeof up.keys);
@@ -459,19 +464,19 @@ static DWORD WINAPI link_thread(void *)
         BoardStatus bs = get_status();
         if (!read_lines(port, &bs)) { disconnect(); continue; }
         LONG mode = InterlockedExchange(&want_mode, -1);
-        if (mode >= 0) {                    // 文字指令夾在幀之間，板子的 kmlink 解析會跳過它；開頭的換行先結束任何半截的行
+        if (mode >= 0) {                    // 文字指令夹在帧之间，板子的 kmlink 解析会跳过它；开头的换行先结束任何半截的行
             char cmd[24];
             int len = snprintf(cmd, sizeof cmd, "\n#KMSET ios=%ld\n", mode);
             DWORD w = 0;
             if (!WriteFile(port, cmd, len, &w, nullptr) || w != (DWORD)len) { disconnect(); continue; }
-            trace("送出換模式指令 ios=%ld", mode);
+            trace("送出换模式指令 ios=%ld", mode);
         }
-        // 自動模式：3 秒沒有狀態行就重新找；換了串口設定也重新連
+        // 自动模式：3 秒没有状态行就重新找；换了串口设定也重新连
         EnterCriticalSection(&cs);
         bool switched = want_port != opened_for;
         LeaveCriticalSection(&cs);
         if (switched || (opened_for.empty() && GetTickCount() - last_status > 3000)) { disconnect(); continue; }
-        if (bs.board && GetTickCount() - last_status > 3000) bs.board = false;   // 手動模式：板子沒回應
+        if (bs.board && GetTickCount() - last_status > 3000) bs.board = false;   // 手动模式：板子没回应
         set_status(bs);
 
         EnterCriticalSection(&cs);
@@ -498,13 +503,13 @@ static DWORD WINAPI link_thread(void *)
             last_send = t;
             InterlockedIncrement(&frames_sent);
         }
-        if (t - last_rate >= 1000) {        // 每秒算一次回報率
+        if (t - last_rate >= 1000) {        // 每秒算一次回报率
             hz_mouse = InterlockedExchange(&mouse_events, 0);
             hz_frames = InterlockedExchange(&frames_sent, 0);
             last_rate = t;
         }
     }
-    if (port != INVALID_HANDLE_VALUE) {     // 結束前送一幀全部放開
+    if (port != INVALID_HANDLE_VALUE) {     // 结束前送一帧全部放开
         memset(s.keys, 0, sizeof s.keys);
         s.mods = s.buttons = 0;
         s.seq++;
@@ -519,7 +524,7 @@ static DWORD WINAPI link_thread(void *)
     return 0;
 }
 
-// ================================================================ 對外
+// ================================================================ 对外
 
 static HANDLE threads[2];
 
@@ -558,7 +563,7 @@ void io::end_capture()
     if (!capture_on) return;
     capture_on = false;
     if (input_wnd) SendMessageW(input_wnd, WM_HOOK, 0, 0);
-    clear_input();                          // 手機上的手指全部抬起
+    clear_input();                          // 手机上的手指全部抬起
 }
 
 bool io::capturing() { return capture_on; }
@@ -577,7 +582,7 @@ void io::pause(bool on)
     paused = on;
     poke();
     if (!on) return;
-    for (int i = 0; i < 150 && !pause_ack; i++) Sleep(20);   // 最多等 3 秒（正在試串口時要等它放掉）   // 最多等 2 秒（probe 中的串口開著）
+    for (int i = 0; i < 150 && !pause_ack; i++) Sleep(20);   // 最多等 3 秒（正在试串口时要等它放掉）   // 最多等 2 秒（probe 中的串口开著）
 }
 
 void io::request_mode(bool ios)

@@ -9,7 +9,7 @@ DEFS="-DUNICODE -D_UNICODE -U_WIN32_WINNT -D_WIN32_WINNT=0x0A00 -DWINVER=0x0A00 
 mkdir -p build
 "$ZIG" cc $T -O2 -c "$ROOT/common/kmlink/kmlink.c" -I"$ROOT/common/kmlink" -o build/kmlink.o
 "$ZIG" c++ $T -O2 -std=c++17 $DEFS -I"$ROOT/common/kmlink" -Wall -Wno-unused-parameter -Wno-missing-braces \
-  src/main.cpp src/io.cpp src/gfx.cpp src/widgets.cpp src/flash.cpp src/net.cpp src/update.cpp build/kmlink.o \
-  -ld3d11 -ldxgi -ld2d1 -ldwrite -ldwmapi -lsetupapi -lwinmm -lole32 -luuid -luser32 -lgdi32 -ladvapi32 -lshell32 -lwinhttp -lbcrypt \
+  src/main.cpp src/io.cpp src/gfx.cpp src/widgets.cpp src/flash.cpp src/net.cpp src/update.cpp src/keyedit.cpp build/kmlink.o \
+  -ld3d11 -ldxgi -ld2d1 -ldwrite -ldwmapi -lsetupapi -lwinmm -lws2_32 -lole32 -luuid -luser32 -lgdi32 -ladvapi32 -lshell32 -lwinhttp -lbcrypt -lwindowscodecs \
   -Wl,--subsystem,windows -o build/keymapper-pc.exe
 ls -l build/keymapper-pc.exe

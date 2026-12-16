@@ -8,16 +8,16 @@ import java.util.List;
 import java.util.zip.Deflater;
 
 /**
- * ESP32-S3 ROM 下載模式的燒錄協議（esptool 的 ROM 路徑，不上傳 stub）：SLIP 封包、同步、壓縮寫入、MD5 校驗、重新開機。
- * 只依賴 {@link Port}，不碰 Android API，電腦上也能測（tests/java）。
- * 常數照 esptool 5.x 的 loader.py、targets/esp32s3.py。
+ * ESP32-S3 ROM 下载模式的烧录协议（esptool 的 ROM 路径，不上传 stub）：SLIP 封包、同步、压缩写入、MD5 校验、重新开机。
+ * 只依赖 {@link Port}，不碰 Android API，电脑上也能测（tests/java）。
+ * 常数照 esptool 5.x 的 loader.py、targets/esp32s3.py。
  */
 final class EspRom {
     interface Port {
         void write(byte[] b) throws IOException;
-        /** 讀到的 byte 數；逾時回傳 0。 */
+        /** 读到的 byte 数；逾时回传 0。 */
         int read(byte[] b, int timeoutMs) throws IOException;
-        /** USB 串口的 DTR／RTS（開發板的自動下載電路用）；USB-Serial-JTAG 不要呼叫。 */
+        /** USB 串口的 DTR／RTS（开发板的自动下载电路用）；USB-Serial-JTAG 不要呼叫。 */
         void lines(boolean dtr, boolean rts) throws IOException;
     }
 
@@ -63,7 +63,7 @@ final class EspRom {
         }
     }
 
-    /** 下一個完整的 SLIP 封包；逾時回傳 null。 */
+    /** 下一个完整的 SLIP 封包；逾时回传 null。 */
     private byte[] readFrame(long deadline) throws IOException {
         while (true) {
             while (rxPos < rxLen) {
@@ -78,7 +78,7 @@ final class EspRom {
                 } else if (b == 0xDB) {
                     escape = true;
                 } else if (b == 0xC0) {
-                    if (frame.size() == 0) continue;     // 兩個封包之間的 C0 C0
+                    if (frame.size() == 0) continue;     // 两个封包之间的 C0 C0
                     inFrame = false;
                     return frame.toByteArray();
                 } else frame.write(b);
@@ -96,26 +96,26 @@ final class EspRom {
         while (port.read(rx, 20) > 0) { }
     }
 
-    /** 送出並等同一個命令的回覆；回傳 [val(4) + data]。 */
+    /** 送出并等同一个命令的回复；回传 [val(4) + data]。 */
     private byte[] command(int op, byte[] data, int chk, int timeoutMs) throws IOException {
         send(op, data, chk);
         long deadline = System.currentTimeMillis() + timeoutMs;
         while (true) {
             byte[] p = readFrame(deadline);
-            if (p == null) throw new Fail(String.format("板子沒有回應（命令 0x%02X）", op));
+            if (p == null) throw new Fail(String.format("板子没有回应（命令 0x%02X）", op));
             if (p.length < 8 || p[0] != 1 || (p[1] & 0xFF) != op) continue;
-            byte[] r = new byte[p.length - 4];            // 去掉方向、命令、長度，留下 val 和資料
+            byte[] r = new byte[p.length - 4];            // 去掉方向、命令、长度，留下 val 和资料
             System.arraycopy(p, 4, r, 0, r.length);
             return r;
         }
     }
 
-    /** 檢查狀態位元組（資料的 respLen 之後兩個 byte），回傳 val 和前 respLen 個資料。 */
+    /** 检查状态位元组（资料的 respLen 之后两个 byte），回传 val 和前 respLen 个资料。 */
     private byte[] check(int op, byte[] data, int chk, int respLen, int timeoutMs) throws IOException {
         byte[] r = command(op, data, chk, timeoutMs);
         int s = 4 + respLen;
-        if (r.length < s + 2) throw new Fail(String.format("回覆太短（命令 0x%02X）", op));
-        if (r[s] != 0) throw new Fail(String.format("板子回報錯誤 0x%02X（命令 0x%02X）", r[s + 1] & 0xFF, op));
+        if (r.length < s + 2) throw new Fail(String.format("回复太短（命令 0x%02X）", op));
+        if (r[s] != 0) throw new Fail(String.format("板子回报错误 0x%02X（命令 0x%02X）", r[s + 1] & 0xFF, op));
         return r;
     }
 
@@ -127,9 +127,9 @@ final class EspRom {
         return b;
     }
 
-    // ------------------------------------------------------------ 連線
+    // ------------------------------------------------------------ 连线
 
-    /** 開發板的自動下載電路：EN 拉低，再在 IO0 拉低時放開 EN（esptool 的 ClassicReset）。 */
+    /** 开发板的自动下载电路：EN 拉低，再在 IO0 拉低时放开 EN（esptool 的 ClassicReset）。 */
     void resetIntoBootloader() throws IOException {
         port.lines(false, true);
         sleep(100);
@@ -138,7 +138,7 @@ final class EspRom {
         port.lines(false, false);
     }
 
-    /** 同步：ROM 每次回 8 個回覆，多的丟掉。 */
+    /** 同步：ROM 每次回 8 个回复，多的丢掉。 */
     boolean sync(int tries) throws IOException {
         byte[] d = new byte[36];
         d[0] = 7; d[1] = 7; d[2] = 0x12; d[3] = 0x20;
@@ -151,7 +151,7 @@ final class EspRom {
                 while (readFrame(end) != null) { }
                 return true;
             } catch (Fail e) {
-                // 再試一次
+                // 再试一次
             }
         }
         return false;
@@ -161,7 +161,7 @@ final class EspRom {
 
     void writeReg(int addr, int value, int mask) throws IOException { check(WRITE_REG, pack(addr, value, mask, 0), 0, 0, 3000); }
 
-    /** 晶片型號（ESP32-S3 = 9）；ROM 不支援時回傳 -1。 */
+    /** 晶片型号（ESP32-S3 = 9）；ROM 不支援时回传 -1。 */
     int chipId() {
         try {
             byte[] r = check(SECURITY_INFO, new byte[0], 0, 20, 3000);
@@ -171,13 +171,13 @@ final class EspRom {
         }
     }
 
-    /** 出廠 MAC，十二位大寫十六進位（和 S3-B USB 序號同一個格式）。 */
+    /** 出厂 MAC，十二位大写十六进位（和 S3-B USB 序号同一个格式）。 */
     String mac() throws IOException {
         int m0 = readReg(MAC_EFUSE), m1 = readReg(MAC_EFUSE + 4);
         return String.format("%02X%02X%02X%02X%02X%02X", (m1 >> 8) & 0xFF, m1 & 0xFF, (m0 >> 24) & 0xFF, (m0 >> 16) & 0xFF, (m0 >> 8) & 0xFF, m0 & 0xFF);
     }
 
-    /** USB-Serial-JTAG 下載時 RTC 看門狗不會被 ROM 餵，燒到一半會重開：關掉 RTC WDT，超級看門狗改自動餵。 */
+    /** USB-Serial-JTAG 下载时 RTC 看门狗不会被 ROM 喂，烧到一半会重开：关掉 RTC WDT，超级看门狗改自动喂。 */
     void disableWatchdogs() throws IOException {
         writeReg(WDT_PROTECT, WDT_KEY, 0xFFFFFFFF);
         writeReg(WDT_CONFIG0, 0, 0xFFFFFFFF);
@@ -192,7 +192,7 @@ final class EspRom {
         check(SPI_SET_PARAMS, pack(0, totalSize, 64 * 1024, 4096, 256, 0xFFFF), 0, 0, 3000);
     }
 
-    // ------------------------------------------------------------ 寫入
+    // ------------------------------------------------------------ 写入
 
     static final class Region {
         final int offset;
@@ -201,8 +201,8 @@ final class EspRom {
     }
 
     /**
-     * 要寫的區段。keepData = true 時跳過映像裡分區表標成資料分區（NVS、phy_init 等）的範圍，板上的鍵位和設定會留著。
-     * 映像要從 0x0 開始（含分區表）才看得懂；看不懂就整片寫。
+     * 要写的区段。keepData = true 时跳过映像里分区表标成资料分区（NVS、phy_init 等）的范围，板上的键位和设定会留著。
+     * 映像要从 0x0 开始（含分区表）才看得懂；看不懂就整片写。
      */
     static List<Region> regions(byte[] image, int offset, boolean keepData) {
         List<Region> out = new ArrayList<>();
@@ -235,7 +235,7 @@ final class EspRom {
         return o.toByteArray();
     }
 
-    /** 寫一段（壓縮傳送，ROM 開始時先擦除）。 */
+    /** 写一段（压缩传送，ROM 开始时先擦除）。 */
     void write(Region r, long before, long all, Progress p) throws IOException {
         byte[] z = deflate(r.data);
         int blocks = (z.length + BLOCK - 1) / BLOCK;
@@ -258,7 +258,7 @@ final class EspRom {
         }
     }
 
-    /** 板上 flash 一段的 MD5（ROM 算，十六進位小寫）。ROM 沒有讀 flash 的命令，比對板上內容都靠這個。 */
+    /** 板上 flash 一段的 MD5（ROM 算，十六进位小写）。ROM 没有读 flash 的命令，比对板上内容都靠这个。 */
     String md5(int offset, int size) throws IOException {
         int ms = Math.max(5000, (int) (8000L * size / (1 << 20)) + 3000);
         byte[] res = check(SPI_FLASH_MD5, pack(offset, size, 0, 0), 0, 32, ms);
@@ -275,26 +275,26 @@ final class EspRom {
         } catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
     }
 
-    /** 板上這一段的 MD5 要和檔案一樣。 */
+    /** 板上这一段的 MD5 要和档案一样。 */
     void verify(Region r) throws IOException {
         if (!md5(r.data, 0, r.data.length).equals(md5(r.offset, r.data.length)))
-            throw new Fail(String.format("校驗不符：0x%X 開始的 %d KB 寫入後內容不對", r.offset, r.data.length / 1024));
+            throw new Fail(String.format("校验不符：0x%X 开始的 %d KB 写入后内容不对", r.offset, r.data.length / 1024));
     }
 
-    // ------------------------------------------------------------ 第一次燒還是更新
+    // ------------------------------------------------------------ 第一次烧还是更新
 
     static final int AUTO = 0, UPDATE = 1, FULL = 2;
 
-    /** 燒錄計畫：要寫哪些段、是不是全量、為什麼。 */
+    /** 烧录计划：要写哪些段、是不是全量、为什么。 */
     static final class Plan {
         List<Region> regions;
-        boolean full;                                   // 全量：整片重寫，板上的鍵位和設定清空
-        boolean fresh;                                  // 板上沒有這套韌體（空板、別的韌體、分區表不同）
-        boolean same;                                   // 更新時沒有任何一段需要寫（板上已經是這個版本）
+        boolean full;                                   // 全量：整片重写，板上的键位和设定清空
+        boolean fresh;                                  // 板上没有这套韧体（空板、别的韧体、分区表不同）
+        boolean same;                                   // 更新时没有任何一段需要写（板上已经是这个版本）
         String why = "";
     }
 
-    /** 板上 app 分區的程式描述裡，專案名稱是不是 project（touch_side = S3-B、input_side = S3-A）。 */
+    /** 板上 app 分区的程式描述里，专案名称是不是 project（touch_side = S3-B、input_side = S3-A）。 */
     boolean boardIs(int app, String project) throws IOException {
         byte[] want = new byte[32];
         byte[] p = project.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
@@ -302,7 +302,7 @@ final class EspRom {
         return md5(app + 0x50, 32).equals(md5(want, 0, 32));
     }
 
-    /** 映像裡第一個程式分區（type 0）的位置；看不懂分區表回傳 -1。 */
+    /** 映像里第一个程式分区（type 0）的位置；看不懂分区表回传 -1。 */
     static int appOffset(byte[] img) {
         for (int at = 0x8000; at + 32 <= 0x8C00 && at + 32 <= img.length; at += 32) {
             if ((img[at] & 0xFF) != 0xAA || (img[at + 1] & 0xFF) != 0x50) break;
@@ -312,16 +312,16 @@ final class EspRom {
     }
 
     /**
-     * 比對板上的內容決定怎麼燒（要先 attachFlash）：
-     *   分區表（0x8000 那一格）一樣、程式描述裡的專案名稱一樣 → 板上已經有這套韌體，可以更新：
-     *   只寫 MD5 不同的段（通常只有程式），跳過資料分區（鍵位、設定）；
-     *   否則是第一次燒（空板、別的韌體、版面不同）→ 全量。
-     * mode = UPDATE 但板上不是這套韌體時也改成全量（版面不同時留著舊資料反而危險）。
+     * 比对板上的内容决定怎么烧（要先 attachFlash）：
+     *   分区表（0x8000 那一格）一样、程式描述里的专案名称一样 → 板上已经有这套韧体，可以更新：
+     *   只写 MD5 不同的段（通常只有程式），跳过资料分区（键位、设定）；
+     *   否则是第一次烧（空板、别的韧体、版面不同）→ 全量。
+     * mode = UPDATE 但板上不是这套韧体时也改成全量（版面不同时留著旧资料反而危险）。
      */
     Plan plan(byte[] img, int offset, int mode) throws IOException {
         Plan p = new Plan();
         int app = offset == 0 ? appOffset(img) : -1;
-        int desc = app + 0x20, name = desc + 0x30;      // esp_app_desc_t：magic、安全版本、保留、版本號 32 byte，再來是專案名稱 32 byte
+        int desc = app + 0x20, name = desc + 0x30;      // esp_app_desc_t：magic、安全版本、保留、版本号 32 byte，再来是专案名称 32 byte
         boolean layout = app > 0 && img.length >= name + 32 && u32(img, desc) == 0xABCD5432;
         boolean ours = false;
         if (layout) {
@@ -332,21 +332,21 @@ final class EspRom {
         if (mode == FULL || !ours) {
             p.full = true;
             p.regions = regions(img, offset, false);
-            p.why = mode == FULL ? "全量寫入，鍵位和設定會清空"
-                    : !layout ? "看不懂這個固件的分區，全量寫入"
-                    : mode == UPDATE ? "板上不是這套韌體（或分區不同），改用全量寫入"
-                    : "第一次燒這套韌體，全量寫入";
+            p.why = mode == FULL ? "全量写入，键位和设定会清空"
+                    : !layout ? "看不懂这个固件的分区，全量写入"
+                    : mode == UPDATE ? "板上不是这套韧体（或分区不同），改用全量写入"
+                    : "第一次烧这套韧体，全量写入";
             return p;
         }
         p.regions = new ArrayList<>();
         for (Region r : regions(img, offset, true))
             if (!md5(r.data, 0, r.data.length).equals(md5(r.offset, r.data.length))) p.regions.add(r);
         p.same = p.regions.isEmpty();
-        p.why = p.same ? "板上已經是這個版本" : "板上已有這套韌體，只更新有變動的部分，鍵位和設定保留";
+        p.why = p.same ? "板上已经是这个版本" : "板上已有这套韧体，只更新有变动的部分，键位和设定保留";
         return p;
     }
 
-    /** 燒完重新開機：清掉「強制下載開機」，再用 RTC 看門狗重置（USB-Serial-JTAG 不能靠 RTS）。最後幾個命令可能收不到回覆。 */
+    /** 烧完重新开机：清掉「强制下载开机」，再用 RTC 看门狗重置（USB-Serial-JTAG 不能靠 RTS）。最后几个命令可能收不到回复。 */
     void watchdogReset() {
         try {
             writeReg(OPTION1, 0, 1);

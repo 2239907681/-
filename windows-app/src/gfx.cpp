@@ -1,11 +1,12 @@
-// 繪圖工具：彈簧、透鏡參數、配色、文字、圖示。玻璃本身在 main.cpp 用 Direct3D 的像素著色器畫。
+// 绘图工具：弹簧、透镜参数、配色、文字、图示。玻璃本身在 main.cpp 用 Direct3D 的像素著色器画。
 //
-// 彈簧和透鏡移植自 liquid-glass（github.com/bilalgursen/liquid-glass，MIT 授權，Copyright (c) Bilal Gürsen），
+// 弹簧和透镜移植自 liquid-glass（github.com/bilalgursen/liquid-glass，MIT 授权，Copyright (c) Bilal Gürsen），
 // 和 APP 的 Liquid.java 是同一份。
 #include "app.h"
 #include <map>
 #include <ctype.h>
 #include <stdlib.h>
+#include <wincodec.h>
 
 bool spring_step(Spring &s, float target, float omega, float zeta, float dt)
 {
@@ -63,20 +64,20 @@ Palette Palette::make(bool dark)
 {
     Palette p;
     p.dark = dark;
-    p.bg = dark ? 0xFF000000 : 0xFFF2F2F7;
+    p.bg = dark ? 0xFF000000 : 0xFFF4F6FA;
     p.card = dark ? 0xFF1C1C1E : 0xFFFFFFFF;
     p.cell2 = dark ? 0xFF2C2C2E : 0xFFE9E9EE;
-    p.text = dark ? 0xFFFFFFFF : 0xFF000000;
-    p.sub = dark ? 0xFF98989F : 0xFF6C6C70;
-    p.ter = dark ? 0xFF5A5A5F : 0xFFC4C4C7;
-    p.line = dark ? 0x8C545458 : 0x383C3C43;
-    p.fill = 0xFF3291FF;
-    p.accent = dark ? 0xFF3291FF : 0xFF0066D6;
-    p.good = dark ? 0xFF30D158 : 0xFF248A3D;
+    p.text = dark ? 0xFFFFFFFF : 0xFF111827;
+    p.sub = dark ? 0xFF98989F : 0xFF64748B;
+    p.ter = dark ? 0xFF5A5A5F : 0xFF94A3B8;
+    p.line = dark ? 0x8C545458 : 0x240F172A;
+    p.fill = 0xFF2FBE70;
+    p.accent = dark ? 0xFF3291FF : 0xFF178A4C;
+    p.good = dark ? 0xFF30D158 : 0xFF1F8A4C;
     p.warn = dark ? 0xFFFFB867 : 0xFF8A4200;
     p.danger = dark ? 0xFFFF9A92 : 0xFFB3261E;
-    p.track = dark ? 0xFF3A3A3C : 0xFFE3E3E8;
-    p.rowPress = dark ? 0xFF3A3A3C : 0xFFD1D1D6;
+    p.track = dark ? 0xFF3A3A3C : 0xFFE5EAF1;
+    p.rowPress = dark ? 0xFF3A3A3C : 0xFFDDE3EC;
     return p;
 }
 
@@ -174,19 +175,21 @@ IDWriteTextFormat *Gfx::format(float size, int weight)
     auto key = std::make_pair((int)lroundf(size * 10), weight);
     auto it = cache.find(key);
     if (it != cache.end()) return it->second;
-    static const wchar_t *family = nullptr;      // 繁體系統有正黑體；簡體系統通常只有雅黑
+    static const wchar_t *family = nullptr;      // 方案 A 统一简体中文，优先微软雅黑 UI
     if (!family) {
         family = L"Microsoft YaHei UI";
         IDWriteFontCollection *fonts = nullptr;
         UINT32 index;
         BOOL found = FALSE;
-        if (SUCCEEDED(dw->GetSystemFontCollection(&fonts)) && SUCCEEDED(fonts->FindFamilyName(L"Microsoft JhengHei UI", &index, &found)) && found)
-            family = L"Microsoft JhengHei UI";
+        if (SUCCEEDED(dw->GetSystemFontCollection(&fonts))) {
+            if (SUCCEEDED(fonts->FindFamilyName(L"Microsoft YaHei UI", &index, &found)) && found) family = L"Microsoft YaHei UI";
+            else if (SUCCEEDED(fonts->FindFamilyName(L"Microsoft JhengHei UI", &index, &found)) && found) family = L"Microsoft JhengHei UI";
+        }
         if (fonts) fonts->Release();
         trace("字型：%ls", family);
     }
     IDWriteTextFormat *f = nullptr;
-    dw->CreateTextFormat(family, nullptr, (DWRITE_FONT_WEIGHT)weight, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, size, L"zh-tw", &f);
+    dw->CreateTextFormat(family, nullptr, (DWRITE_FONT_WEIGHT)weight, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, size, L"zh-cn", &f);
     if (f) f->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
     cache[key] = f;
     return f;
@@ -235,7 +238,7 @@ float Gfx::para(const std::wstring &s, float x, float top, float width, float si
     return m.height;
 }
 
-// ---------------------------------------------------------------- 圖示：APP 的向量圖（24 × 24），簡單的路徑解析
+// ---------------------------------------------------------------- 图示：APP 的向量图（24 × 24），简单的路径解析
 
 struct IconDef { const char *path; bool fill; float stroke; };
 static const IconDef ICONS[IC_COUNT] = {
@@ -331,4 +334,35 @@ void Gfx::icon(Icon id, float cx, float cy, float size, uint32_t c, float)
     if (ICONS[id].fill) dc->FillGeometry(cache[id], brush(c));
     else dc->DrawGeometry(cache[id], brush(c), ICONS[id].stroke, round);
     dc->SetTransform(old);
+}
+
+ID2D1Bitmap *decode_image(ID2D1DeviceContext *dc, const std::vector<uint8_t> &data)
+{
+    if (!dc || data.empty()) return nullptr;
+    IWICImagingFactory *factory = nullptr;
+    IWICStream *stream = nullptr;
+    IWICBitmapDecoder *decoder = nullptr;
+    IWICBitmapFrameDecode *frame = nullptr;
+    IWICFormatConverter *converter = nullptr;
+    ID2D1Bitmap *bitmap = nullptr;
+    HRESULT hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
+                                  IID_IWICImagingFactory, (void **)&factory);
+    if (SUCCEEDED(hr)) hr = factory->CreateStream(&stream);
+    if (SUCCEEDED(hr)) hr = stream->InitializeFromMemory((BYTE *)data.data(), (DWORD)data.size());
+    if (SUCCEEDED(hr)) hr = factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnLoad, &decoder);
+    if (SUCCEEDED(hr)) hr = decoder->GetFrame(0, &frame);
+    if (SUCCEEDED(hr)) hr = factory->CreateFormatConverter(&converter);
+    if (SUCCEEDED(hr))
+        hr = converter->Initialize(frame, GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nullptr, 0.f, WICBitmapPaletteTypeCustom);
+    if (SUCCEEDED(hr)) hr = dc->CreateBitmapFromWicBitmap(converter, nullptr, &bitmap);
+    if (converter) converter->Release();
+    if (frame) frame->Release();
+    if (decoder) decoder->Release();
+    if (stream) stream->Release();
+    if (factory) factory->Release();
+    if (FAILED(hr)) {
+        if (bitmap) bitmap->Release();
+        return nullptr;
+    }
+    return bitmap;
 }

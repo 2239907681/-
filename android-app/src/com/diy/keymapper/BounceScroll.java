@@ -6,9 +6,9 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.ScrollView;
 
-/** iOS 式捲動：到頂或到底還能拉一段（越拉越緊），放手彈回；快速滑到邊緣會衝出去再回來。內容不夠長也能拉。 */
+/** iOS 式卷动：到顶或到底还能拉一段（越拉越紧），放手弹回；快速滑到边缘会冲出去再回来。内容不够长也能拉。 */
 final class BounceScroll extends ScrollView {
-    private float raw, fling;                            // raw = 手指多拉的距離；fling = 慣性衝出的距離
+    private float raw, fling;                            // raw = 手指多拉的距离；fling = 惯性冲出的距离
     private boolean touching, called;
     private float downX, downY;
     private final int slop;
@@ -21,11 +21,11 @@ final class BounceScroll extends ScrollView {
         setVerticalScrollBarEnabled(false);
     }
 
-    /** 拉過頭最多到這裡（越拉越緊，永遠到不了）：原本以整個畫面高為上限，用力拉會彈到很下面。 */
+    /** 拉过头最多到这里（越拉越紧，永远到不了）：原本以整个画面高为上限，用力拉会弹到很下面。 */
     private float limit() { return Math.min(getHeight() * .18f, 110 * getResources().getDisplayMetrics().density); }
     private float offset() {
         if (raw != 0) return Spring.rubber(raw, limit());
-        float m = limit() * .6f;                         // 慣性衝出也限位
+        float m = limit() * .6f;                         // 惯性冲出也限位
         return Math.max(-m, Math.min(m, fling));
     }
 
@@ -39,7 +39,7 @@ final class BounceScroll extends ScrollView {
         if (touch) {
             back.stop();
             fling = 0;
-            if (raw != 0) {                              // 先把拉出去的部分收回來
+            if (raw != 0) {                              // 先把拉出去的部分收回来
                 float n = raw - dy;
                 if (Math.signum(n) != Math.signum(raw)) { dy = (int) -n; raw = 0; } else { raw = n; dy = 0; }
             }
@@ -49,7 +49,7 @@ final class BounceScroll extends ScrollView {
             return super.overScrollBy(dx, dy, sx, sy, rx, ry, 0, 0, true);
         }
         int y = sy + dy;
-        fling = y < 0 ? -y : y > ry ? -(y - ry) : 0;      // 慣性衝出邊緣：OverScroller 自己會彈回來
+        fling = y < 0 ? -y : y > ry ? -(y - ry) : 0;      // 惯性冲出边缘：OverScroller 自己会弹回来
         apply();
         return super.overScrollBy(dx, Math.max(-sy, Math.min(ry - sy, dy)), sx, sy, rx, ry, 0, 0, false);
     }
@@ -65,7 +65,7 @@ final class BounceScroll extends ScrollView {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { downX = e.getX(); downY = e.getY(); }
         else if (!r && e.getActionMasked() == MotionEvent.ACTION_MOVE) {
             float dx = Math.abs(e.getX() - downX), dy = Math.abs(e.getY() - downY);
-            if (dy > slop && dy > dx) {                  // 內容不夠長時 ScrollView 不攔截，也沒記下按下的位置，這裡補上
+            if (dy > slop && dy > dx) {                  // 内容不够长时 ScrollView 不拦截，也没记下按下的位置，这里补上
                 MotionEvent down = MotionEvent.obtain(e.getDownTime(), e.getEventTime(), MotionEvent.ACTION_DOWN, downX, downY, 0);
                 onTouchEvent(down);
                 down.recycle();

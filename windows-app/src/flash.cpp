@@ -1,8 +1,8 @@
-// 燒錄：從網頁燒錄器的固件庫下載固件，經 COM 口寫進 ESP32-S3（和 APP 的 EspRom.java 同一套 ROM 協議）。
+// 烧录：从网页烧录器的固件库下载固件，经 COM 口写进 ESP32-S3（和 APP 的 EspRom.java 同一套 ROM 协议）。
 //
-// 板子經 COM 口（CH343）接電腦：DTR／RTS 走開發板的自動下載電路進 ROM 下載模式，換到 460800 寫入（失敗退回 115200）。
-// 已經在下載模式的 USB-Serial-JTAG（303A:1001，按住 BOOT 插 USB 口）也能燒。
-// Windows 沒有內建 zlib，用不壓縮的 FLASH_BEGIN／FLASH_DATA；固件本身只能壓到七成，差別不大。
+// 板子经 COM 口（CH343）接电脑：DTR／RTS 走开发板的自动下载电路进 ROM 下载模式，换到 460800 写入（失败退回 115200）。
+// 已经在下载模式的 USB-Serial-JTAG（303A:1001，按住 BOOT 插 USB 口）也能烧。
+// Windows 没有内建 zlib，用不压缩的 FLASH_BEGIN／FLASH_DATA；固件本身只能压到七成，差别不大。
 #include "app.h"
 #include "net.h"
 
@@ -32,7 +32,7 @@ struct Serial {
     ~Serial() { if (h != INVALID_HANDLE_VALUE) CloseHandle(h); }
     void open(const std::wstring &name) {
         h = CreateFileW((L"\\\\.\\" + name).c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
-        if (h == INVALID_HANDLE_VALUE) fail(name + L" 打不開（被別的程式占用？）");
+        if (h == INVALID_HANDLE_VALUE) fail(name + L" 打不开（被别的程式占用？）");
         EscapeCommFunction(h, CLRRTS);
         EscapeCommFunction(h, CLRDTR);
         SetupComm(h, 16384, 16384);
@@ -50,29 +50,29 @@ struct Serial {
         d.fParity = d.fOutxCtsFlow = d.fOutxDsrFlow = d.fOutX = d.fInX = d.fDsrSensitivity = d.fAbortOnError = FALSE;
         d.fDtrControl = dtr ? DTR_CONTROL_ENABLE : DTR_CONTROL_DISABLE;
         d.fRtsControl = RTS_CONTROL_DISABLE;
-        if (!SetCommState(h, &d)) fail(L"設定串口失敗");
+        if (!SetCommState(h, &d)) fail(L"设定串口失败");
     }
     void set_dtr(bool v) { dtr = v; EscapeCommFunction(h, v ? SETDTR : CLRDTR); }
-    // usbser.sys 只在 DTR 變化時才送出控制線狀態：改 RTS 後再設一次 DTR（esptool 的做法）
+    // usbser.sys 只在 DTR 变化时才送出控制线状态：改 RTS 后再设一次 DTR（esptool 的做法）
     void set_rts(bool v) { EscapeCommFunction(h, v ? SETRTS : CLRRTS); EscapeCommFunction(h, dtr ? SETDTR : CLRDTR); }
     void write(const std::vector<uint8_t> &b) {
         DWORD w = 0;
-        if (!WriteFile(h, b.data(), (DWORD)b.size(), &w, nullptr) || w != b.size()) fail(L"串口寫入失敗（線被拔掉？）");
+        if (!WriteFile(h, b.data(), (DWORD)b.size(), &w, nullptr) || w != b.size()) fail(L"串口写入失败（线被拔掉？）");
     }
     int read(uint8_t *b, int max, int ms) {
         if (ms < 1) ms = 1;
-        if (ms != timeout) {                    // 有資料就立刻回來，沒有就最多等 ms
+        if (ms != timeout) {                    // 有资料就立刻回来，没有就最多等 ms
             COMMTIMEOUTS t = {MAXDWORD, MAXDWORD, (DWORD)ms, 0, 1000};
             SetCommTimeouts(h, &t);
             timeout = ms;
         }
         DWORD n = 0;
-        if (!ReadFile(h, b, max, &n, nullptr)) fail(L"串口讀取失敗（線被拔掉？）");
+        if (!ReadFile(h, b, max, &n, nullptr)) fail(L"串口读取失败（线被拔掉？）");
         return (int)n;
     }
 };
 
-// ================================================================ ROM 協議（esptool 的 ROM 路徑）
+// ================================================================ ROM 协议（esptool 的 ROM 路径）
 
 enum { OP_FLASH_BEGIN = 0x02, OP_FLASH_DATA = 0x03, OP_SYNC = 0x08, OP_WRITE_REG = 0x09, OP_READ_REG = 0x0A, OP_SPI_PARAMS = 0x0B,
        OP_SPI_ATTACH = 0x0D, OP_CHANGE_BAUD = 0x0F, OP_MD5 = 0x13, OP_SECURITY = 0x14 };
@@ -118,7 +118,7 @@ struct Rom {
         }
     }
     void flush() { rx_len = rx_pos = 0; in_frame = esc = false; while (port.read(rx, sizeof rx, 20) > 0) {} }
-    // 回傳 [val(4) + 資料]
+    // 回传 [val(4) + 资料]
     bool command(int op, const std::vector<uint8_t> &data, uint32_t chk, int ms, std::vector<uint8_t> &r) {
         send(op, data, chk);
         DWORD deadline = GetTickCount() + ms;
@@ -133,10 +133,10 @@ struct Rom {
     std::vector<uint8_t> check(int op, const std::vector<uint8_t> &data, uint32_t chk, int resp, int ms) {
         std::vector<uint8_t> r;
         wchar_t m[96];
-        if (!command(op, data, chk, ms, r)) { swprintf(m, 96, L"板子沒有回應（命令 0x%02X）", op); fail(m); }
+        if (!command(op, data, chk, ms, r)) { swprintf(m, 96, L"板子没有回应（命令 0x%02X）", op); fail(m); }
         size_t s = 4 + resp;
-        if (r.size() < s + 2) { swprintf(m, 96, L"回覆太短（命令 0x%02X）", op); fail(m); }
-        if (r[s]) { swprintf(m, 96, L"板子回報錯誤 0x%02X（命令 0x%02X）", r[s + 1], op); fail(m); }
+        if (r.size() < s + 2) { swprintf(m, 96, L"回复太短（命令 0x%02X）", op); fail(m); }
+        if (r[s]) { swprintf(m, 96, L"板子回报错误 0x%02X（命令 0x%02X）", r[s + 1], op); fail(m); }
         return r;
     }
     static std::vector<uint8_t> pack(std::initializer_list<uint32_t> v) { std::vector<uint8_t> b; for (uint32_t x : v) put32(b, x); return b; }
@@ -155,7 +155,7 @@ struct Rom {
         }
         return false;
     }
-    // esptool 的 ClassicReset：EN 拉低，再在 IO0 拉低時放開 EN
+    // esptool 的 ClassicReset：EN 拉低，再在 IO0 拉低时放开 EN
     void reset_into_bootloader() {
         port.set_dtr(false);
         port.set_rts(true);
@@ -186,7 +186,7 @@ struct Rom {
         write_reg(SWD_CONF, read_reg(SWD_CONF) | 0x80000000);
         write_reg(SWD_PROTECT, 0);
     }
-    // 換鮑率：ROM 回覆後兩邊一起換，再讀一個暫存器確認
+    // 换鲍率：ROM 回复后两边一起换，再读一个暂存器确认
     bool change_baud(DWORD rate) {
         std::vector<uint8_t> r;
         if (!command(OP_CHANGE_BAUD, pack({rate, 0}), 0, 3000, r)) return false;
@@ -220,7 +220,7 @@ struct Rom {
 
 struct Region { uint32_t offset; std::vector<uint8_t> data; };
 
-// 要寫的段：keep = true 時跳過分區表裡的資料分區（NVS、phy_init：鍵位和設定）
+// 要写的段：keep = true 时跳过分区表里的资料分区（NVS、phy_init：键位和设定）
 std::vector<Region> regions(const std::vector<uint8_t> &img, uint32_t offset, bool keep)
 {
     std::vector<std::pair<uint32_t, uint32_t>> skip;
@@ -250,7 +250,7 @@ int app_offset(const std::vector<uint8_t> &img)
     return -1;
 }
 
-// ================================================================ 狀態
+// ================================================================ 状态
 
 CRITICAL_SECTION cs;
 bool cs_ready;
@@ -310,8 +310,8 @@ std::vector<uint8_t> fetch(const flash::Firmware &fw)
         std::wstring t = kb(done) + (total > 0 ? L" / " + kb(total) : L"");
         progress(total > 0 ? (float)done / total : 0, &t);
     }, fw.size);
-    if (fw.size && (int)d.size() != fw.size) fail(L"下載的檔案大小不對，請再試一次");
-    if (sha256(d) != fw.sha256) fail(L"下載的檔案校驗不符，請再試一次");
+    if (fw.size && (int)d.size() != fw.size) fail(L"下载的档案大小不对，请再试一次");
+    if (sha256(d) != fw.sha256) fail(L"下载的档案校验不符，请再试一次");
     h = CreateFileW(file.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
     if (h != INVALID_HANDLE_VALUE) { DWORD n; WriteFile(h, d.data(), (DWORD)d.size(), &n, nullptr); CloseHandle(h); }
     return d;
@@ -337,36 +337,36 @@ void run(Job job)
     bool native = job.rom_port;
     try {
         std::vector<uint8_t> img = fetch(fw);
-        if (fw.offset == 0 && (img.size() < 16 || img[0] != 0xE9 || img[12] != 9)) fail(L"這個固件不是給 ESP32-S3 的");
+        if (fw.offset == 0 && (img.size() < 16 || img[0] != 0xE9 || img[12] != 9)) fail(L"这个固件不是给 ESP32-S3 的");
 
-        set(1, 0, L"正在連接板子", L"讓出 " + job.port);
+        set(1, 0, L"正在连接板子", L"让出 " + job.port);
         io::pause(true);
         Serial port;
         port.open(job.port);
         Rom rom(port);
-        std::wstring note = native ? L"USB 下載模式" : L"正在進入下載模式";
+        std::wstring note = native ? L"USB 下载模式" : L"正在进入下载模式";
         progress(.2f, &note);
         bool synced = false;
         if (native) synced = rom.sync(20);
         else for (int i = 0; i < 4 && !synced; i++) { rom.reset_into_bootloader(); Sleep(150); synced = rom.sync(6); }
-        if (!synced) fail(native ? L"板子沒有回應。拔掉重插後再試一次"
-                                 : L"板子沒有進入下載模式。按住板子的 BOOT 鍵、按一下 RST，放開 BOOT 後再試一次");
+        if (!synced) fail(native ? L"板子没有回应。拔掉重插后再试一次"
+                                 : L"板子没有进入下载模式。按住板子的 BOOT 键、按一下 RST，放开 BOOT 后再试一次");
         int chip = rom.chip();
-        if (chip >= 0 && chip != 9) fail(L"這塊板子不是 ESP32-S3");
+        if (chip >= 0 && chip != 9) fail(L"这块板子不是 ESP32-S3");
         std::wstring mac = rom.mac(), speed = L"115200";
-        if (!native) {                                  // 換快一點；不行就重來一次留在 115200
+        if (!native) {                                  // 换快一点；不行就重来一次留在 115200
             if (rom.change_baud(460800)) speed = L"460800";
             else {
                 port.baud(115200);
                 rom.reset_into_bootloader();
                 Sleep(150);
-                if (!rom.sync(6)) fail(L"換鮑率後板子沒有回應，請再試一次");
+                if (!rom.sync(6)) fail(L"换鲍率后板子没有回应，请再试一次");
             }
         } else {
             rom.disable_watchdogs();
         }
         rom.attach();
-        note = L"檢查板上的韌體";
+        note = L"检查板上的韧体";
         progress(.85f, &note);
         int app = fw.offset == 0 ? app_offset(img) : -1;
         auto board_is = [&](const char *project) {
@@ -377,9 +377,9 @@ void run(Job job)
         if (job.mode != flash::FULL && app > 0 && board_is(job.target_b ? "input_side" : "touch_side")) {
             if (native) rom.watchdog_reset(); else rom.rts_reset();
             const wchar_t *got = job.target_b ? L"S3-A" : L"S3-B", *want = job.target_b ? L"S3-B" : L"S3-A";
-            fail(std::wstring(L"接著的板子上是 ") + got + L" 的韌體，和選的「" + want + L"」不同，板子沒有被改動。選錯的話請改選；確定要把這塊改成 " + want + L"，方式選「全量」再燒一次。");
+            fail(std::wstring(L"接著的板子上是 ") + got + L" 的韧体，和选的「" + want + L"」不同，板子没有被改动。选错的话请改选；确定要把这块改成 " + want + L"，方式选「全量」再烧一次。");
         }
-        // 第一次還是更新：分區表一樣、專案名稱一樣 → 板上已有這套韌體
+        // 第一次还是更新：分区表一样、专案名称一样 → 板上已有这套韧体
         bool layout = app > 0 && img.size() >= (size_t)app + 0x70 && u32(&img[app + 0x20]) == 0xABCD5432;
         bool ours = layout && rom.flash_md5(0x8000, 0x1000) == md5(&img[0x8000], 0x1000) && rom.flash_md5(app + 0x50, 32) == md5(&img[app + 0x50], 32);
         bool full = job.mode == flash::FULL || !ours;
@@ -387,19 +387,19 @@ void run(Job job)
         std::vector<Region> todo;
         if (full) {
             todo = regions(img, fw.offset, false);
-            why = job.mode == flash::FULL ? L"全量寫入，鍵位和設定會清空" : !layout ? L"看不懂這個固件的分區，全量寫入"
-                : job.mode == flash::UPDATE ? L"板上不是這套韌體（或分區不同），改用全量寫入" : L"第一次燒這套韌體，全量寫入";
+            why = job.mode == flash::FULL ? L"全量写入，键位和设定会清空" : !layout ? L"看不懂这个固件的分区，全量写入"
+                : job.mode == flash::UPDATE ? L"板上不是这套韧体（或分区不同），改用全量写入" : L"第一次烧这套韧体，全量写入";
         } else {
             for (Region &r : regions(img, fw.offset, true))
                 if (rom.flash_md5(r.offset, (uint32_t)r.data.size()) != md5(r.data.data(), r.data.size())) todo.push_back(std::move(r));
             if (todo.empty()) {
-                set(5, 0, L"正在重新開機", L"板上已經是這個版本");
+                set(5, 0, L"正在重新开机", L"板上已经是这个版本");
                 if (native) rom.watchdog_reset(); else rom.rts_reset();
                 io::pause(false);
-                finish(flash::DONE, L"已經是最新版本", L"板上已經是 " + fw.version + L"，沒有改動");
+                finish(flash::DONE, L"已经是最新版本", L"板上已经是 " + fw.version + L"，没有改动");
                 return;
             }
-            why = L"板上已有這套韌體，只更新有變動的部分，鍵位和設定保留";
+            why = L"板上已有这套韧体，只更新有变动的部分，键位和设定保留";
         }
         progress(1, &why);
         std::wstring how = full ? L"（全量）" : L"（更新）";
@@ -412,12 +412,12 @@ void run(Job job)
             post(true);
             int erase_ms = (int)(40000LL * r.data.size() / (1 << 20)) + 5000;
             rom.check(OP_FLASH_BEGIN, Rom::pack({(uint32_t)r.data.size(), blocks, BLOCK, r.offset, 0}), 0, 0, erase_ms);
-            set(3, total ? (float)done / total : 0, L"正在寫入" + how, kb(done) + L" / " + kb(total) + L" · " + speed);
+            set(3, total ? (float)done / total : 0, L"正在写入" + how, kb(done) + L" / " + kb(total) + L" · " + speed);
             for (uint32_t i = 0; i < blocks; i++) {
                 size_t from = (size_t)i * BLOCK, n = std::min((size_t)BLOCK, r.data.size() - from);
                 std::vector<uint8_t> d = Rom::pack({BLOCK, i, 0, 0});
                 d.insert(d.end(), r.data.begin() + from, r.data.begin() + from + n);
-                d.resize(16 + BLOCK, 0xFF);             // 最後一塊補 0xFF
+                d.resize(16 + BLOCK, 0xFF);             // 最后一块补 0xFF
                 uint32_t chk = 0xEF;
                 for (size_t k = 16; k < d.size(); k++) chk ^= d[k];
                 for (int attempt = 0;; attempt++) {
@@ -429,36 +429,36 @@ void run(Job job)
                 progress((float)done / total, &t);
             }
         }
-        set(4, 0, L"正在校驗", L"核對板上內容和固件一致");
+        set(4, 0, L"正在校验", L"核对板上内容和固件一致");
         for (size_t i = 0; i < todo.size(); i++) {
             Region &r = todo[i];
             if (rom.flash_md5(r.offset, (uint32_t)r.data.size()) != md5(r.data.data(), r.data.size())) {
                 wchar_t m[96];
-                swprintf(m, 96, L"校驗不符：0x%X 開始的 %u KB 寫入後內容不對，請再燒一次", r.offset, (unsigned)(r.data.size() / 1024));
+                swprintf(m, 96, L"校验不符：0x%X 开始的 %u KB 写入后内容不对，请再烧一次", r.offset, (unsigned)(r.data.size() / 1024));
                 fail(m);
             }
             progress((i + 1.f) / todo.size());
         }
-        set(5, 0, L"正在重新開機", L"");
+        set(5, 0, L"正在重新开机", L"");
         if (native) rom.watchdog_reset(); else rom.rts_reset();
         io::pause(false);
-        note = full ? (job.mode != flash::FULL && !ours ? L"第一次燒錄，全量寫入" : L"全量寫入，鍵位和設定已清空")
-                                 : L"只更新了程式（" + kb(total) + L"），鍵位和設定保留";
-        finish(flash::DONE, L"燒錄完成", fw.version + L" · " + note + L" · " + mac);
+        note = full ? (job.mode != flash::FULL && !ours ? L"第一次烧录，全量写入" : L"全量写入，键位和设定已清空")
+                                 : L"只更新了程式（" + kb(total) + L"），键位和设定保留";
+        finish(flash::DONE, L"烧录完成", fw.version + L" · " + note + L" · " + mac);
     } catch (Fail &f) {
         io::pause(false);
-        finish(flash::FAILED, L"燒錄沒有完成", f.msg);
+        finish(flash::FAILED, L"烧录没有完成", f.msg);
     } catch (std::exception &e) {
         io::pause(false);
-        finish(flash::FAILED, L"燒錄沒有完成", wide(e.what()));
+        finish(flash::FAILED, L"烧录没有完成", wide(e.what()));
     }
 }
 
 } // namespace
 
-// ================================================================ 對外
+// ================================================================ 对外
 
-const wchar_t *flash::STEP_NAMES[flash::STEPS] = {L"下載", L"連接", L"擦除", L"寫入", L"校驗", L"重開"};
+const wchar_t *flash::STEP_NAMES[flash::STEPS] = {L"下载", L"连接", L"擦除", L"写入", L"校验", L"重开"};
 
 void flash::load_list(HWND n, bool force)
 {
@@ -492,7 +492,7 @@ void flash::load_list(HWND n, bool force)
                     for (const Firmware &y : out) dup |= y.sha256 == x.sha256;
                     if (!dup) out.push_back(x);
                 }
-            if (out.empty()) err = L"伺服器上沒有可用的固件";
+            if (out.empty()) err = L"伺服器上没有可用的固件";
         } catch (Fail &f) {
             err = f.msg;
         }
@@ -526,7 +526,7 @@ void flash::start(HWND n, const Firmware &fw, bool target_b, int mode, const std
     notify = n;
     st = State();
     st.state = RUNNING;
-    st.title = L"正在下載韌體";
+    st.title = L"正在下载韧体";
     st.detail = fw.name + L" · " + fw.version;
     unlock();
     post(true);

@@ -7,7 +7,7 @@ import android.graphics.Paint;
 import android.view.MotionEvent;
 import android.view.View;
 
-/** 全螢幕鍵位編輯畫布：拖動移動，拖小方塊改大小，點一下開設定。 */
+/** 全萤幕键位编辑画布：拖动移动，拖小方块改大小，点一下开设定。 */
 final class EditorView extends View {
     static final Object JOYSTICK = "joystick", LOOK = "look", CURSOR = "cursor";
     interface OnSelect { void select(Object item); }
@@ -34,11 +34,11 @@ final class EditorView extends View {
         dp = getResources().getDisplayMetrics().density;
     }
 
-    // 螢幕比例 <-> 視窗內像素（視窗可能因瀏海而不從 0,0 開始）
+    // 萤幕比例 <-> 视窗内像素（视窗可能因浏海而不从 0,0 开始）
     private float px(float fx) { return fx * screenW - loc[0]; }
     private float py(float fy) { return fy * screenH - loc[1]; }
 
-    float dim = 1;                                       // 畫布壓暗的程度（收進懸浮球時先淡掉）
+    float dim = 1;                                       // 画布压暗的程度（收进悬浮球时先淡掉）
 
     @Override protected void onDraw(Canvas c) {
         getLocationOnScreen(loc);
@@ -48,10 +48,10 @@ final class EditorView extends View {
             float l = px(p.lookX), t = py(p.lookY), r = px(p.lookX + p.lookW), b = py(p.lookY + p.lookH);
             fill(selected == LOOK ? 0x6642A5F5 : 0x3342A5F5); c.drawRect(l, t, r, b, paint);
             stroke(0xFF42A5F5); c.drawRect(l, t, r, b, paint);
-            text(c, "視角區域", (l + r) / 2, (t + b) / 2);
+            text(c, "视角区域", (l + r) / 2, (t + b) / 2);
             grip(c, r, b);
         }
-        if (p.joyOn && p.joyRangeOn) {                  // 輪盤中心隨機出現的範圍
+        if (p.joyOn && p.joyRangeOn) {                  // 轮盘中心随机出现的范围
             float l = px(p.joyRangeX), t = py(p.joyRangeY), r = px(p.joyRangeX + p.joyRangeW), b = py(p.joyRangeY + p.joyRangeH);
             fill(0x1466BB6A); c.drawRect(l, t, r, b, paint);
             stroke(0xCC66BB6A);
@@ -64,11 +64,11 @@ final class EditorView extends View {
             float x = px(p.joyX), y = py(p.joyY), r = p.joyR * screenH;
             fill(selected == JOYSTICK ? 0x6666BB6A : 0x3366BB6A); c.drawCircle(x, y, r, paint);
             stroke(0xFF66BB6A); c.drawCircle(x, y, r, paint);
-            stroke(0xCCFFFFFF); c.drawCircle(x, y, r * .35f, paint);      // 遊戲輪盤中間的圓點，方便對準
+            stroke(0xCCFFFFFF); c.drawCircle(x, y, r * .35f, paint);      // 游戏轮盘中间的圆点，方便对准
             if (p.sprintOn) drawSprint(c, x, y - r, py(p.sprintY()), sprintR());
-            text(c, "輪盤", x, y);
+            text(c, "轮盘", x, y);
             grip(c, x + r, y);
-            if (p.sprintOn) grip(c, x + sprintR(), py(p.sprintY()));   // 奔跑鈕自己的大小
+            if (p.sprintOn) grip(c, x + sprintR(), py(p.sprintY()));   // 奔跑钮自己的大小
         }
         for (Profile.Node n : p.nodes) {
             float x = px(n.x), y = py(n.y), r = radius(n);
@@ -79,7 +79,7 @@ final class EditorView extends View {
                 grip(c, px(n.x2), py(n.y2));
             }
             if (n.type == Profile.BAG) drawBagClose(c, n, x, y, color);
-            if (n.type == Profile.MENU && (n == selected || p.nodes.size() < 12)) {   // 長按後手指能拖到的範圍
+            if (n.type == Profile.MENU && (n == selected || p.nodes.size() < 12)) {   // 长按后手指能拖到的范围
                 stroke(color & 0x99FFFFFF);
                 paint.setPathEffect(new android.graphics.DashPathEffect(new float[]{6 * dp, 5 * dp}, 0));
                 c.drawCircle(x, y, n.menuR * screenH, paint);
@@ -88,13 +88,13 @@ final class EditorView extends View {
             lens(c, x, y, r, color);
             if (n == selected) { stroke(Color.WHITE); c.drawCircle(x, y, r + 4 * dp, paint); }
             text(c, n.code == 0 ? "?" : Keys.name(n.code), x, y);
-            if (p.uses(n.code).size() > 1) {                // 同一個鍵還用在別處
+            if (p.uses(n.code).size() > 1) {                // 同一个键还用在别处
                 float k = r * .76f;
                 fill(0xFFFFB867); c.drawCircle(x + k, y - k, 8 * dp, paint);
                 fill(0xFF14181D); paint.setTextSize(12 * dp); c.drawText("!", x + k, y - k + 4.2f * dp, paint);
             }
         }
-        // 游標出現的位置：十字準星，可拖動
+        // 游标出现的位置：十字准星，可拖动
         float cx = px(p.cursorX), cy = py(p.cursorY), k = 14 * dp;
         stroke(selected == CURSOR ? Color.WHITE : 0xCCFFFFFF);
         paint.setShadowLayer(3 * dp, 0, dp / 2, 0x99000000);
@@ -104,11 +104,11 @@ final class EditorView extends View {
         paint.clearShadowLayer();
         fill(Color.WHITE); paint.setTextSize(11 * dp);
         paint.setShadowLayer(3 * dp, 0, dp / 2, 0xB3000000);
-        c.drawText("游標", cx, cy + k + 13 * dp, paint);
+        c.drawText("游标", cx, cy + k + 13 * dp, paint);
         paint.clearShadowLayer();
     }
 
-    /** 背包鍵：虛線連到「關」的小圈（關閉背包時點的位置），「開」字標在按鍵圈下方 */
+    /** 背包键：虚线连到「关」的小圈（关闭背包时点的位置），「开」字标在按键圈下方 */
     private void drawBagClose(Canvas c, Profile.Node n, float x, float y, int color) {
         float cx = px(n.x2), cy = py(n.y2), r = 13 * dp;
         stroke(color & 0xCCFFFFFF);
@@ -119,19 +119,19 @@ final class EditorView extends View {
         stroke(Color.WHITE); c.drawCircle(cx, cy, r, paint);
         float size = paint.getTextSize();
         fill(Color.WHITE); paint.setTextSize(12 * dp);
-        c.drawText("關", cx, cy + 4.2f * dp, paint);
+        c.drawText("关", cx, cy + 4.2f * dp, paint);
         paint.setShadowLayer(3 * dp, 0, dp / 2, 0xB3000000);
-        c.drawText("開", x, y + radius(n) + 14 * dp, paint);
+        c.drawText("开", x, y + radius(n) + 14 * dp, paint);
         paint.clearShadowLayer();
         paint.setTextSize(size);
     }
 
-    /** 按鍵圓圈的半徑（像素），可在面板調整，對準遊戲裡的按鈕大小。 */
-    private float radius(Profile.Node n) { return Math.max(12 * dp, n.size * Math.min(screenW, screenH)); }   // 以短邊為準，直屏預覽時不會變大
+    /** 按键圆圈的半径（像素），可在面板调整，对准游戏里的按钮大小。 */
+    private float radius(Profile.Node n) { return Math.max(12 * dp, n.size * Math.min(screenW, screenH)); }   // 以短边为准，直屏预览时不会变大
 
     private float sprintR() { return p.sprintR() * screenH; }
 
-    /** 和遊戲一樣：輪盤頂端一條直線連到正上方的奔跑鈕。 */
+    /** 和游戏一样：轮盘顶端一条直线连到正上方的奔跑钮。 */
     private void drawSprint(Canvas c, float x, float ringTop, float y, float b) {
         stroke(0xFFFFC04D);
         if (y + b < ringTop) c.drawLine(x, ringTop, x, y + b, paint);
@@ -148,8 +148,8 @@ final class EditorView extends View {
     }
 
     /**
-     * 清玻璃圓鈕：只提亮一點，看得到底下遊戲的按鈕圖示，方便對準。
-     * 外圈是按鍵類別的顏色，裡面一圈細白邊在左上（光照方向）最亮。
+     * 清玻璃圆钮：只提亮一点，看得到底下游戏的按钮图示，方便对准。
+     * 外圈是按键类别的颜色，里面一圈细白边在左上（光照方向）最亮。
      */
     private void lens(Canvas c, float x, float y, float r, int color) {
         fill(0x1FFFFFFF); c.drawCircle(x, y, r, paint);
@@ -161,7 +161,7 @@ final class EditorView extends View {
         paint.setShader(null);
     }
 
-    // 跑步小人：身體、前臂、後臂、前腿、後腿（相對鈕半徑）
+    // 跑步小人：身体、前臂、后臂、前腿、后腿（相对钮半径）
     private static final float[][] RUNNER = {{.1f, -.32f, -.08f, .1f}, {.08f, -.25f, .34f, -.08f, .5f, -.25f},
         {.05f, -.25f, -.25f, -.22f, -.38f, .02f}, {-.08f, .1f, .22f, .2f, .14f, .52f}, {-.08f, .1f, -.2f, .38f, -.52f, .42f}};
 
@@ -174,9 +174,9 @@ final class EditorView extends View {
     private void text(Canvas c, String s, float x, float y) {
         fill(Color.WHITE);
         paint.setTextSize((s.length() > 3 ? 11 : 14) * dp);
-        float w = paint.measureText(s);                   // 縮小的按鍵圈裡字也要放得下
+        float w = paint.measureText(s);                   // 缩小的按键圈里字也要放得下
         if (w > 0) paint.setTextSize(paint.getTextSize() * Math.min(1, Math.max(.6f, 30 * dp / w * .9f)));
-        paint.setShadowLayer(3 * dp, 0, dp / 2, 0xB3000000);   // 清玻璃底下是遊戲畫面，字靠陰影分開
+        paint.setShadowLayer(3 * dp, 0, dp / 2, 0xB3000000);   // 清玻璃底下是游戏画面，字靠阴影分开
         c.drawText(s, x, y + 5 * dp, paint);
         paint.clearShadowLayer();
     }
@@ -247,7 +247,7 @@ final class EditorView extends View {
             if (range && handle) { p.joyRangeW = clamp(p.joyRangeW + dx, .03f, 1 - p.joyRangeX); p.joyRangeH = clamp(p.joyRangeH + dy, .03f, 1 - p.joyRangeY); }
             else if (range) { p.joyRangeX = clamp(p.joyRangeX + dx, 0, 1 - p.joyRangeW); p.joyRangeY = clamp(p.joyRangeY + dy, 0, 1 - p.joyRangeH); }
             else if (sprintSize) p.sprintSize = clamp(p.sprintR() + dx * screenW / screenH, .012f, .3f);
-            else if (sprint) p.sprintReach = clamp((p.joyY - p.sprintY() - dy) / p.joyR, 1.1f, 8f);     // 只能上下移動
+            else if (sprint) p.sprintReach = clamp((p.joyY - p.sprintY() - dy) / p.joyR, 1.1f, 8f);     // 只能上下移动
             else if (handle) p.setJoyR(clamp(p.joyR + dx * screenW / screenH, .04f, .4f));
             else { p.joyX = clamp(p.joyX + dx, 0, 1); p.joyY = clamp(p.joyY + dy, 0, 1); }
         } else if (drag == LOOK) {

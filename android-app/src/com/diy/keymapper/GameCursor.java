@@ -6,7 +6,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.view.View;
 
-/** 僅顯示位置，觸控由板端輸出。尖端為 (2, 2)。 */
+/** 仅显示位置，触控由板端输出。尖端为 (2, 2)。 */
 final class GameCursor extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path arrow = new Path();

@@ -9,7 +9,7 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:alertDialogTheme">@style/Alert</item>
-        <!-- 玻璃的投影：深淺由 GlassView 用陰影顏色的透明度控制（卡片 58%、浮層 50%），這裡放到最大 -->
+        <!-- 玻璃的投影：深浅由 GlassView 用阴影颜色的透明度控制（卡片 58%、浮层 50%），这里放到最大 -->
         <item name="android:spotShadowAlpha">1.0</item>
         <item name="android:ambientShadowAlpha">0.2</item>
     </style>
@@ -18,7 +18,7 @@
         <item name="android:windowBackground">@drawable/alert_bg</item>
         <item name="android:windowAnimationStyle">@style/AlertMotion</item>
         <item name="android:backgroundDimAmount">0.2</item>
-        <!-- 對話框的玻璃：模糊後面整個畫面，再模糊自己的半透明底色後方 -->
+        <!-- 对话框的玻璃：模糊后面整个画面，再模糊自己的半透明底色后方 -->
         <item name="android:windowBlurBehindEnabled">true</item>
         <item name="android:windowBlurBehindRadius">18dp</item>
         <item name="android:windowBackgroundBlurRadius">36dp</item>

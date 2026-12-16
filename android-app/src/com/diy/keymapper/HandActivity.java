@@ -24,12 +24,12 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * 輪盤手勢採樣頁：照目前遊戲的輪盤位置畫出輪盤，請使用者推 30 次（15 次推出、15 次轉向），
- * 分析成手勢模型（{@link Hand}）存起來並寫入 S3-B。全螢幕橫放。
+ * 轮盘手势采样页：照目前游戏的轮盘位置画出轮盘，请使用者推 30 次（15 次推出、15 次转向），
+ * 分析成手势模型（{@link Hand}）存起来并写入 S3-B。全萤幕横放。
  *
- * 分成幾層，會動的只有 {@link Live}，其他都是靜止的、只畫一次（2.7.4 以前整頁每幀重畫，會卡）：
- * 底圖 {@link HandSky} → 輪盤和收下的軌跡 {@link Wheel} → 圓點和手指的軌跡 {@link Live} → 玻璃面板。
- * 面板和按鈕是和主畫面相同的 {@link GlassView}，折射的是底圖。
+ * 分成几层，会动的只有 {@link Live}，其他都是静止的、只画一次（2.7.4 以前整页每帧重画，会卡）：
+ * 底图 {@link HandSky} → 轮盘和收下的轨迹 {@link Wheel} → 圆点和手指的轨迹 {@link Live} → 玻璃面板。
+ * 面板和按钮是和主画面相同的 {@link GlassView}，折射的是底图。
  */
 public final class HandActivity extends Activity implements UsbLink.Listener {
     private static final int INTRO = 0, RECORD = 1, SUMMARY = 2;
@@ -45,8 +45,8 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         @Override public void run() { usb.poll(); h.postDelayed(this, 1000); }
     };
 
-    // 畫面
-    private FrameLayout root, holder;                  // holder：目前狀態的面板
+    // 画面
+    private FrameLayout root, holder;                  // holder：目前状态的面板
     private HandSky sky;
     private Wheel wheel;
     private Live live;
@@ -54,20 +54,20 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
     private TextView chipText;
     private final Runnable chipOff = () -> chip.animate().alpha(0).translationY(-ui.px(10)).setDuration(220).withEndAction(() -> chip.setVisibility(View.INVISIBLE));
     private int width, height, cutL, cutR;
-    private float jx, jy, jr, ringX, ringY, ringR;     // 遊戲輪盤的位置、大小（畫面比例）；換成這一頁的像素
-    private int gameH;                                 // 鍵位的設定畫面高度，用來把漂移換成像素
+    private float jx, jy, jr, ringX, ringY, ringR;     // 游戏轮盘的位置、大小（画面比例）；换成这一页的像素
+    private int gameH;                                 // 键位的设定画面高度，用来把漂移换成像素
 
-    private boolean grow, entered;                     // grow：從「軌跡」頁的圖框長大過來的，進出都不用系統動畫
+    private boolean grow, entered;                     // grow：从「轨迹」页的图框长大过来的，进出都不用系统动画
     private int state;
     private Hand hand;
-    private int writing = -2;                          // -2 沒寫，-1 寫入中，0 格式錯誤，1 成功，2 已套用但存檔失敗
+    private int writing = -2;                          // -2 没写，-1 写入中，0 格式错误，1 成功，2 已套用但存档失败
 
-    // 錄製
-    private final List<int[]> tasks = new ArrayList<>();          // {類型, 從（度）, 到（度）}
+    // 录制
+    private final List<int[]> tasks = new ArrayList<>();          // {类型, 从（度）, 到（度）}
     private final List<Hand.Result> results = new ArrayList<>();
-    private final List<Hand.Take> ghosts = new ArrayList<>();      // 已收下的軌跡，淡淡畫在輪盤上
+    private final List<Hand.Take> ghosts = new ArrayList<>();      // 已收下的轨迹，淡淡画在轮盘上
 
-    // 面板上會更新的東西（換狀態時清掉）
+    // 面板上会更新的东西（换状态时清掉）
     private TextView recTitle, recHow, recNote, statusText;
     private final TextView[] recNums = new TextView[3];
     private LinearLayout recTiles;
@@ -101,7 +101,7 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         live = new Live(this);
         holder = new FrameLayout(this);
         holder.setClipChildren(false);
-        wheel.setVisibility(View.GONE);                  // 量到畫面大小、算好輪盤位置後才出現
+        wheel.setVisibility(View.GONE);                  // 量到画面大小、算好轮盘位置后才出现
         live.setVisibility(View.GONE);
         root.addView(sky, new FrameLayout.LayoutParams(-1, -1));
         root.addView(wheel, new FrameLayout.LayoutParams(0, 0));
@@ -144,16 +144,16 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
                 | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
     }
 
-    // ------------------------------------------------------------ 狀態
+    // ------------------------------------------------------------ 状态
 
-    /** 畫面大小確定（或改變）後：算輪盤位置，建立目前狀態的面板。 */
+    /** 画面大小确定（或改变）后：算轮盘位置，建立目前状态的面板。 */
     private void place() {
         if (width == 0 || height == 0) return;
         ringR = Math.max(ui.px(48), jr * height);
         ringX = clamp(jx * width, ringR + ui.px(36), width * .5f);
         ringY = clamp(jy * height, ringR + ui.px(36), Math.max(ringR + ui.px(36), height - ringR - ui.px(36)));
         sky.center(ringX / width, ringY / height, ringR);
-        int box = Math.round(ringR * 4.4f);              // 推出圈外最多約 1.6 倍，留一點線寬
+        int box = Math.round(ringR * 4.4f);              // 推出圈外最多约 1.6 倍，留一点线宽
         FrameLayout.LayoutParams wp = (FrameLayout.LayoutParams) wheel.getLayoutParams();
         wp.width = wp.height = box;
         wp.leftMargin = Math.round(ringX - box / 2f);
@@ -161,7 +161,7 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         wheel.setLayoutParams(wp);
         build();
         if (entered) return;
-        entered = true;                                  // 第一次進來：輪盤從小長到定位，圓點跟著淡入
+        entered = true;                                  // 第一次进来：轮盘从小长到定位，圆点跟著淡入
         wheel.setAlpha(0); wheel.setScaleX(.6f); wheel.setScaleY(.6f);
         wheel.animate().alpha(1).scaleX(1).scaleY(1).setDuration(420).setInterpolator(new android.view.animation.DecelerateInterpolator(2.2f));
         live.setAlpha(0);
@@ -189,7 +189,7 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         holder.animate().alpha(1).setDuration(260).withLayer();
     }
 
-    /** 30 次的順序：推出打亂（同一方向不連續），轉向也打亂、排在最後。 */
+    /** 30 次的顺序：推出打乱（同一方向不连续），转向也打乱、排在最后。 */
     private void plan() {
         tasks.clear(); results.clear(); ghosts.clear();
         List<Integer> dirs = new ArrayList<>(), extra = new ArrayList<>();
@@ -216,7 +216,7 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         go(SUMMARY);
     }
 
-    /** 放開手指：分析這一次，收下或請使用者重推。 */
+    /** 放开手指：分析这一次，收下或请使用者重推。 */
     private void done(Hand.Take k) {
         Hand.Result r = Hand.analyze(k);
         if (r.stroke == null) {
@@ -230,13 +230,13 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         if (results.size() == tasks.size()) { finishRecording(); return; }
         wheel.invalidate();
         updateRecord();
-        if (results.size() == Hand.N_PUSH) say("推出完成！接下來 " + Hand.TURNS.length + " 次是轉向", GOOD);
-        else { String[] s = {"很好", "收到", "漂亮", "不錯", "好"}; say("✓ " + s[rnd.nextInt(s.length)], GOOD); }
+        if (results.size() == Hand.N_PUSH) say("推出完成！接下来 " + Hand.TURNS.length + " 次是转向", GOOD);
+        else { String[] s = {"很好", "收到", "漂亮", "不错", "好"}; say("✓ " + s[rnd.nextInt(s.length)], GOOD); }
     }
 
     // ------------------------------------------------------------ 提示
 
-    /** 頂端的玻璃膠囊，2 秒後自己消失。錄製時在輪盤上方，其他時候置中。 */
+    /** 顶端的玻璃胶囊，2 秒后自己消失。录制时在轮盘上方，其他时候置中。 */
     private void say(String s, int color) {
         h.removeCallbacks(chipOff);
         chipText.setText(s);
@@ -252,10 +252,10 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         h.postDelayed(chipOff, 2000);
     }
 
-    // 馬達的呼叫要跨行程，放在自己的執行緒，不耽誤畫面
+    // 马达的呼叫要跨行程，放在自己的执行绪，不耽误画面
     private static final java.util.concurrent.ExecutorService BUZZ = java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "buzz"); t.setDaemon(true); return t; });
 
-    /** 震動：輕 = 手指推到圓點，重 = 這次完成（圓點變綠，可以放開）。用馬達直接震，系統關掉觸感回饋也會震。 */
+    /** 震动：轻 = 手指推到圆点，重 = 这次完成（圆点变绿，可以放开）。用马达直接震，系统关掉触感回馈也会震。 */
     private void vibrate(boolean heavy) {
         android.os.Vibrator v = getSystemService(android.os.Vibrator.class);
         if (v == null) return;
@@ -270,11 +270,11 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
 
     private GlassView glass(float radius) {
         GlassView g = new GlassView(ui, sky, radius, ui.glassTop).floating();
-        g.setClickable(true);                            // 面板上的觸控不要漏到下面的輪盤
+        g.setClickable(true);                            // 面板上的触控不要漏到下面的轮盘
         return g;
     }
 
-    /** 右側的玻璃面板：上面是可捲動的內容（大字級時放不下），下面是按鈕列。回傳 {內容, 按鈕列}。 */
+    /** 右侧的玻璃面板：上面是可卷动的内容（大字级时放不下），下面是按钮列。回传 {内容, 按钮列}。 */
     private LinearLayout[] panel() {
         float l = Math.max(ringX + ringR + ui.px(56), width * .52f), r = width - ui.px(24) - cutR;
         if (r - l < ui.px(300)) l = r - ui.px(300);
@@ -313,10 +313,10 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
     private void intro() {
         LinearLayout[] pn = panel();
         LinearLayout b = pn[0];
-        add(b, "錄製你的輪盤軌跡", 22, WHITE, true, 0);
-        add(b, "S3-B 推輪盤時會照你的手勢走：每次從你錄的軌跡裡挑兩條混合，速度、弧度都像你自己推的。", 14, SUB, false, 8);
-        String[] steps = {"左邊是你遊戲裡輪盤的位置和大小", "像玩遊戲一樣往發光的圓點推，推出圈外也沒關係，按住到圓點變綠再放開",
-                "共 " + Hand.TOTAL + " 次：" + Hand.N_PUSH + " 次推出、" + Hand.TURNS.length + " 次轉向，大約 2 分鐘。推到圓點會輕震，完成會重震"};
+        add(b, "录制你的轮盘轨迹", 22, WHITE, true, 0);
+        add(b, "S3-B 推轮盘时会照你的手势走：每次从你录的轨迹里挑两条混合，速度、弧度都像你自己推的。", 14, SUB, false, 8);
+        String[] steps = {"左边是你游戏里轮盘的位置和大小", "像玩游戏一样往发光的圆点推，推出圈外也没关系，按住到圆点变绿再放开",
+                "共 " + Hand.TOTAL + " 次：" + Hand.N_PUSH + " 次推出、" + Hand.TURNS.length + " 次转向，大约 2 分钟。推到圆点会轻震，完成会重震"};
         for (int i = 0; i < steps.length; i++) {
             LinearLayout r = ui.line();
             r.setGravity(Gravity.TOP);
@@ -333,7 +333,7 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         }
         pn[1].addView(ui.pane(hand != null ? "返回" : "取消", false, () -> { if (hand != null) go(SUMMARY); else finish(); }), Ui.lp(0, -2, 1));
         gap(pn[1], ui);
-        pn[1].addView(ui.pane("開始採樣", true, () -> go(RECORD)), Ui.lp(0, -2, 2));
+        pn[1].addView(ui.pane("开始采样", true, () -> go(RECORD)), Ui.lp(0, -2, 2));
     }
 
     private void record() {
@@ -350,7 +350,7 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         recNote = add(b, "", 12, TER, false, 14);
         recTiles = ui.line();
         recTiles.setClipChildren(false);
-        String[] names = {"時間", "弧度", "最快處"};
+        String[] names = {"时间", "弧度", "最快处"};
         for (int i = 0; i < 3; i++) {
             if (i > 0) recTiles.addView(new View(this), Ui.lp(ui.px(8), 1, 0));
             LinearLayout t = ui.column();
@@ -381,14 +381,14 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         int[] t = task();
         if (t == null || recTitle == null) return;
         boolean push = t[0] == Hand.PUSH;
-        recTitle.setText(push ? "推出" : "轉向");
-        recHow.setText(push ? "像玩遊戲一樣往發光的圓點推，推出圈外也沒關係。按住到圓點變綠再放開。"
-                            : "先往發光的圓點推並按住，等它沿著圓圈滑走，像遊戲裡轉彎一樣滑過去，變綠再放開。");
+        recTitle.setText(push ? "推出" : "转向");
+        recHow.setText(push ? "像玩游戏一样往发光的圆点推，推出圈外也没关系。按住到圆点变绿再放开。"
+                            : "先往发光的圆点推并按住，等它沿著圆圈滑走，像游戏里转弯一样滑过去，变绿再放开。");
         int n = results.size();
         progress.set(n, tasks.size());
         recUndo.setEnabled(n > 0);
         recUndo.setAlpha(n > 0 ? 1 : .4f);
-        recNote.setText(n == 0 ? "照平常玩遊戲的速度推就好" : "上一次");
+        recNote.setText(n == 0 ? "照平常玩游戏的速度推就好" : "上一次");
         recTiles.setVisibility(n == 0 ? View.INVISIBLE : View.VISIBLE);
         if (n == 0) return;
         Hand.Stroke s = results.get(n - 1).stroke;
@@ -405,11 +405,11 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         page.setClipToPadding(false);
         holder.addView(page, new FrameLayout.LayoutParams(-1, -1));
 
-        // 標題和 S3-B 狀態
+        // 标题和 S3-B 状态
         LinearLayout top = ui.line(), words = ui.column();
         top.setClipChildren(false);
-        add(words, "你的輪盤軌跡", 22, WHITE, true, 0);
-        add(words, hand.count(Hand.PUSH) + " 次推出 · " + hand.count(Hand.TURN) + " 次轉向 · 所有遊戲共用", 13, SUB, false, 1);
+        add(words, "你的轮盘轨迹", 22, WHITE, true, 0);
+        add(words, hand.count(Hand.PUSH) + " 次推出 · " + hand.count(Hand.TURN) + " 次转向 · 所有游戏共用", 13, SUB, false, 1);
         top.addView(words, Ui.lp(0, -2, 1));
         GlassView pill = new GlassView(ui, sky, -1, ui.glassTop).floating();
         LinearLayout pl = ui.line();
@@ -425,7 +425,7 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         top.addView(pill, Ui.lp(-2, -2, 0));
         page.addView(top, Ui.lp(-1, -2, 0));
 
-        // 三張卡片：軌跡、速度曲線、數字和推出時間
+        // 三张卡片：轨迹、速度曲线、数字和推出时间
         LinearLayout mid = ui.line();
         mid.setClipChildren(false);
         LinearLayout.LayoutParams mp = Ui.lp(-1, 0, 1);
@@ -435,7 +435,7 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         GlassView c1 = glass(24);
         HandPreview pv = new HandPreview(ui, hand, .30f, 0);
         c1.addView(pv, new FrameLayout.LayoutParams(-1, -1));
-        c1.addView(corner("軌跡"));
+        c1.addView(corner("轨迹"));
         mid.addView(c1, Ui.lp(0, -1, 30));
         gap(mid, ui);
 
@@ -452,17 +452,17 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         LinearLayout nl = ui.column();
         nl.setPadding(ui.px(16), ui.px(6), ui.px(16), ui.px(6));
         float[] ms = hand.range(Hand.PUSH, s -> s.ms), bow = hand.range(Hand.PUSH, s -> Math.abs(s.bow()) * 100), reach = hand.range(Hand.PUSH, s -> s.dist);
-        stat(nl, "你推的時間", Math.round(ms[0]) + " ms");
+        stat(nl, "你推的时间", Math.round(ms[0]) + " ms");
         stat(nl, "弧度", String.format("%.1f%%", bow[0]));
-        stat(nl, "推出距離", String.format("%.2f 倍", reach[0]));
-        stat(nl, "按住時漂移", hand.driftR == 0 ? "不動" : String.format("%.1f px", hand.driftR * jr * gameH));
+        stat(nl, "推出距离", String.format("%.2f 倍", reach[0]));
+        stat(nl, "按住时漂移", hand.driftR == 0 ? "不动" : String.format("%.1f px", hand.driftR * jr * gameH));
         nums.addView(nl, new FrameLayout.LayoutParams(-1, -1));
         c3.addView(nums, Ui.lp(-1, 0, 1));
         c3.addView(new View(this), Ui.lp(1, ui.px(10), 0));
         GlassView speed = glass(24);
         LinearLayout sl = ui.column();
         Hand mine = hand;
-        ui.slider(sl, "推出時間", "%.0f ms", mine.pushMs, Hand.SPEED_MIN, Hand.SPEED_MAX, false, v -> mine.speed(Math.round(v)), () -> {
+        ui.slider(sl, "推出时间", "%.0f ms", mine.pushMs, Hand.SPEED_MIN, Hand.SPEED_MAX, false, v -> mine.speed(Math.round(v)), () -> {
             mine.touch();
             Store.saveHand(this, mine);
             writing = -2;
@@ -473,19 +473,19 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         c3.addView(speed, Ui.lp(-1, -2, 0));
         mid.addView(c3, Ui.lp(0, -1, 32));
 
-        // 按鈕
+        // 按钮
         LinearLayout foot = ui.line();
         foot.setClipChildren(false);
-        foot.addView(ui.pane("恢復內建輪盤", false, this::clear), Ui.lp(-2, -2, 0));
+        foot.addView(ui.pane("恢复内建轮盘", false, this::clear), Ui.lp(-2, -2, 0));
         foot.addView(new View(this), Ui.lp(0, 1, 1));
-        demoBtn = ui.pane("試播", false, () -> { pv.demo(!pv.playing()); demoBtn.setText(pv.playing() ? "停止試播" : "試播"); });
+        demoBtn = ui.pane("试播", false, () -> { pv.demo(!pv.playing()); demoBtn.setText(pv.playing() ? "停止试播" : "试播"); });
         foot.addView(demoBtn, Ui.lp(-2, -2, 0));
         gap(foot, ui);
-        foot.addView(ui.pane("重新採樣", false, () -> go(RECORD)), Ui.lp(-2, -2, 0));
+        foot.addView(ui.pane("重新采样", false, () -> go(RECORD)), Ui.lp(-2, -2, 0));
         gap(foot, ui);
         writeBtn = ui.pane("", true, () -> {
             if (usb.handOnBoard(hand)) { finish(); return; }
-            if (!usb.handSupported()) { say(usb.replying() ? "S3-B 固件太舊，先到「燒錄」更新" : "沒連接 S3-B", WARN); return; }
+            if (!usb.handSupported()) { say(usb.replying() ? "S3-B 固件太旧，先到「烧录」更新" : "没连接 S3-B", WARN); return; }
             usb.sendHand(hand); writing = -1;
             updateStatus();
         });
@@ -507,34 +507,34 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
     }
 
     private void clear() {
-        new android.app.AlertDialog.Builder(this).setTitle("恢復內建輪盤？").setMessage("錄好的軌跡會刪除，要用就得重新採樣。")
-                .setNegativeButton("取消", null).setPositiveButton("刪除軌跡", (d, w) -> {
+        new android.app.AlertDialog.Builder(this).setTitle("恢复内建轮盘？").setMessage("录好的轨迹会删除，要用就得重新采样。")
+                .setNegativeButton("取消", null).setPositiveButton("删除轨迹", (d, w) -> {
                     Store.saveHand(this, null);
                     if (usb.handSupported()) usb.sendHand(null);
                     hand = null;
                     go(INTRO);
-                    say("已改回內建的輪盤動作", WHITE);
+                    say("已改回内建的轮盘动作", WHITE);
                 }).show().getButton(android.app.AlertDialog.BUTTON_POSITIVE).setTextColor(BAD);
     }
 
-    /** 每秒和每次通訊都會呼叫：內容沒變就不碰，避免重新排版。 */
+    /** 每秒和每次通讯都会呼叫：内容没变就不碰，避免重新排版。 */
     private void updateStatus() {
         if (statusText == null || hand == null) return;
         String s; int col;
         boolean on = usb.handOnBoard(hand);
-        if (!usb.present()) { s = "沒連接 S3-B"; col = TER; }
-        else if (!usb.replying() || usb.proto < 0) { s = "正在連接 S3-B…"; col = TER; }
-        else if (!usb.handSupported()) { s = "S3-B 固件太舊，要更新才能用"; col = WARN; }
-        else if (writing == 0) { s = "S3-B 拒收了這份軌跡"; col = BAD; }
-        else if (writing == 2) { s = "已套用，但 S3-B 存檔失敗"; col = WARN; }
-        else if (on) { s = "S3-B 正在用這份軌跡"; col = GOOD; }
-        else if (usb.handFromWeb()) { s = "S3-B 正在用網頁錄的軌跡"; col = WARN; }
-        else { s = "S3-B 還沒有這份軌跡"; col = WARN; }
+        if (!usb.present()) { s = "没连接 S3-B"; col = TER; }
+        else if (!usb.replying() || usb.proto < 0) { s = "正在连接 S3-B…"; col = TER; }
+        else if (!usb.handSupported()) { s = "S3-B 固件太旧，要更新才能用"; col = WARN; }
+        else if (writing == 0) { s = "S3-B 拒收了这份轨迹"; col = BAD; }
+        else if (writing == 2) { s = "已套用，但 S3-B 存档失败"; col = WARN; }
+        else if (on) { s = "S3-B 正在用这份轨迹"; col = GOOD; }
+        else if (usb.handFromWeb()) { s = "S3-B 正在用网页录的轨迹"; col = WARN; }
+        else { s = "S3-B 还没有这份轨迹"; col = WARN; }
         if (!s.contentEquals(statusText.getText())) {
             statusText.setText(s);
             ((android.graphics.drawable.GradientDrawable) statusDot.getBackground()).setColor(col);
         }
-        String w = on ? "完成" : writing == -1 ? "寫入中…" : "寫入 S3-B";
+        String w = on ? "完成" : writing == -1 ? "写入中…" : "写入 S3-B";
         if (!w.contentEquals(writeBtn.getText())) writeBtn.setText(w);
     }
 
@@ -542,9 +542,9 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
     private static float ease(float u) { float k = 1 - clamp(u, 0, 1); return 1 - k * k * k; }
     private static int alpha(float a, int rgb) { return Math.round(clamp(a, 0, 1) * 255) << 24 | rgb & 0xFFFFFF; }
 
-    // ================================================================ 靜止的圖
+    // ================================================================ 静止的图
 
-    /** 輪盤和已收下的軌跡，只在收下或撤回時重畫。 */
+    /** 轮盘和已收下的轨迹，只在收下或撤回时重画。 */
     private final class Wheel extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
@@ -571,7 +571,7 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         }
     }
 
-    /** 進度環：一次一格，推出和轉向顏色不同。 */
+    /** 进度环：一次一格，推出和转向颜色不同。 */
     private static final class Progress extends View {
         private final Ui ui;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -600,23 +600,23 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
         }
     }
 
-    // ================================================================ 會動的圖和觸控
+    // ================================================================ 会动的图和触控
 
-    /** 發光的圓點、手指的軌跡、完成的波紋；也負責收觸點。說明頁時播放示範。 */
+    /** 发光的圆点、手指的轨迹、完成的波纹；也负责收触点。说明页时播放示范。 */
     private final class Live extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path(), tickMark = new Path();
         private final float dp = ui.dp, orbR = 13 * ui.dp;
-        private final Shader[] halo = new Shader[2], ball = new Shader[2];   // 0 = 藍，1 = 綠；每幀重建漸層很浪費
+        private final Shader[] halo = new Shader[2], ball = new Shader[2];   // 0 = 蓝，1 = 绿；每帧重建渐层很浪费
         private final PathEffect dash = new DashPathEffect(new float[]{4 * ui.dp, 6 * ui.dp}, 0);
 
         private Hand.Take cur;
         private int pointer = -1;
         private long downAt, nearSince, glideAt;
-        /** 這次已經震到哪一步：1 = 轉向的第一個圓點、2 = 目標圓點、3 = 完成。同一步只震一次（手指在邊界抖動不會一直震）。 */
+        /** 这次已经震到哪一步：1 = 转向的第一个圆点、2 = 目标圆点、3 = 完成。同一步只震一次（手指在边界抖动不会一直震）。 */
         private int buzz;
         private boolean switched;
-        private float px, py;                          // 軌跡線最後一點
+        private float px, py;                          // 轨迹线最后一点
         long shakeAt = -10000;
         private long burstAt = -10000;
         private float burstX, burstY;
@@ -639,7 +639,7 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
             burstAt = SystemClock.uptimeMillis();
         }
 
-        // ---------------- 觸控
+        // ---------------- 触控
 
         @Override public boolean onTouchEvent(MotionEvent e) {
             int a = e.getActionMasked();
@@ -669,7 +669,7 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
             return true;
         }
 
-        /** 分析用的觸點全部保留；畫線用的只在離上一點夠遠時才加，按住不動時線不會越積越多。 */
+        /** 分析用的触点全部保留；画线用的只在离上一点够远时才加，按住不动时线不会越积越多。 */
         private void add(MotionEvent e, int i, int k) {
             float x = k < 0 ? e.getX(i) : e.getHistoricalX(i, k), y = k < 0 ? e.getY(i) : e.getHistoricalY(i, k);
             cur.add((k < 0 ? e.getEventTime() : e.getHistoricalEventTime(k)) - downAt, (x - ringX) / ringR, (y - ringY) / ringR);
@@ -687,7 +687,7 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
             return Math.abs(Math.toDegrees(Math.atan2(x * w[1] - y * w[0], x * w[0] + y * w[1]))) <= 25;
         }
 
-        // ---------------- 繪製
+        // ---------------- 绘制
 
         @Override protected void onDraw(Canvas c) {
             long now = SystemClock.uptimeMillis();
@@ -715,7 +715,7 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
             int[] t = task();
             if (t == null) return;
             boolean turn = t[0] == Hand.TURN, ready = false;
-            if (cur != null && turn && !switched) {        // 轉向：在第一個圓點按住一陣子後圓點滑走
+            if (cur != null && turn && !switched) {        // 转向：在第一个圆点按住一阵子后圆点滑走
                 if (near(t[1])) {
                     if (buzz < 1) { buzz = 1; vibrate(false); }
                     if (nearSince == 0) nearSince = now;
@@ -730,13 +730,13 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
                     if (ready && buzz < 3) { buzz = 3; vibrate(true); }
                 } else nearSince = 0;
             }
-            float deg = !turn ? t[2] : !switched ? t[1] : t[1] + (t[2] - t[1]) * ease((now - glideAt) / 280f);   // 沿圓弧滑過去
+            float deg = !turn ? t[2] : !switched ? t[1] : t[1] + (t[2] - t[1]) * ease((now - glideAt) / 280f);   // 沿圆弧滑过去
             float[] v = Hand.dirVec(deg);
             float ox = ringX + v[0] * ringR, oy = ringY + v[1] * ringR;
             p.setStyle(Paint.Style.STROKE);
             p.setPathEffect(dash);
             if (cur == null) { p.setStrokeWidth(1.5f * dp); p.setColor(0x663291FF); c.drawLine(ringX, ringY, ox, oy, p); }
-            if (turn && !switched) {                       // 預告第二個方向
+            if (turn && !switched) {                       // 预告第二个方向
                 p.setStrokeWidth(2 * dp); p.setColor(0x59FFFFFF);
                 c.drawArc(ringX - ringR, ringY - ringR, ringX + ringR, ringY + ringR, t[1] - 90, t[2] - t[1], false, p);
             }
@@ -770,7 +770,7 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
             c.restore();
         }
 
-        /** 手指的軌跡：三層線疊出光暈。 */
+        /** 手指的轨迹：三层线叠出光晕。 */
         private void trace(Canvas c) {
             if (cur.n == 0) return;
             float x = ringX + cur.x[cur.n - 1] * ringR, y = ringY + cur.y[cur.n - 1] * ringR;
@@ -778,13 +778,13 @@ public final class HandActivity extends Activity implements UsbLink.Listener {
             p.setStrokeWidth(14 * dp); p.setColor(0x1F3291FF); c.drawPath(path, p);
             p.setStrokeWidth(7 * dp); p.setColor(0x403291FF); c.drawPath(path, p);
             p.setStrokeWidth(2.6f * dp); p.setColor(CYAN); c.drawPath(path, p);
-            c.drawLine(px, py, x, y, p);                   // 補到手指現在的位置
+            c.drawLine(px, py, x, y, p);                   // 补到手指现在的位置
             p.setStyle(Paint.Style.FILL);
             p.setColor(0x40FFFFFF); c.drawCircle(x, y, 16 * dp, p);
             p.setColor(WHITE); c.drawCircle(x, y, 5 * dp, p);
         }
 
-        /** 說明頁的示範：一個光點從中心推到邊緣、按住、放開，輪流換方向。 */
+        /** 说明页的示范：一个光点从中心推到边缘、按住、放开，轮流换方向。 */
         private void demo(Canvas c, long now) {
             long cyc = 1800, ph = now % cyc;
             float[] v = Hand.dirVec((int) (now / cyc % 8) * 45);

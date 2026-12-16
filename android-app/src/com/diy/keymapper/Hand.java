@@ -5,17 +5,17 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * 輪盤手勢模型：採樣頁錄的推出、轉向軌跡，分析後送給 S3-B，B 每次推輪盤時挑兩條混合播放。
- * 格式和播放方式見 common/mapper/hand.h、mapper.c。這個類別不用 Android 的東西，電腦上可以測試。
+ * 轮盘手势模型：采样页录的推出、转向轨迹，分析后送给 S3-B，B 每次推轮盘时挑两条混合播放。
+ * 格式和播放方式见 common/mapper/hand.h、mapper.c。这个类别不用 Android 的东西，电脑上可以测试。
  *
- * 座標：輪盤中心為原點、輪盤半徑為 1，x 向右、y 向下（和畫面相同）。角度 0 = 正上方，順時針為正。
+ * 座标：轮盘中心为原点、轮盘半径为 1，x 向右、y 向下（和画面相同）。角度 0 = 正上方，顺时针为正。
  */
 final class Hand {
     static final int POINTS = 16, MAX = 32, HEADER = 16, STROKE = 35;
     static final int PUSH = 0, TURN = 1;
-    /** 採樣計畫：推出 15 次（8 個方向各一次，再隨機挑 7 個方向各一次），再加 15 次轉向（從 → 到，度）。 */
+    /** 采样计划：推出 15 次（8 个方向各一次，再随机挑 7 个方向各一次），再加 15 次转向（从 → 到，度）。 */
     static final int N_PUSH = 15;
-    /** 轉向：45°、90°、135°，左右都有，起點也不只正前方（WA → W、W → WD、A → W…）。 */
+    /** 转向：45°、90°、135°，左右都有，起点也不只正前方（WA → W、W → WD、A → W…）。 */
     static final int[][] TURNS = {
             {0, 45}, {0, -45}, {45, 0}, {-45, 0},
             {0, 90}, {0, -90}, {90, 0}, {-90, 0}, {-45, 45}, {45, -45},
@@ -24,12 +24,12 @@ final class Hand {
 
     static final class Stroke {
         int type, ms;
-        float dist;                                   // 錄的時候的行程（輪盤半徑為 1）
+        float dist;                                   // 录的时候的行程（轮盘半径为 1）
         final float[] along = new float[POINTS], side = new float[POINTS];
-        float dir;                                    // 推的方向（弧度），只用來畫圖，不送給板子
-        int from, to;                                 // 轉向的起訖（度），只用來畫圖；相同 = 不知道
+        float dir;                                    // 推的方向（弧度），只用来画图，不送给板子
+        int from, to;                                 // 转向的起讫（度），只用来画图；相同 = 不知道
 
-        /** 畫圖用的起點、終點和側向正負：{fx, fy, gx, gy, side}，輪盤半徑為 1。推出圈外的照實際距離。 */
+        /** 画图用的起点、终点和侧向正负：{fx, fy, gx, gy, side}，轮盘半径为 1。推出圈外的照实际距离。 */
         float[] ends() {
             if (type == PUSH) {
                 float reach = Math.max(1, Math.min(1.6f, dist));
@@ -41,16 +41,16 @@ final class Hand {
 
         void copyPath(Stroke o) { dir = o.dir; from = o.from; to = o.to; }
 
-        /** 時間 u（0..1）時的 along／side，和 mapper.c 的 hand_at 相同（線性內插，起點 0）。 */
+        /** 时间 u（0..1）时的 along／side，和 mapper.c 的 hand_at 相同（线性内插，起点 0）。 */
         float at(float[] v, float u) {
             float f = Math.max(0, Math.min(1, u)) * POINTS;
             int i = Math.min(POINTS - 1, (int) f);
             float a0 = i > 0 ? v[i - 1] : 0;
             return a0 + (v[i] - a0) * (f - i);
         }
-        /** 最大側向偏離（相對行程，有號，取絕對值最大的那個）。 */
+        /** 最大侧向偏离（相对行程，有号，取绝对值最大的那个）。 */
         float bow() { float b = 0; for (float s : side) if (Math.abs(s) > Math.abs(b)) b = s; return b; }
-        /** 速度最快的時刻（0..1）。 */
+        /** 速度最快的时刻（0..1）。 */
         float peak() {
             float best = -1; int at = 0;
             for (int k = 0; k < POINTS; k++) { float v = along[k] - (k > 0 ? along[k - 1] : 0); if (v > best) { best = v; at = k; } }
@@ -59,14 +59,14 @@ final class Hand {
     }
 
     final List<Stroke> strokes = new ArrayList<>();
-    float driftR;                                     // 按住時漂移的半徑（輪盤半徑為 1）
-    int driftMs;                                      // 漂移一段的平均時間
-    /** 播放時推出、轉向的時間（ms）：板子把錄到的中位數換成這個，每條之間的快慢差別保留。0 = 照錄的速度。 */
+    float driftR;                                     // 按住时漂移的半径（轮盘半径为 1）
+    int driftMs;                                      // 漂移一段的平均时间
+    /** 播放时推出、转向的时间（ms）：板子把录到的中位数换成这个，每条之间的快慢差别保留。0 = 照录的速度。 */
     int pushMs = PUSH_MS, turnMs = TURN_MS;
     static final int PUSH_MS = 90, TURN_MS = 70, SPEED_MIN = 50, SPEED_MAX = 250;
     int id;
 
-    /** 一個滑桿調推出時間，轉向跟著變（轉向約推出的 0.78 倍，和內建輪盤的比例相同）。 */
+    /** 一个滑杆调推出时间，转向跟著变（转向约推出的 0.78 倍，和内建轮盘的比例相同）。 */
     void speed(int push) { pushMs = Math.max(SPEED_MIN, Math.min(SPEED_MAX, push)); turnMs = Math.max(20, Math.round(pushMs * .78f)); }
 
     int count(int type) { int n = 0; for (Stroke s : strokes) if (s.type == type) n++; return n; }
@@ -98,7 +98,7 @@ final class Hand {
         return b;
     }
 
-    /** 讀回 toBytes 的內容（APP 的存檔）。不合法時回傳 null。 */
+    /** 读回 toBytes 的内容（APP 的存档）。不合法时回传 null。 */
     static Hand fromBytes(byte[] b) {
         if (b == null || b.length < HEADER || b[0] != 'H' || b[1] != 'D' || b[2] != 2) return null;
         int n = b[3] & 255;
@@ -123,7 +123,7 @@ final class Hand {
         return h;
     }
 
-    /** 送給板子前把數值量化成板子收到的樣子，畫面上看到的就是板子會播的。 */
+    /** 送给板子前把数值量化成板子收到的样子，画面上看到的就是板子会播的。 */
     Hand quantized() {
         Hand q = fromBytes(toBytes());
         List<Stroke> mine = new ArrayList<>(strokes);
@@ -132,9 +132,9 @@ final class Hand {
         return q;
     }
 
-    // ------------------------------------------------------------ 錄製
+    // ------------------------------------------------------------ 录制
 
-    /** 一次採樣：手指從按下到放開的每個點。switchMs：轉向時目標換到第二個方向的時間（推出為 -1）。 */
+    /** 一次采样：手指从按下到放开的每个点。switchMs：转向时目标换到第二个方向的时间（推出为 -1）。 */
     static final class Take {
         int type;
         float from = Float.NaN, to;                   // 方向（度）
@@ -148,7 +148,7 @@ final class Hand {
             t[n] = ms; x[n] = px; y[n] = py; n++;
         }
         float end() { return n > 0 ? t[n - 1] : 0; }
-        /** 時間 ms 的位置（線性內插）。 */
+        /** 时间 ms 的位置（线性内插）。 */
         float[] at(float ms) {
             if (ms <= t[0]) return new float[]{x[0], y[0]};
             for (int i = 1; i < n; i++) if (t[i] >= ms) {
@@ -157,7 +157,7 @@ final class Hand {
             }
             return new float[]{x[n - 1], y[n - 1]};
         }
-        /** [from, to] 這段時間的平均位置。 */
+        /** [from, to] 这段时间的平均位置。 */
         float[] mean(float from, float to) {
             float sx = 0, sy = 0; int c = 0;
             for (int i = 0; i < n; i++) if (t[i] >= from && t[i] <= to) { sx += x[i]; sy += y[i]; c++; }
@@ -166,12 +166,12 @@ final class Hand {
         }
     }
 
-    /** 分析一次採樣的結果。stroke == null 時 problem 是要告訴使用者的原因。 */
+    /** 分析一次采样的结果。stroke == null 时 problem 是要告诉使用者的原因。 */
     static final class Result {
         Stroke stroke;
         String problem;
         float driftR = -1, driftMs = -1;              // 按住那段的漂移（推出才有）
-        float holdFrom, holdTo;                       // 按住那段的時間，畫圖用
+        float holdFrom, holdTo;                       // 按住那段的时间，画图用
     }
 
     static float[] dirVec(float deg) { double a = Math.toRadians(deg); return new float[]{(float) Math.sin(a), (float) -Math.cos(a)}; }
@@ -180,7 +180,7 @@ final class Hand {
 
     static Result analyze(Take k) {
         Result r = new Result();
-        if (k.n < 4) { r.problem = "太快了，從中心推出去，按住一下再放開"; return r; }
+        if (k.n < 4) { r.problem = "太快了，从中心推出去，按住一下再放开"; return r; }
         float release = k.end();
         float[] pEnd = k.mean(release - 150, release);
         float[] pStart;
@@ -188,30 +188,30 @@ final class Hand {
         if (k.type == PUSH) {
             pStart = new float[]{k.x[0], k.y[0]};
             t0 = k.t[0];
-            if (Math.hypot(pStart[0], pStart[1]) > .6f) { r.problem = "從輪盤中心附近開始推"; return r; }
+            if (Math.hypot(pStart[0], pStart[1]) > .6f) { r.problem = "从轮盘中心附近开始推"; return r; }
         } else {
-            if (k.switchMs < 0 || k.switchMs > release) { r.problem = "先推到第一個圓點，等它移動後再滑過去"; return r; }
+            if (k.switchMs < 0 || k.switchMs > release) { r.problem = "先推到第一个圆点，等它移动后再滑过去"; return r; }
             pStart = k.mean(k.switchMs - 150, k.switchMs);
             t0 = k.switchMs;
             float[] want = dirVec(k.from);
-            if (Math.hypot(pStart[0], pStart[1]) < .6f || angle(pStart, want) > 30) { r.problem = "第一個方向要推到底再等圓點移動"; return r; }
+            if (Math.hypot(pStart[0], pStart[1]) < .6f || angle(pStart, want) > 30) { r.problem = "第一个方向要推到底再等圆点移动"; return r; }
         }
         float ex = pEnd[0] - pStart[0], ey = pEnd[1] - pStart[1], d = (float) Math.hypot(ex, ey);
         float[] want = dirVec(k.to);
-        if (k.type == PUSH && d < .6f) { r.problem = "要推到輪盤邊緣"; return r; }
-        if (k.type == TURN && d < .3f) { r.problem = "要滑到新的圓點"; return r; }
-        if (angle(pEnd, want) > 30) { r.problem = "方向偏了，朝發光的圓點推"; return r; }
-        // 用速度找開始和結束：每 4 ms 取一點（內插，速度再取 3 點平均去雜訊），從最快處往前、往後找速度掉到最快 3% 以下的時刻。
-        // 結束還要已經停在終點 6% 內，推過頭再拉回來的那段也算在軌跡裡
+        if (k.type == PUSH && d < .6f) { r.problem = "要推到轮盘边缘"; return r; }
+        if (k.type == TURN && d < .3f) { r.problem = "要滑到新的圆点"; return r; }
+        if (angle(pEnd, want) > 30) { r.problem = "方向偏了，朝发光的圆点推"; return r; }
+        // 用速度找开始和结束：每 4 ms 取一点（内插，速度再取 3 点平均去杂讯），从最快处往前、往后找速度掉到最快 3% 以下的时刻。
+        // 结束还要已经停在终点 6% 内，推过头再拉回来的那段也算在轨迹里
         int m = (int) ((release - t0) / 4) + 1;
-        if (m < 6) { r.problem = "太快了，從中心推出去，按住一下再放開"; return r; }
+        if (m < 6) { r.problem = "太快了，从中心推出去，按住一下再放开"; return r; }
         float[] gx = new float[m], gy = new float[m], v = new float[m];
         for (int i = 0; i < m; i++) { float[] q = k.at(t0 + i * 4); gx[i] = q[0]; gy[i] = q[1]; }
         float[] raw = new float[m];
         for (int i = 1; i < m; i++) raw[i] = (float) Math.hypot(gx[i] - gx[i - 1], gy[i] - gy[i - 1]);
         int top = 0;
         for (int i = 1; i < m; i++) { v[i] = (raw[i - 1] + raw[i] + raw[Math.min(m - 1, i + 1)]) / 3; if (v[i] > v[top]) top = i; }
-        if (v[top] <= 0) { r.problem = "沒有推動，再來一次"; return r; }
+        if (v[top] <= 0) { r.problem = "没有推动，再来一次"; return r; }
         float slow = v[top] * .03f;
         int a0 = top;
         while (a0 > 0 && v[a0] > slow) a0--;
@@ -220,9 +220,9 @@ final class Hand {
         int a1 = Math.max(top, settled);
         while (a1 < m - 1 && v[a1] > slow) a1++;
         float tStart = t0 + a0 * 4, tEnd = t0 + a1 * 4, ms = tEnd - tStart;
-        if (release - tEnd < HOLD_MIN_MS) { r.problem = "推到底後按住一下再放開"; return r; }
-        if (ms < MIN_MS) { r.problem = "太快了，照平常玩遊戲的速度推"; return r; }
-        if (ms > MAX_MS) { r.problem = "推得太慢，照平常玩遊戲的速度推"; return r; }
+        if (release - tEnd < HOLD_MIN_MS) { r.problem = "推到底后按住一下再放开"; return r; }
+        if (ms < MIN_MS) { r.problem = "太快了，照平常玩游戏的速度推"; return r; }
+        if (ms > MAX_MS) { r.problem = "推得太慢，照平常玩游戏的速度推"; return r; }
 
         Stroke s = new Stroke();
         s.type = k.type;
@@ -231,7 +231,7 @@ final class Hand {
         s.dir = (float) Math.atan2(ex, -ey);
         if (k.type == TURN) { s.from = Math.round(k.from); s.to = Math.round(k.to); }
         float sign = 1;
-        if (k.type == TURN && (-ey * (pStart[0] + pEnd[0]) + ex * (pStart[1] + pEnd[1])) < 0) sign = -1;   // 轉向：遠離中心為正
+        if (k.type == TURN && (-ey * (pStart[0] + pEnd[0]) + ex * (pStart[1] + pEnd[1])) < 0) sign = -1;   // 转向：远离中心为正
         for (int q = 0; q < POINTS; q++) {
             float[] p = k.at(tStart + ms * (q + 1) / POINTS);
             float px = p[0] - pStart[0], py = p[1] - pStart[1];
@@ -245,7 +245,7 @@ final class Hand {
         return r;
     }
 
-    /** 按住那段的漂移：先用 30 ms 平均去掉觸控座標的量化雜訊，再算散開的半徑和走一段要多久。 */
+    /** 按住那段的漂移：先用 30 ms 平均去掉触控座标的量化杂讯，再算散开的半径和走一段要多久。 */
     private static void drift(Take k, float from, float to, Result r) {
         if (to - from < 120) return;
         List<float[]> pts = new ArrayList<>();
@@ -259,9 +259,9 @@ final class Hand {
             var += (p[0] - mx) * (p[0] - mx) + (p[1] - my) * (p[1] - my);
             if (i > 0) path += Math.hypot(p[0] - pts.get(i - 1)[0], p[1] - pts.get(i - 1)[1]);
         }
-        float rad = (float) Math.sqrt(var / pts.size()) * 1.41f;   // 圓盤內均勻分布時 RMS = 半徑 / √2
+        float rad = (float) Math.sqrt(var / pts.size()) * 1.41f;   // 圆盘内均匀分布时 RMS = 半径 / √2
         r.driftR = rad;
-        float segs = rad > 1e-4f ? path / (.9f * rad) : 0;          // 板子在圓盤內兩點間走，一段約 0.9 個半徑
+        float segs = rad > 1e-4f ? path / (.9f * rad) : 0;          // 板子在圆盘内两点间走，一段约 0.9 个半径
         r.driftMs = segs >= .5f ? (to - from) / segs : 3000;
     }
 
@@ -270,15 +270,15 @@ final class Hand {
         return (float) Math.abs(Math.toDegrees(a));
     }
 
-    /** 全部採樣完成：組成模型。漂移取中位數（偶爾一次手滑不影響）。 */
-    /** 每條的方向（度），和模型一起存在手機上：推出「45」、轉向「0:90」。模型裡沒有方向，不存的話重開後圖會畫錯。 */
+    /** 全部采样完成：组成模型。漂移取中位数（偶尔一次手滑不影响）。 */
+    /** 每条的方向（度），和模型一起存在手机上：推出「45」、转向「0:90」。模型里没有方向，不存的话重开后图会画错。 */
     String paths() {
         StringBuilder b = new StringBuilder();
         for (Stroke s : strokes) b.append(b.length() > 0 ? "," : "").append(s.type == PUSH ? "" + Math.round(Math.toDegrees(s.dir)) : s.from + ":" + s.to);
         return b.toString();
     }
 
-    /** 讀回方向；沒有或不符時（舊資料）推出照 8 個方向輪流、轉向挑弦長最接近的那種。 */
+    /** 读回方向；没有或不符时（旧资料）推出照 8 个方向轮流、转向挑弦长最接近的那种。 */
     void setPaths(String v) {
         String[] a = v == null ? new String[0] : v.split(",");
         boolean ok = a.length == strokes.size();
@@ -306,10 +306,10 @@ final class Hand {
         }
     }
 
-    /** 內容改了（例如播放速度）就換編號：沒連線時改的，下次接上 S3-B 才會發現不同並補送。 */
+    /** 内容改了（例如播放速度）就换编号：没连线时改的，下次接上 S3-B 才会发现不同并补送。 */
     void touch() { int old = id; do id = new java.util.Random().nextInt(); while (id == 0 || id == old || fromWeb(id)); }
 
-    /** 網頁（touch-side/web/hand.js）錄的軌跡，編號高 16 位固定是 'WE'。 */
+    /** 网页（touch-side/web/hand.js）录的轨迹，编号高 16 位固定是 'WE'。 */
     static boolean fromWeb(long id) { return (id >>> 16 & 0xFFFF) == 0x5745; }
 
     static Hand build(List<Result> results, int id) {
@@ -322,7 +322,7 @@ final class Hand {
         }
         h.driftR = Math.min(.04f, median(dr));
         h.driftMs = dr.isEmpty() ? 0 : clamp(Math.round(median(dm)), 80, 3000);
-        if (h.driftR < .002f) h.driftR = 0;             // 小於約 0.3 px：當作不動
+        if (h.driftR < .002f) h.driftR = 0;             // 小于约 0.3 px：当作不动
         h.id = id == 0 || fromWeb(id) ? 1 : id;
         return h.quantized();
     }
@@ -334,7 +334,7 @@ final class Hand {
         return s.size() % 2 == 1 ? s.get(s.size() / 2) : (s.get(s.size() / 2 - 1) + s.get(s.size() / 2)) / 2;
     }
 
-    // ------------------------------------------------------------ 統計（總結頁）
+    // ------------------------------------------------------------ 统计（总结页）
 
     float[] range(int type, java.util.function.ToDoubleFunction<Stroke> f) {
         float lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE, sum = 0; int n = 0;
@@ -342,7 +342,7 @@ final class Hand {
         return n == 0 ? new float[]{0, 0, 0} : new float[]{sum / n, lo, hi};
     }
 
-    /** 模擬板子播一次：從 (fx,fy) 到 (gx,gy)，挑 a、b 兩條、比例 w，回傳時間 u 的位置。 */
+    /** 模拟板子播一次：从 (fx,fy) 到 (gx,gy)，挑 a、b 两条、比例 w，回传时间 u 的位置。 */
     static float[] play(Stroke a, Stroke b, float w, float side, float fx, float fy, float gx, float gy, float u) {
         float al = a.at(a.along, u) * (1 - w) + b.at(b.along, u) * w;
         float sd = (a.at(a.side, u) * (1 - w) + b.at(b.side, u) * w) * side;

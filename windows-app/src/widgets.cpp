@@ -1,9 +1,9 @@
-// 液態玻璃控件，從 APP 的 LiquidSwitch、LiquidSlider、LiquidTabs、SlideToConfirm 移植（數值相同，觸控換成滑鼠）。
+// 液态玻璃控件，从 APP 的 LiquidSwitch、LiquidSlider、LiquidTabs、SlideToConfirm 移植（数值相同，触控换成滑鼠）。
 #include "app.h"
 
 static uint32_t alpha(uint32_t c, float a) { return (c & 0xFFFFFF) | (uint32_t)lroundf(255 * sat(a) * (c >> 24) / 255.f) << 24; }
 
-// ================================================================ 開關（controls/Switch.tsx）
+// ================================================================ 开关（controls/Switch.tsx）
 
 struct Switch : Widget {
     static constexpr float TW = 137, TH = 60, KW = 81, KH = 51, PAD = (TH - KH) / 2, SCALE = 1.55f;
@@ -21,7 +21,7 @@ struct Switch : Widget {
 
     bool advance(float dt) override {
         float target = dragging ? drag_pos : on ? 1 : 0;
-        bool travelling = !dragging && fabsf(pos.x - target) > .08f;   // 滑過軌道時也膨脹
+        bool travelling = !dragging && fabsf(pos.x - target) > .08f;   // 滑过轨道时也膨胀
         bool a = dragging ? spring_step(pos, target, 40, 1, dt) : spring_step(pos, target, 15, .7f, dt);
         bool b = spring_step(press, pressed || travelling ? 1 : 0, PRESS_W, PRESS_Z, dt);
         return a || b;
@@ -33,7 +33,7 @@ struct Switch : Widget {
         g.fill_round(l, t, rr, b, rad, alpha(g.pal.fill, pos.x));
         Lens L;
         lens_press(L, press.x, KW, KH, KW * SCALE, KH * SCALE, 1, u, KH * SCALE / 120);
-        L.radius = fminf(L.hx, L.hy) - 1;            // 一直是膠囊
+        L.radius = fminf(L.hx, L.hy) - 1;            // 一直是胶囊
         L.cx = l + (PAD + KW / 2 + pos.x * travel) * u;
         L.cy = t + TH * u / 2;
         g.glass(L);
@@ -75,7 +75,7 @@ Widget *make_switch(bool on, std::function<void(bool)> changed)
     return s;
 }
 
-// ================================================================ 滑桿（controls/RangeSlider.tsx）
+// ================================================================ 滑杆（controls/RangeSlider.tsx）
 
 struct Slider : Widget {
     static constexpr float TRACK = 32, LW = 245, LH = 120, RW = 132, RH = 68, LEAD = 22;
@@ -99,7 +99,7 @@ struct Slider : Widget {
     bool advance(float dt) override {
         float f = value / (float)steps;
         bool moving = spring_step(shown, f, 30, 1, dt);
-        float speed = shown.v * length() / u;        // 設計單位／秒
+        float speed = shown.v * length() / u;        // 设计单位／秒
         float s = clampf(speed * 9e-5f, -.04f, .04f);
         stretch += (s - stretch) * fminf(1, dt * 18);
         bool pressing = spring_step(press, pressed ? 1 : 0, PRESS_W, PRESS_Z, dt);
@@ -141,7 +141,7 @@ struct Slider : Widget {
     }
     void up(float x, float, long) override {
         pressed = false;
-        if (!moved) {                                // 點在軌道上（不是圓鈕）：跳過去
+        if (!moved) {                                // 点在轨道上（不是圆钮）：跳过去
             float glass = r.left + mx + shown.x * length();
             if (fabsf(x - glass) > RW * u / 2 + 8 * dp) set((int)lroundf((x - r.left - mx) / length() * steps));
         }
@@ -165,7 +165,7 @@ Widget *make_slider(int steps, int value, std::function<void(int)> live, std::fu
     return s;
 }
 
-// ================================================================ 分段選擇（glass-tabs.tsx）
+// ================================================================ 分段选择（glass-tabs.tsx）
 
 struct Tabs : Widget {
     static constexpr float UNITS = 80, OPTICS = UNITS * 1.35f / 120, TRAVEL_W = .12f, TRAVEL_H = .35f;
@@ -177,7 +177,13 @@ struct Tabs : Widget {
     std::function<void(int)> pick;
 
     void dims(Gfx &g) { dp = g.dp; m = 8 * g.dp; pad = 3 * g.dp; }
-    float width(Gfx &g) override { dims(g); return 54 * g.dp * names.size() + 2 * m; }
+    float width(Gfx &g) override
+    {
+        dims(g);
+        float w = 54 * g.dp;
+        for (auto &n : names) w = fmaxf(w, g.text_width(n, 14, 700) + 24 * g.dp);
+        return w * names.size() + 2 * m;
+    }
     float height(Gfx &g, float) override { dims(g); return 34 * g.dp + 2 * m; }
     float item_w() { return (r.right - r.left - 2 * (m + pad)) / names.size(); }
     float center(int i) { return r.left + m + pad + item_w() * (i + .5f); }
@@ -193,7 +199,7 @@ struct Tabs : Widget {
         if (!placed) { mx_.x = gx; mw.x = gw; placed = true; }
         float w = has_drag ? 40 : 14, z = has_drag ? .999f : .75f;
         bool a = spring_step(mx_, gx, w, z, dt), b = spring_step(mw, gw, w, z, dt);
-        bool traveling = !has_drag && fabsf(mx_.x - gx) > gw * .06f;   // 還沒到：保持透明
+        bool traveling = !has_drag && fabsf(mx_.x - gx) > gw * .06f;   // 还没到：保持透明
         bool c = spring_step(press, pressed || traveling ? 1 : 0, PRESS_W, PRESS_Z, dt);
         return a || b || c;
     }
@@ -234,10 +240,10 @@ struct Tabs : Widget {
         L.frostCenter = hl;
         L.frostEdge = hl == 0xFFFFFFFF ? 0xFFE9EBEF : hl;
         g.glass(L);
-        if (L.frost > .02f) {                        // 霧面膠囊上的文字：裁成透鏡的形狀
+        if (L.frost > .02f) {                        // 雾面胶囊上的文字：裁成透镜的形状
             g.over([this, &g, L]() {
                 ID2D1RoundedRectangleGeometry *clip = nullptr;
-                float cy = L.cy + g.oy;              // L 是內容座標
+                float cy = L.cy + g.oy;              // L 是内容座标
                 g.factory->CreateRoundedRectangleGeometry(D2D1::RoundedRect(D2D1::RectF(L.cx - L.hx, cy - L.hy, L.cx + L.hx, cy + L.hy), L.radius, L.radius), &clip);
                 g.dc->PushLayer(D2D1::LayerParameters1(D2D1::InfiniteRect(), clip, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), sat(L.frost)), nullptr);
                 labels(g, true);
@@ -250,7 +256,7 @@ struct Tabs : Widget {
     bool down(float x, float, long) override {
         down_x = x;
         dragging = false;
-        pressed = nearest(x) == selected;            // 按在目前的選項上：原地打開
+        pressed = nearest(x) == selected;            // 按在目前的选项上：原地打开
         return true;
     }
     void move(float x, float, long) override {
@@ -286,18 +292,18 @@ void tabs_set(Widget *w, std::vector<std::wstring> names, int selected)
     t->selected = selected;
 }
 
-// ================================================================ 滑動確認（glass-slide-to-confirm.tsx）
+// ================================================================ 滑动确认（glass-slide-to-confirm.tsx）
 
 struct SlideImpl : Slide {
     static constexpr float UNITS = 80, OPTICS = UNITS * 1.35f / 120;
     std::wstring label, pending, ok;
-    int state = 0;                                   // 0 平常，1 執行中，2 完成
+    int state = 0;                                   // 0 平常，1 执行中，2 完成
     Spring x, tail, swell, press, collapse, spin, dissolve, morph, popX, popY;
     bool dragging = false, locked = false, arrived = false, reopening = false, homing = false, greeted = false, nudged = false, thumb_down = false;
     float drag_goal = 0, grab = 0, trail_x = 0, spin_angle = 0, travel = 1, h = 0, pad = 0, d = 0, mx = 0, my = 0, dp = 1;
     long trail_t = 0;
     DWORD last_nudge = GetTickCount(), shimmer0 = GetTickCount();
-    // 這一幀的形狀
+    // 这一帧的形状
     float squash = 0, shown = 0, stretchX = 1, stretchY = 1, speed = 0, fade = 1, shift = 0, show = 0, off = 0, lead = 0, over_ = 0;
 
     float height(Gfx &g, float width) override {
@@ -325,16 +331,16 @@ struct SlideImpl : Slide {
 
     bool advance(float dt) override {
         float goal = locked ? travel : 0;
-        if (dragging) goal = drag_goal < 0 ? pad * drag_goal / (d / 2 - drag_goal) : fminf(drag_goal, travel);   // 往起點外拉：越拉越緊
+        if (dragging) goal = drag_goal < 0 ? pad * drag_goal / (d / 2 - drag_goal) : fminf(drag_goal, travel);   // 往起点外拉：越拉越紧
         if (dragging) homing = false;
         bool a = dragging ? spring_step(x, goal, 40, .999f, dt) : homing ? spring_step(x, goal, 22, .75f, dt) : spring_step(x, goal, 14, .75f, dt);
         if (!a) homing = false;
-        bool open = dragging || fabsf(x.x - goal) > d * .06f;            // 還沒到：保持透明
+        bool open = dragging || fabsf(x.x - goal) > d * .06f;            // 还没到：保持透明
         bool b = spring_step(press, open ? 1 : 0, PRESS_W, PRESS_Z, dt);
         bool c = spring_step(tail, x.x, 17, .8f, dt);
         bool e = spring_step(swell, dragging ? 1 : 0, 24, .32f, dt);
         bool moving = a || b || c || e;
-        if (locked && !arrived && !reopening && fabsf(x.x - travel) <= d * .06f) {   // 到底：執行
+        if (locked && !arrived && !reopening && fabsf(x.x - travel) <= d * .06f) {   // 到底：执行
             arrived = nudged = true;
             state = 1;
             if (changed) changed();
@@ -353,7 +359,7 @@ struct SlideImpl : Slide {
         bool m3 = spring_step(morph, confirmed ? 1 : 0, 20, 1, dt);
         bool m4 = spring_step(popX, 0, 17, .42f, dt), m5 = spring_step(popY, 0, 12, .34f, dt);
         if (spin.x > .01f) spin_angle = fmodf(spin_angle + dt * 360, 360);
-        // 平常時每 4.2 秒推圓鈕一下，提示它可以滑，直到第一次碰它
+        // 平常时每 4.2 秒推圆钮一下，提示它可以滑，直到第一次碰它
         if (!nudged && state == 0 && enabled && !dragging && GetTickCount() - last_nudge > 4200) { last_nudge = GetTickCount(); x.v = 8 * d; moving = true; }
         bool shimmering = state == 0 && enabled && collapse.x < .3f;       // 文字上的光一直在跑
         return moving || closing || m1 || m2 || m3 || m4 || m5 || freed || spin.x > .01f || shimmering;
@@ -362,7 +368,7 @@ struct SlideImpl : Slide {
     void write() {
         float p = sat(x.x / travel), c = sat(collapse.x), rr = d / 2;
         off = c * travel;
-        float push = dragging ? 0 : fmaxf(0, -x.x);  // 落回起點時撞牆壓扁，手指推只會靠過去
+        float push = dragging ? 0 : fmaxf(0, -x.x);  // 落回起点时撞墙压扁，手指推只会靠过去
         squash = fminf(.2f, 1.15f * push / d);
         shown = fmaxf(x.x, -(pad + rr * squash));
         speed = sat(fabsf(x.v) / (22 * d));
@@ -376,7 +382,7 @@ struct SlideImpl : Slide {
 
     static float rise(float at, float amp, float centre, float reach) { float k = (at - centre) / reach; return amp * expf(-k * k); }
 
-    // 膠囊形，上下兩條長邊照 rise 鼓起（薄膜）
+    // 胶囊形，上下两条长边照 rise 鼓起（薄膜）
     ID2D1PathGeometry *pill(Gfx &g, float x0, float x1, float top, float bottom, float amp, float centre, float reach) {
         float R = (bottom - top) / 2;
         if (x1 - x0 < 2 * R) x1 = x0 + 2 * R;
@@ -401,11 +407,11 @@ struct SlideImpl : Slide {
         write();
         float left = r.left + mx, top = r.top + my, bottom = top + h, rr = d / 2, centre = left + pad + shown + rr;
         float amp = fmaxf(0, swell.x) * .043f * h * (1 + .8f * speed), reach = 1.35f * d / 2;
-        // 軌道
+        // 轨道
         ID2D1PathGeometry *bed = pill(g, left + off - lead, left + travel + h + over_, top, bottom, amp, centre, reach);
-        g.dc->FillGeometry(bed, g.brush(g.pal.track));
+        g.dc->FillGeometry(bed, g.brush(alpha(g.pal.fill, .16f)));
         bed->Release();
-        // 文字：偏暗，一道光每 2 秒從左掃到右
+        // 文字：偏暗，一道光每 2 秒从左扫到右
         float tx = left + h + travel / 2 + shift, ty = top + h / 2;
         if (fade > .01f) {
             float wide = g.text_width(label, 16, 500), t = fmodf((GetTickCount() - shimmer0) / 1000.f, 2) / 2;
@@ -424,13 +430,13 @@ struct SlideImpl : Slide {
             if (lg) lg->Release();
             if (stops) stops->Release();
         }
-        // 狀態文字：在收起的軌道左邊
+        // 状态文字：在收起的轨道左边
         float c1 = sat(collapse.x);
         const std::wstring &status = state == 1 ? pending : state == 2 || reopening ? ok : label;
         if (state != 0 || reopening) {
             if (c1 > .4f) g.text(status, left + off - lead - 12 * dp, ty, 16, alpha(g.pal.text, smooth(.4f, 1, c1)), 500, RIGHT);
         }
-        // 填充：從起點到尾巴，再一條越拉越細的橋接到圓鈕
+        // 填充：从起点到尾巴，再一条越拉越细的桥接到圆钮
         float back = fminf(0, shown + rr * squash);
         float tail_at = fmaxf(0, tail.x - off - back), head_at = fmaxf(0, shown - off - back), gap = head_at - tail_at;
         float out = fmaxf(tail_at, head_at) - .5f;
@@ -459,14 +465,14 @@ struct SlideImpl : Slide {
                 fill = pill(g, fx, fx + fmaxf(tail_at, head_at) + d, ft, fb, lift, centre, reach);
             }
             g.dc->FillGeometry(fill, g.brush(alpha(g.pal.fill, show)));
-            if (fade > .01f) {                       // 填充蓋住的文字是白色
+            if (fade > .01f) {                       // 填充盖住的文字是白色
                 g.dc->PushLayer(D2D1::LayerParameters1(D2D1::InfiniteRect(), fill), nullptr);
                 g.text(label, tx, ty, 16, alpha(0xFFFFFFFF, fade * sat(show)), 500, CENTER);
                 g.dc->PopLayer();
             }
             fill->Release();
         }
-        // 圓鈕：一片玻璃，平常是白色霧面，拖動時透明，完成時溶成主色
+        // 圆钮：一片玻璃，平常是白色雾面，拖动时透明，完成时溶成主色
         float pc = sat(press.x), p = clampf(press.x, -.12f, 1.15f), unit = d / UNITS;
         Lens L;
         L.cx = centre;
@@ -483,15 +489,15 @@ struct SlideImpl : Slide {
         L.inner = .1f * pc;
         L.topRefl = .3f * pc;
         L.caustic = .08f * pc;
-        L.shadow = .12f * lerpf(.55f, 1, pc);        // 白色圓鈕平常也有一點投影
+        L.shadow = .12f * lerpf(.55f, 1, pc);        // 白色圆钮平常也有一点投影
         L.shadowSoft = 34 * OPTICS * lerpf(.6f, 1, pc) * unit;
         L.shadowOff = 22 * OPTICS * lerpf(.5f, 1, pc) * unit;
         L.frostCenter = mix_argb(0xFFFFFFFF, g.pal.fill, dissolve.x);
         L.frostEdge = mix_argb(0xFFE9EBEF, g.pal.fill, dissolve.x);
         g.glass(L);
-        // 圓鈕上的記號：箭頭彎成勾；執行中換成轉圈
+        // 圆钮上的记号：箭头弯成勾；执行中换成转圈
         uint32_t ink = mix_argb(0xFF1D1D1F, 0xFFFFFFFF, fmaxf(pc * sat(show), dissolve.x));
-        float cx = L.cx, cy = L.cy + g.oy;           // L 是內容座標，畫的時候要加上捲動
+        float cx = L.cx, cy = L.cy + g.oy;           // L 是内容座标，画的时候要加上卷动
         float k = morph.x, sp = spin.x, ang = spin_angle;
         g.over([&g, cx, cy, k, sp, ang, ink, this]() {
             static const float CHEVRON[6] = {9.5f, 5.5f, 16, 12, 9.5f, 18.5f}, CHECK[6] = {4.5f, 12.75f, 10.5f, 18.75f, 19.5f, 5.25f};
@@ -531,11 +537,11 @@ struct SlideImpl : Slide {
 
     bool down(float px, float, long t) override {
         thumb_down = false;
-        if (state == 2 && collapse.x > .9f) {        // 完成後點圓鈕停止
+        if (state == 2 && collapse.x > .9f) {        // 完成后点圆钮停止
             thumb_down = fabsf(px - (r.left + mx + pad + x.x + d / 2)) < d;
             return thumb_down;
         }
-        if (!enabled || locked || state != 0 || !on_thumb(px)) return false;   // 只有圓鈕能開始滑
+        if (!enabled || locked || state != 0 || !on_thumb(px)) return false;   // 只有圆钮能开始滑
         nudged = dragging = true;
         grab = px - x.x;
         drag_goal = trail_x = x.x;
@@ -546,7 +552,7 @@ struct SlideImpl : Slide {
         if (!dragging) return;
         drag_goal = px - grab;
         if (t - trail_t > 80) { trail_x = drag_goal; trail_t = t; }
-        if (drag_goal >= travel) commit();           // 到底就算，不必等放開
+        if (drag_goal >= travel) commit();           // 到底就算，不必等放开
     }
     void up(float, float, long t) override {
         if (thumb_down) {

@@ -10,10 +10,10 @@ import android.widget.LinearLayout;
 import java.util.function.IntConsumer;
 
 /**
- * 液態玻璃分段選擇（liquid-glass 的 glass-tabs.tsx ＋ glass-lens.tsx）：選取的膠囊是一片玻璃，
- * 換選項時離開原位、膨脹成透明玻璃滑過去（寬 +12%、高 +35%），一路折射並放大經過的文字，到了再變回膠囊。
- * 按住目前的選項會在原地打開；左右拖動時跟著手指，放手選最近的。
- * 文字自己畫（透鏡才折射得到）；子元件是看不見的按鈕，留給無障礙服務。
+ * 液态玻璃分段选择（liquid-glass 的 glass-tabs.tsx ＋ glass-lens.tsx）：选取的胶囊是一片玻璃，
+ * 换选项时离开原位、膨胀成透明玻璃滑过去（宽 +12%、高 +35%），一路折射并放大经过的文字，到了再变回胶囊。
+ * 按住目前的选项会在原地打开；左右拖动时跟著手指，放手选最近的。
+ * 文字自己画（透镜才折射得到）；子元件是看不见的按钮，留给无障碍服务。
  */
 final class LiquidTabs extends LinearLayout {
     private static final float UNITS = 80, OPTICS = UNITS * 1.35f / 120, TRAVEL_W = .12f, TRAVEL_H = .35f;
@@ -35,7 +35,7 @@ final class LiquidTabs extends LinearLayout {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG), text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.Path clip = new android.graphics.Path();
 
-    /** m = 四周留給膨脹透鏡的邊（dp），版面上用負邊距抵掉。 */
+    /** m = 四周留给膨胀透镜的边（dp），版面上用负边距抵掉。 */
     static final int MARGIN = 8;
 
     LiquidTabs(Ui ui, String[] names, int selected, IntConsumer pick) {
@@ -59,7 +59,7 @@ final class LiquidTabs extends LinearLayout {
             int k = i;
             Button b = new Button(ui.c);
             b.setText(names[i]);
-            b.setTextColor(0);                           // 文字由 LiquidTabs 畫
+            b.setTextColor(0);                           // 文字由 LiquidTabs 画
             b.setBackground(null);
             b.setMinHeight(0);
             b.setMinWidth(0);
@@ -109,7 +109,7 @@ final class LiquidTabs extends LinearLayout {
         if (instant) { mx.x = goalX; mx.v = 0; mw.x = goalW; mw.v = 0; press.x = pressed ? 1 : 0; press.v = 0; return false; }
         float w = dragX != null ? 40 : 14, z = dragX != null ? .999f : .75f;
         boolean a = Liquid.step(mx, goalX, w, z, dt), b = Liquid.step(mw, goalW, w, z, dt);
-        boolean traveling = dragX == null && Math.abs(mx.x - goalX) > goalW * .06f;   // 還沒到：保持透明
+        boolean traveling = dragX == null && Math.abs(mx.x - goalX) > goalW * .06f;   // 还没到：保持透明
         boolean c = Liquid.step(press, pressed || traveling ? 1 : 0, Liquid.PRESS_W, Liquid.PRESS_Z, dt);
         return a || b || c;
     }
@@ -124,7 +124,7 @@ final class LiquidTabs extends LinearLayout {
         }
     }
 
-    /** 透鏡底下的東西：軌道和所有文字。 */
+    /** 透镜底下的东西：轨道和所有文字。 */
     private void under(Canvas c) {
         float h = getHeight() - 2 * m;
         paint.setColor(ui.flat ? ui.controlTrack() : ui.dark ? 0x14FFFFFF : 0x0D000000);
@@ -162,7 +162,7 @@ final class LiquidTabs extends LinearLayout {
             lens.frostCenter = hl;
             lens.frostEdge = hl == 0xFFFFFFFF ? 0xFFE9EBEF : hl;
             painter.draw(c, lens, this::under);
-            if (lens.frost > .02f) {                     // 霧面膠囊上的文字：裁成透鏡的形狀
+            if (lens.frost > .02f) {                     // 雾面胶囊上的文字：裁成透镜的形状
                 clip.reset();
                 clip.addRoundRect(lens.cx - lens.hx, lens.cy - lens.hy, lens.cx + lens.hx, lens.cy + lens.hy, lens.radius, lens.radius, android.graphics.Path.Direction.CW);
                 c.save();
@@ -186,7 +186,7 @@ final class LiquidTabs extends LinearLayout {
                 downX = x;
                 downY = e.getY();
                 dragging = false;
-                pressed = nearest(x) == selected;        // 按在目前的選項上：原地打開
+                pressed = nearest(x) == selected;        // 按在目前的选项上：原地打开
                 kick();
                 return true;
             case MotionEvent.ACTION_MOVE:

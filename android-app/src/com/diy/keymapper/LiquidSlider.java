@@ -8,9 +8,9 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.function.IntConsumer;
 
 /**
- * 液態玻璃滑桿（liquid-glass 的 controls/RangeSlider.tsx）：平常是白色膠囊，按住時膨脹成透明玻璃透鏡，
- * 折射底下的軌道，並往左挪一點讓手指不擋住；拖得越快越被拉長。點軌道直接跳過去。
- * 值是 0..steps 的整數，由 {@link Ui#slider} 換算成實際數值。
+ * 液态玻璃滑杆（liquid-glass 的 controls/RangeSlider.tsx）：平常是白色胶囊，按住时膨胀成透明玻璃透镜，
+ * 折射底下的轨道，并往左挪一点让手指不挡住；拖得越快越被拉长。点轨道直接跳过去。
+ * 值是 0..steps 的整数，由 {@link Ui#slider} 换算成实际数值。
  */
 final class LiquidSlider extends Liquid.Animated {
     private static final float TRACK = 32, LW = 245, LH = 120, RW = 132, RH = 68, LEAD = 22;
@@ -34,8 +34,8 @@ final class LiquidSlider extends Liquid.Animated {
         this.value = value;
         this.live = live;
         this.done = done;
-        u = 10 * ui.dp / TRACK;                          // 軌道 10 dp 高
-        mx = 20 * ui.dp;                                 // 按住時透鏡伸出軌道兩端，留邊
+        u = 10 * ui.dp / TRACK;                          // 轨道 10 dp 高
+        mx = 20 * ui.dp;                                 // 按住时透镜伸出轨道两端，留边
         shown = new Liquid.S(value / (float) steps);
         painter = new Liquid.Painter(ui.dp);
         slop = android.view.ViewConfiguration.get(ui.c).getScaledTouchSlop();
@@ -44,7 +44,7 @@ final class LiquidSlider extends Liquid.Animated {
 
     int value() { return value; }
 
-    /** 外面的 −／＋ 按鈕和無障礙服務用：移動 k 格。 */
+    /** 外面的 −／＋ 按钮和无障碍服务用：移动 k 格。 */
     void nudge(int k) { set(value + k); done.run(); }
 
     private void set(int v) {
@@ -65,7 +65,7 @@ final class LiquidSlider extends Liquid.Animated {
         float f = value / (float) steps;
         if (instant) { shown.x = f; shown.v = 0; press.x = pressed ? 1 : 0; press.v = 0; stretch = 0; return false; }
         boolean moving = Liquid.step(shown, f, 30, 1, dt);
-        float speed = shown.v * length() / u;            // 設計單位／秒
+        float speed = shown.v * length() / u;            // 设计单位／秒
         float s = Math.max(-.04f, Math.min(.04f, speed * 3e-5f * 3));
         stretch += (s - stretch) * Math.min(1, dt * 18);
         boolean pressing = Liquid.step(press, pressed ? 1 : 0, Liquid.PRESS_W, Liquid.PRESS_Z, dt);
@@ -108,7 +108,7 @@ final class LiquidSlider extends Liquid.Animated {
                 return true;
             case MotionEvent.ACTION_MOVE: {
                 float dx = x - downX;
-                if (!moved) {                            // 直向的拖動留給捲動
+                if (!moved) {                            // 直向的拖动留给卷动
                     if (Math.abs(dx) < slop || Math.abs(dx) < Math.abs(e.getY() - downY)) return true;
                     moved = true;
                     downX = x;
@@ -120,7 +120,7 @@ final class LiquidSlider extends Liquid.Animated {
             }
             case MotionEvent.ACTION_UP:
                 pressed = false;
-                if (!moved) {                            // 點在軌道上（不是圓鈕）：跳過去
+                if (!moved) {                            // 点在轨道上（不是圆钮）：跳过去
                     float glass = mx + shown.x * length();
                     if (Math.abs(x - glass) > RW * u / 2 + 8 * ui.dp) set(Math.round((x - mx) / length() * steps));
                     performClick();

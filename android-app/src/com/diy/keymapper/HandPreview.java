@@ -9,24 +9,24 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * 輪盤和錄到的全部軌跡，疊在 {@link HandSky} 上。平常是靜止的，放在硬體圖層裡只畫一次
- * （底欄的玻璃每一幀都會把整頁重畫進去，30 條曲線重畫很多次就會卡）；試播時才每幀畫。
+ * 轮盘和录到的全部轨迹，叠在 {@link HandSky} 上。平常是静止的，放在硬体图层里只画一次
+ * （底栏的玻璃每一帧都会把整页重画进去，30 条曲线重画很多次就会卡）；试播时才每帧画。
  */
 final class HandPreview extends View {
     static final int PUSH = 0xFF3291FF, TURN = 0xFF5AD8FF;
     private final float dp, scale, lift;
-    private final Hand hand;                              // null = 還沒採樣，只畫輪盤
+    private final Hand hand;                              // null = 还没采样，只画轮盘
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final List<Path> paths = new ArrayList<>();
     private final Path path = new Path();
     private final List<Hand.Stroke> pushes = new ArrayList<>();
-    private final List<float[]> plays = new ArrayList<>();   // 試播：{開始時間, 長度 ms, a, b, 混合比例, 方向弧度}
+    private final List<float[]> plays = new ArrayList<>();   // 试播：{开始时间, 长度 ms, a, b, 混合比例, 方向弧度}
     private final Random rnd = new Random();
     private float median = 1;
     private boolean demo;
-    private long base;                                    // 試播的時間起點：開機時間放進 float 會失去毫秒精度
+    private long base;                                    // 试播的时间起点：开机时间放进 float 会失去毫秒精度
 
-    /** scale = 半徑佔短邊的比例；lift = 中心往上移多少 dp（讓出下面的按鈕）。 */
+    /** scale = 半径占短边的比例；lift = 中心往上移多少 dp（让出下面的按钮）。 */
     HandPreview(Ui ui, Hand hand, float scale, float lift) {
         super(ui.c);
         dp = ui.dp;
@@ -36,7 +36,7 @@ final class HandPreview extends View {
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
         setLayerType(LAYER_TYPE_HARDWARE, null);
-        setContentDescription(hand == null ? "還沒有軌跡" : "錄到的軌跡：" + hand.count(Hand.PUSH) + " 次推出、" + hand.count(Hand.TURN) + " 次轉向");
+        setContentDescription(hand == null ? "还没有轨迹" : "录到的轨迹：" + hand.count(Hand.PUSH) + " 次推出、" + hand.count(Hand.TURN) + " 次转向");
         if (hand == null) return;
         List<Integer> ms = new ArrayList<>();
         for (Hand.Stroke s : hand.strokes) if (s.type == Hand.PUSH) { pushes.add(s); ms.add(s.ms); }
@@ -74,7 +74,7 @@ final class HandPreview extends View {
         }
     }
 
-    /** 輪盤的底：圓、半徑一半的圓、八個方向的點。 */
+    /** 轮盘的底：圆、半径一半的圆、八个方向的点。 */
     static void ring(Canvas c, Paint p, float dp, float cx, float cy, float r) {
         p.setShader(null);
         p.setStyle(Paint.Style.FILL);
@@ -105,7 +105,7 @@ final class HandPreview extends View {
             }
             return;
         }
-        // 試播：和板子一樣挑兩條推出隨機混合，方向也隨機，光點帶著拖尾
+        // 试播：和板子一样挑两条推出随机混合，方向也随机，光点带著拖尾
         long now = SystemClock.uptimeMillis();
         if (plays.isEmpty() || now - base - plays.get(plays.size() - 1)[0] > 520) {
             int a = rnd.nextInt(pushes.size()), b = rnd.nextInt(pushes.size());

@@ -5,16 +5,16 @@ import android.view.MotionEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 /**
- * 滑動確認（liquid-glass 的 glass-slide-to-confirm.tsx）：把玻璃圓鈕拖到底才執行，提早放手會彈回去。
+ * 滑动确认（liquid-glass 的 glass-slide-to-confirm.tsx）：把玻璃圆钮拖到底才执行，提早放手会弹回去。
  *
- *   平常    ( › )  滑動啟動懸浮球      圓鈕是白色霧面玻璃；文字偏暗，一道光一直從左掃到右
- *   拖動    ███═( › )  啟動懸浮球      圓鈕變成透明玻璃，折射經過的填充和文字、隨速度拉長；
- *                                     填充跟在後面，中間一條越拉越細的橋；軌道在圓鈕周圍像薄膜一樣鼓起
- *   執行中          正在啟動 ((◌))     軌道收成一圈包住圓鈕，箭頭換成轉圈
- *   完成       懸浮球已啟動 ( ✓ )     圓鈕溶成填充的顏色，箭頭的筆畫彎成勾，膨一下
+ *   平常    ( › )  滑动启动悬浮球      圆钮是白色雾面玻璃；文字偏暗，一道光一直从左扫到右
+ *   拖动    ███═( › )  启动悬浮球      圆钮变成透明玻璃，折射经过的填充和文字、随速度拉长；
+ *                                     填充跟在后面，中间一条越拉越细的桥；轨道在圆钮周围像薄膜一样鼓起
+ *   执行中          正在启动 ((◌))     轨道收成一圈包住圆钮，箭头换成转圈
+ *   完成       悬浮球已启动 ( ✓ )     圆钮溶成填充的颜色，箭头的笔画弯成勾，膨一下
  *
- * 完成後點一下圓鈕執行 stop：軌道先張開，圓鈕再飛回起點，落地時壓扁一點。
- * 數值（彈簧、比例）照原始碼，長度換成 dp。
+ * 完成后点一下圆钮执行 stop：轨道先张开，圆钮再飞回起点，落地时压扁一点。
+ * 数值（弹簧、比例）照原始码，长度换成 dp。
  */
 final class SlideToConfirm extends Liquid.Animated {
     interface Action { void run(SlideToConfirm s); }
@@ -22,15 +22,15 @@ final class SlideToConfirm extends Liquid.Animated {
     private static final float UNITS = 80, OPTICS = UNITS * 1.35f / 120;
     private static final float[] CHEVRON = {9.5f, 5.5f, 16, 12, 9.5f, 18.5f}, CHECK = {4.5f, 12.75f, 10.5f, 18.75f, 19.5f, 5.25f};
 
-    private HandSky sky;                                 // 不為 null：軌道是一片真玻璃，見 onGlass
+    private HandSky sky;                                 // 不为 null：轨道是一片真玻璃，见 onGlass
     private final int[] here = new int[2], there = new int[2];
     private final Ui ui;
     private final float dp, h, d, pad, mx, my;
     private final String label, pendingLabel, doneLabel;
     private final Action confirm;
     private final Runnable stop;
-    Runnable changed;                                    // 狀態改變時（給外面更新說明文字）
-    private int state;                                   // 0 = 平常，1 = 執行中，2 = 完成
+    Runnable changed;                                    // 状态改变时（给外面更新说明文字）
+    private int state;                                   // 0 = 平常，1 = 执行中，2 = 完成
     private final Liquid.S x = new Liquid.S(0), tail = new Liquid.S(0), swell = new Liquid.S(0), press = new Liquid.S(0),
             collapse = new Liquid.S(0), spin = new Liquid.S(0), dissolve = new Liquid.S(0), morph = new Liquid.S(0),
             popX = new Liquid.S(0), popY = new Liquid.S(0);
@@ -42,7 +42,7 @@ final class SlideToConfirm extends Liquid.Animated {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG), text = new Paint(Paint.ANTI_ALIAS_FLAG), mark = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path bed = new Path(), fillPath = new Path(), markPath = new Path();
     private final RectF oval = new RectF();
-    // 這一幀的幾何（write 算出來，畫的時候用）
+    // 这一帧的几何（write 算出来，画的时候用）
     private float squash, shown, stretchX = 1, stretchY = 1, speed, fade, shift, show, off, lead, over;
 
     SlideToConfirm(Ui ui, String label, String pendingLabel, String doneLabel, boolean done, Action confirm, Runnable stop) {
@@ -54,10 +54,10 @@ final class SlideToConfirm extends Liquid.Animated {
         this.confirm = confirm;
         this.stop = stop;
         dp = ui.dp;
-        h = 56 * dp;                                     // 軌道高；圓鈕內縮 4
+        h = 56 * dp;                                     // 轨道高；圆钮内缩 4
         pad = 4 * dp;
         d = h - 2 * pad;
-        mx = 16 * dp;                                    // 透鏡、軌道伸縮和投影的留白，版面用負邊距抵掉
+        mx = 16 * dp;                                    // 透镜、轨道伸缩和投影的留白，版面用负边距抵掉
         my = 14 * dp;
         painter = new Liquid.Painter(dp);
         text.setTextAlign(Paint.Align.CENTER);
@@ -77,8 +77,8 @@ final class SlideToConfirm extends Liquid.Animated {
     }
 
     /**
-     * 放在 {@link HandSky} 上用：軌道換成和底欄相同的玻璃膠囊（墊在這個 View 下面），圓鈕折射底圖。
-     * 回傳包好的容器；四周仍有 16／14 dp 的留白，版面用負邊距抵掉。
+     * 放在 {@link HandSky} 上用：轨道换成和底栏相同的玻璃胶囊（垫在这个 View 下面），圆钮折射底图。
+     * 回传包好的容器；四周仍有 16／14 dp 的留白，版面用负边距抵掉。
      */
     android.widget.FrameLayout onGlass(HandSky sky) {
         this.sky = sky;
@@ -88,12 +88,12 @@ final class SlideToConfirm extends Liquid.Animated {
         android.widget.FrameLayout.LayoutParams p = new android.widget.FrameLayout.LayoutParams(-1, Math.round(h));
         p.setMargins(Math.round(mx), Math.round(my), Math.round(mx), Math.round(my));
         f.addView(ui.pane(new android.view.View(ui.c), -1, ui.glassTop), p);
-        setTranslationZ(12 * dp);                        // 玻璃有高度（投影），滑條要蓋在它上面
+        setTranslationZ(12 * dp);                        // 玻璃有高度（投影），滑条要盖在它上面
         f.addView(this, new android.widget.FrameLayout.LayoutParams(-1, -2));
         return f;
     }
 
-    /** 圓鈕透鏡底下的東西：玻璃軌道不是自己畫的，這裡補上底圖和玻璃的淡染色。 */
+    /** 圆钮透镜底下的东西：玻璃轨道不是自己画的，这里补上底图和玻璃的淡染色。 */
     private void behind(Canvas c) {
         if (press.x > .01f) {
             getLocationInWindow(here);
@@ -110,10 +110,10 @@ final class SlideToConfirm extends Liquid.Animated {
         under(c);
     }
 
-    /** 外面的動作完成了：圓鈕變成勾。 */
+    /** 外面的动作完成了：圆钮变成勾。 */
     void success() { state = 2; describe(); if (changed != null) changed.run(); kick(); }
 
-    /** 回到平常：軌道張開，圓鈕飛回起點。 */
+    /** 回到平常：轨道张开，圆钮飞回起点。 */
     void unlock() {
         state = 0;
         dragging = false;
@@ -125,7 +125,7 @@ final class SlideToConfirm extends Liquid.Animated {
 
     boolean done() { return state == 2; }
 
-    /** 建立時外面的工作已經在跑（畫面重建）：直接停在「執行中」，不再執行 confirm。 */
+    /** 建立时外面的工作已经在跑（画面重建）：直接停在「执行中」，不再执行 confirm。 */
     SlideToConfirm busy() {
         state = 1;
         locked = arrived = greeted = nudged = true;
@@ -136,7 +136,7 @@ final class SlideToConfirm extends Liquid.Animated {
 
     boolean busyNow() { return state == 1; }
 
-    private void describe() { setContentDescription(state == 2 ? doneLabel + "，點兩下停止" : state == 1 ? pendingLabel : label); }
+    private void describe() { setContentDescription(state == 2 ? doneLabel + "，点两下停止" : state == 1 ? pendingLabel : label); }
 
     @Override protected void onMeasure(int w, int hs) { setMeasuredDimension(MeasureSpec.getSize(w), Math.round(h + 2 * my)); }
 
@@ -148,11 +148,11 @@ final class SlideToConfirm extends Liquid.Animated {
 
     private static float smooth(float a, float b, float v) { float t = Liquid.sat((v - a) / (b - a)); return t * t * (3 - 2 * t); }
 
-    // ------------------------------------------------------------ 每一幀
+    // ------------------------------------------------------------ 每一帧
 
     @Override boolean advance(float dt, boolean instant) {
         float goal = locked ? travel : 0;
-        if (dragging) goal = dragGoal < 0 ? pad * dragGoal / (d / 2 - dragGoal) : Math.min(dragGoal, travel);   // 往起點外拉：越拉越緊
+        if (dragging) goal = dragGoal < 0 ? pad * dragGoal / (d / 2 - dragGoal) : Math.min(dragGoal, travel);   // 往起点外拉：越拉越紧
         boolean moving;
         if (instant) {
             x.x = tail.x = goal;
@@ -162,13 +162,13 @@ final class SlideToConfirm extends Liquid.Animated {
             if (dragging) homing = false;
             boolean a = dragging ? Liquid.step(x, goal, 40, .999f, dt) : homing ? Liquid.step(x, goal, 22, .75f, dt) : Liquid.step(x, goal, 14, .75f, dt);
             if (!a) homing = false;
-            boolean open = dragging || Math.abs(x.x - goal) > d * .06f;   // 還沒到：保持透明
+            boolean open = dragging || Math.abs(x.x - goal) > d * .06f;   // 还没到：保持透明
             boolean b = Liquid.step(press, open ? 1 : 0, Liquid.PRESS_W, Liquid.PRESS_Z, dt);
             boolean c = Liquid.step(tail, x.x, 17, .8f, dt);
             boolean e = Liquid.step(swell, dragging ? 1 : 0, 24, .32f, dt);
             moving = a || b || c || e;
         }
-        if (locked && !arrived && !reopening && Math.abs(x.x - travel) <= d * .06f) {   // 到底：執行
+        if (locked && !arrived && !reopening && Math.abs(x.x - travel) <= d * .06f) {   // 到底：执行
             arrived = nudged = true;
             state = 1;
             describe();
@@ -197,18 +197,18 @@ final class SlideToConfirm extends Liquid.Animated {
             marking = a || b || c || f || g;
         }
         if (spin.x > .01f) spinAngle = (spinAngle + dt * 360) % 360;
-        // 平常時每 4.2 秒推圓鈕一下，提示它可以滑，直到第一次碰它
+        // 平常时每 4.2 秒推圆钮一下，提示它可以滑，直到第一次碰它
         long now = System.nanoTime();
         if (!nudged && state == 0 && !dragging && !instant && now - lastNudge > 4_200_000_000L) { lastNudge = now; x.v = 8 * d; moving = true; }
         boolean shimmering = !instant && state == 0 && collapse.x < .3f;   // 文字上的光一直在跑
         return moving || closing || marking || freed || spin.x > .01f || shimmering || !nudged && state == 0;
     }
 
-    /** 算出這一幀的位置和形變（原始碼的 write）。 */
+    /** 算出这一帧的位置和形变（原始码的 write）。 */
     private void write() {
         float p = Liquid.sat(x.x / travel), c = Liquid.sat(collapse.x), r = d / 2;
         off = c * travel;
-        float push = dragging ? 0 : Math.max(0, -x.x);  // 落回起點時撞牆壓扁，手指推只會靠過去
+        float push = dragging ? 0 : Math.max(0, -x.x);  // 落回起点时撞墙压扁，手指推只会靠过去
         squash = Math.min(.2f, 1.15f * push / d);
         shown = Math.max(x.x, -(pad + r * squash));
         speed = Liquid.sat(Math.abs(x.v) / (22 * d));
@@ -222,7 +222,7 @@ final class SlideToConfirm extends Liquid.Animated {
 
     private float rise(float at, float amp, float centre, float reach) { float k = (at - centre) / reach; return amp * (float) Math.exp(-k * k); }
 
-    /** 膠囊形，上下兩條長邊照 rise 鼓起（薄膜）。 */
+    /** 胶囊形，上下两条长边照 rise 鼓起（薄膜）。 */
     private void pill(Path path, float x0, float x1, float top, float bottom, float amp, float centre, float reach) {
         path.reset();
         float R = (bottom - top) / 2;
@@ -241,17 +241,17 @@ final class SlideToConfirm extends Liquid.Animated {
 
     private float left() { return mx; }
 
-    /** 透鏡底下的一切：軌道、文字（加掃光）、填充和填充上的白字。 */
+    /** 透镜底下的一切：轨道、文字（加扫光）、填充和填充上的白字。 */
     private void under(Canvas c) {
         float top = my, bottom = my + h, r = d / 2, centre = left() + pad + shown + r;
         float amp = Math.max(0, swell.x) * .043f * h * (1 + .8f * speed), reach = 1.35f * d / 2;
-        // 軌道
+        // 轨道
         pill(bed, left() + off - lead, left() + travel + h + over, top, bottom, amp, centre, reach);
         paint.setShader(null);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(ui.controlTrack());
         if (sky == null) c.drawPath(bed, paint);
-        // 文字：偏暗，一道光每 2 秒從左掃到右
+        // 文字：偏暗，一道光每 2 秒从左扫到右
         float tx = left() + h + (travel) / 2 + shift, ty = my + h / 2 - (text.ascent() + text.descent()) / 2;
         if (fade > .01f) {
             float wide = text.measureText(label), t = ((System.nanoTime() - shimmer) / 1e9f % 2) / 2;
@@ -261,7 +261,7 @@ final class SlideToConfirm extends Liquid.Animated {
             c.drawText(label, tx, ty, text);
             text.setShader(null);
         }
-        // 狀態文字：在收起的軌道左邊
+        // 状态文字：在收起的轨道左边
         float c1 = Liquid.sat(collapse.x);
         String status = state == 1 ? pendingLabel : state == 2 ? doneLabel : reopening ? doneLabel : "";
         if (!status.isEmpty() && c1 > .4f) {
@@ -271,8 +271,8 @@ final class SlideToConfirm extends Liquid.Animated {
             c.drawText(status, left() + off - lead - 12 * dp, ty, text);
             text.setTextAlign(Paint.Align.CENTER);
         }
-        // 填充：從起點到尾巴，再一條橋接到圓鈕
-        float back = Math.min(0, shown + r * squash);   // 填充從壓扁的圓鈕邊緣開始
+        // 填充：从起点到尾巴，再一条桥接到圆钮
+        float back = Math.min(0, shown + r * squash);   // 填充从压扁的圆钮边缘开始
         float tailAt = Math.max(0, tail.x - off - back), headAt = Math.max(0, shown - off - back), gap = headAt - tailAt;
         float out = Math.max(tailAt, headAt) - .5f;
         show = Liquid.lerp(Liquid.sat(press.x), 1, Liquid.sat(out / (6 * dp)));
@@ -298,7 +298,7 @@ final class SlideToConfirm extends Liquid.Animated {
         paint.setColor(ui.fill);
         paint.setAlpha(Math.round(255 * Liquid.sat(show)));
         c.drawPath(fillPath, paint);
-        if (fade > .01f) {                               // 填充蓋住的文字是白色
+        if (fade > .01f) {                               // 填充盖住的文字是白色
             c.save();
             c.clipPath(fillPath);
             text.setColor(Color.WHITE);
@@ -336,13 +336,13 @@ final class SlideToConfirm extends Liquid.Animated {
         lens.inner = .1f * pc;
         lens.topRefl = .3f * pc;
         lens.caustic = .08f * pc;
-        lens.shadow = .12f * Liquid.lerp(.55f, 1, pc);  // 白色圓鈕平常也有一點投影
+        lens.shadow = .12f * Liquid.lerp(.55f, 1, pc);  // 白色圆钮平常也有一点投影
         lens.shadowSoft = 34 * OPTICS * Liquid.lerp(.6f, 1, pc) * unit;
         lens.shadowOff = 22 * OPTICS * Liquid.lerp(.5f, 1, pc) * unit;
         lens.frostCenter = mix(0xFFFFFFFF, ui.fill, dissolve.x);
         lens.frostEdge = mix(0xFFE9EBEF, ui.fill, dissolve.x);
         painter.draw(c, lens, sky == null ? this::under : this::behind);
-        // 圓鈕上的記號：箭頭彎成勾；執行中換成轉圈
+        // 圆钮上的记号：箭头弯成勾；执行中换成转圈
         int ink = mix(0xFF1D1D1F, 0xFFFFFFFF, Math.max(pc * Liquid.sat(show), dissolve.x));
         float size = 22 * dp, k = morph.x;
         c.save();
@@ -367,7 +367,7 @@ final class SlideToConfirm extends Liquid.Animated {
         c.restore();
     }
 
-    // ------------------------------------------------------------ 手勢
+    // ------------------------------------------------------------ 手势
 
     private boolean onThumb(float at) { float l = left() + pad + x.x; return at >= l - 10 * dp && at <= l + d + 10 * dp; }
 
@@ -378,11 +378,11 @@ final class SlideToConfirm extends Liquid.Animated {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 thumbDown = false;
-                if (state == 2 && collapse.x > .9f) {   // 完成後點圓鈕停止
+                if (state == 2 && collapse.x > .9f) {   // 完成后点圆钮停止
                     thumbDown = Math.abs(at - (left() + pad + x.x + d / 2)) < d;
                     return thumbDown;
                 }
-                if (locked || state != 0 || !onThumb(at)) return false;   // 只有圓鈕能開始滑
+                if (locked || state != 0 || !onThumb(at)) return false;   // 只有圆钮能开始滑
                 nudged = true;
                 dragging = true;
                 grab = at - x.x;
@@ -420,7 +420,7 @@ final class SlideToConfirm extends Liquid.Animated {
     @Override public boolean performClick() {
         super.performClick();
         if (state == 2) { Ui.tick(this); stop.run(); unlock(); }
-        else if (state == 0 && !locked) { nudged = true; locked = true; kick(); }   // 無障礙服務點兩下：直接滑到底
+        else if (state == 0 && !locked) { nudged = true; locked = true; kick(); }   // 无障碍服务点两下：直接滑到底
         return true;
     }
 

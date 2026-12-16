@@ -4,16 +4,16 @@ import android.graphics.*;
 import android.view.View;
 
 /**
- * 軌跡頁和採樣頁的底圖：深藍底、幾團柔光、以輪盤為中心往外擴的同心圓和點陣。
- * 玻璃要有東西可以折射才看得出是玻璃，同心圓穿過玻璃邊緣時會彎。整張是靜止的，
- * 放在硬體圖層裡只畫一次；{@link GlassView.Glass} 認得它，位置沒變就不重錄。
+ * 轨迹页和采样页的底图：深蓝底、几团柔光、以轮盘为中心往外扩的同心圆和点阵。
+ * 玻璃要有东西可以折射才看得出是玻璃，同心圆穿过玻璃边缘时会弯。整张是静止的，
+ * 放在硬体图层里只画一次；{@link GlassView.Glass} 认得它，位置没变就不重录。
  */
 final class HandSky extends View {
     private final float dp;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private float cx = .5f, cy = .5f, from;               // 同心圓的中心（畫面比例）、輪盤半徑（px，圈內不畫）
+    private float cx = .5f, cy = .5f, from;               // 同心圆的中心（画面比例）、轮盘半径（px，圈内不画）
     private float[] dots = {};
-    int version;                                         // 內容變過幾次；玻璃靠它知道要重錄
+    int version;                                         // 内容变过几次；玻璃靠它知道要重录
 
     HandSky(Ui ui) {
         super(ui.c);
@@ -52,7 +52,7 @@ final class HandSky extends View {
         p.setColor(0x2EFFFFFF);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeWidth(2 * dp);
-        c.drawPoints(dots, p);                           // 一次畫完，不是一點一個指令
+        c.drawPoints(dots, p);                           // 一次画完，不是一点一个指令
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.2f * dp);
         float step = 46 * dp, far = (float) Math.hypot(Math.max(x, w - x), Math.max(y, h - y));

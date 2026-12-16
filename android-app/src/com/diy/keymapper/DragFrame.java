@@ -6,15 +6,15 @@ import android.view.VelocityTracker;
 import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 
-/** 接管拖動手勢的容器：側滑返回、下拉關閉面板、拖動標籤列的選取鏡片。 */
+/** 接管拖动手势的容器：侧滑返回、下拉关闭面板、拖动标签列的选取镜片。 */
 final class DragFrame extends FrameLayout {
     interface Drag {
-        /** 一按下就接管，子元件收不到這次觸控。 */
+        /** 一按下就接管，子元件收不到这次触控。 */
         default boolean grab(float x, float y) { return false; }
-        /** 移動超過門檻後決定要不要接管。x、y 是按下的位置。 */
+        /** 移动超过门槛后决定要不要接管。x、y 是按下的位置。 */
         default boolean start(float x, float y, float dx, float dy) { return false; }
         void move(float x, float y, float dx, float dy);
-        /** 速度單位：像素／秒。 */
+        /** 速度单位：像素／秒。 */
         void end(float vx, float vy);
     }
 
@@ -29,7 +29,7 @@ final class DragFrame extends FrameLayout {
     private void track(MotionEvent e) {
         if (vt == null) vt = VelocityTracker.obtain();
         MotionEvent m = MotionEvent.obtain(e);
-        m.setLocation(e.getRawX(), e.getRawY());          // 自己也會被拖動，用螢幕座標算速度
+        m.setLocation(e.getRawX(), e.getRawY());          // 自己也会被拖动，用萤幕座标算速度
         vt.addMovement(m);
         m.recycle();
     }
@@ -65,7 +65,7 @@ final class DragFrame extends FrameLayout {
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (drag == null) return super.onTouchEvent(e);
         int a = e.getActionMasked();
-        if (a == MotionEvent.ACTION_DOWN) {            // 子元件沒接，留著等拖動
+        if (a == MotionEvent.ACTION_DOWN) {            // 子元件没接，留著等拖动
             sx = e.getX(); sy = e.getY(); rx = e.getRawX(); ry = e.getRawY();
             active = drag.grab(sx, sy);
             if (vt != null) vt.clear();

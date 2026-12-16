@@ -54,7 +54,7 @@ static std::wstring header(HINTERNET r, DWORD what)
     return WinHttpQueryHeaders(r, what, nullptr, b, &n, nullptr) ? std::wstring(b) : std::wstring();
 }
 
-// 要一次，接在 out 後面（out 裡已經有的不重下）。回傳 HTTP 狀態碼，0 = 連不上；full = 這次有沒有收完
+// 要一次，接在 out 后面（out 里已经有的不重下）。回传 HTTP 状态码，0 = 连不上；full = 这次有没有收完
 static DWORD get_once(const std::wstring &path, std::vector<uint8_t> &out, std::function<void(long long, long long)> &progress, long long expect, bool &full)
 {
     full = false;
@@ -67,9 +67,9 @@ static DWORD get_once(const std::wstring &path, std::vector<uint8_t> &out, std::
     bool ok = r && WinHttpSendRequest(r, out.empty() ? nullptr : range.c_str(), out.empty() ? 0 : (DWORD)-1, nullptr, 0, 0, 0) && WinHttpReceiveResponse(r, nullptr);
     DWORD code = 0, sz = sizeof code;
     if (ok) WinHttpQueryHeaders(r, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, nullptr, &code, &sz, nullptr);
-    if (code == 206 && header(r, WINHTTP_QUERY_CONTENT_RANGE).compare(0, from.size(), from) != 0) { out.clear(); code = 0; }   // 說是續傳，給的卻不是要的那段
+    if (code == 206 && header(r, WINHTTP_QUERY_CONTENT_RANGE).compare(0, from.size(), from) != 0) { out.clear(); code = 0; }   // 说是续传，给的却不是要的那段
     if (code == 416) { out.clear(); code = 0; }
-    if (code == 200) out.clear();                    // 不支援續傳，從頭給
+    if (code == 200) out.clear();                    // 不支援续传，从头给
     if (code == 200 || code == 206) {
         std::wstring len = header(r, WINHTTP_QUERY_CONTENT_LENGTH);
         long long total = len.empty() ? expect : (long long)out.size() + _wtoi64(len.c_str()), most = expect > 0 ? expect : 4 << 20;
@@ -86,7 +86,7 @@ static DWORD get_once(const std::wstring &path, std::vector<uint8_t> &out, std::
     return code;
 }
 
-// 斷了從斷掉的地方接著下；連續 3 次一點都沒下到才放棄
+// 断了从断掉的地方接著下；连续 3 次一点都没下到才放弃
 std::vector<uint8_t> http_get(const std::wstring &path, std::function<void(long long, long long)> progress, long long expect)
 {
     std::vector<uint8_t> out;
@@ -94,17 +94,17 @@ std::vector<uint8_t> http_get(const std::wstring &path, std::function<void(long 
         size_t had = out.size();
         bool full;
         DWORD code = get_once(path, out, progress, expect, full);
-        if ((long long)out.size() > (expect > 0 ? expect : 4 << 20)) fail(L"下載的檔案大小不對，請稍後再試");
+        if ((long long)out.size() > (expect > 0 ? expect : 4 << 20)) fail(L"下载的档案大小不对，请稍后再试");
         if (full && (expect <= 0 || (long long)out.size() == expect)) return out;
-        if (full) fail(L"下載的檔案大小不對，請稍後再試");
-        if (code >= 400 && code < 500 && code != 408 && code != 429) fail(L"伺服器回應 " + std::to_wstring(code));
+        if (full) fail(L"下载的档案大小不对，请稍后再试");
+        if (code >= 400 && code < 500 && code != 408 && code != 429) fail(L"伺服器回应 " + std::to_wstring(code));
         fails = out.size() > had ? 0 : fails + 1;
-        if (fails >= 3) fail(code && code != 200 && code != 206 ? L"伺服器回應 " + std::to_wstring(code) : std::wstring(L"連不上伺服器，請檢查網路"));
+        if (fails >= 3) fail(code && code != 200 && code != 206 ? L"伺服器回应 " + std::to_wstring(code) : std::wstring(L"连不上伺服器，请检查网路"));
         Sleep(fails ? 1000u << (fails - 1) : 300);
     }
 }
 
-// 格式見 tools/update_sign.py。伺服器被人改了，改出來的清單也過不了這裡
+// 格式见 tools/update_sign.py。伺服器被人改了，改出来的清单也过不了这里
 std::vector<uint8_t> open_signed(const std::vector<uint8_t> &d, std::initializer_list<const char *> keys)
 {
     const size_t HEAD = 5 + 128;
@@ -131,10 +131,10 @@ std::vector<uint8_t> open_signed(const std::vector<uint8_t> &d, std::initializer
     if (h.size() != 64 || !hex(h.c_str(), 32, hash)) return none;
     bool good = false;
     BCRYPT_ALG_HANDLE alg = nullptr;
-    if (BCryptOpenAlgorithmProvider(&alg, BCRYPT_ECDSA_P256_ALGORITHM, nullptr, 0) != 0) { trace("這台電腦不支援 ECDSA P-256"); return none; }
+    if (BCryptOpenAlgorithmProvider(&alg, BCRYPT_ECDSA_P256_ALGORITHM, nullptr, 0) != 0) { trace("这台电脑不支援 ECDSA P-256"); return none; }
     for (const char *k : keys) {
         struct { BCRYPT_ECCKEY_BLOB head; uint8_t xy[64]; } blob = {{BCRYPT_ECDSA_PUBLIC_P256_MAGIC, 32}, {}};
-        static_assert(sizeof blob == 72, "公鑰格式");
+        static_assert(sizeof blob == 72, "公钥格式");
         BCRYPT_KEY_HANDLE key = nullptr;
         if (!hex(k, 64, blob.xy) || BCryptImportKeyPair(alg, nullptr, BCRYPT_ECCPUBLIC_BLOB, &key, (PUCHAR)&blob, sizeof blob, 0) != 0) continue;
         good |= BCryptVerifySignature(key, nullptr, hash, sizeof hash, sig, sizeof sig, 0) == 0;

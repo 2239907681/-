@@ -15,10 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 摺疊說明（liquid-glass 的 glass-accordion.tsx，variant="tiles"）：一疊相連的卡片，點一張就往下展開，
- * 同時和上下的卡片分開 10 dp、相鄰的角變圓。高度、間距、圓角都跟同一個彈簧（剛度 300、阻尼 20，
- * 會超出一點再回來）；內容從 2 px 模糊、全透明，在 0.3 秒內清楚起來；箭頭翻轉 180°。一次只開一張，再點一次收起。
- * 顏色、圖示方塊和字級沿用 APP 的分組清單。
+ * 折叠说明（liquid-glass 的 glass-accordion.tsx，variant="tiles"）：一叠相连的卡片，点一张就往下展开，
+ * 同时和上下的卡片分开 10 dp、相邻的角变圆。高度、间距、圆角都跟同一个弹簧（刚度 300、阻尼 20，
+ * 会超出一点再回来）；内容从 2 px 模糊、全透明，在 0.3 秒内清楚起来；箭头翻转 180°。一次只开一张，再点一次收起。
+ * 颜色、图示方块和字级沿用 APP 的分组清单。
  */
 final class Accordion extends LinearLayout {
     private static final float GAP = 10;
@@ -53,7 +53,7 @@ final class Accordion extends LinearLayout {
         final ImageView arrow;
         final LinearLayout head;
         final String name;
-        float o;                                         // 展開程度，可能超出 0..1（回彈）
+        float o;                                         // 展开程度，可能超出 0..1（回弹）
         boolean open;
         final Spring spring = new Spring((float) (2 * Math.PI / Math.sqrt(300)), (float) (20 / (2 * Math.sqrt(300))), .001f, v -> { o = v; layoutTiles(); });
         android.animation.ValueAnimator fade;
@@ -90,10 +90,10 @@ final class Accordion extends LinearLayout {
 
         void describe() {
             head.setContentDescription(name);
-            if (Build.VERSION.SDK_INT >= 30) head.setStateDescription(open ? "已展開" : "已收合");
+            if (Build.VERSION.SDK_INT >= 30) head.setStateDescription(open ? "已展开" : "已收合");
         }
 
-        void clear(boolean in) {                         // 內容從模糊變清楚，收起時反過來
+        void clear(boolean in) {                         // 内容从模糊变清楚，收起时反过来
             if (fade != null) fade.cancel();
             float from = body.getAlpha();
             fade = android.animation.ValueAnimator.ofFloat(from, in ? 1 : 0);
@@ -113,7 +113,7 @@ final class Accordion extends LinearLayout {
 
     private void toggle(Tile t) {
         boolean open = !t.open;
-        for (Tile x : tiles) if (x != t && x.open) set(x, false);   // 一次只開一張
+        for (Tile x : tiles) if (x != t && x.open) set(x, false);   // 一次只开一张
         set(t, open);
         Ui.tick(t.head);
     }
@@ -128,7 +128,7 @@ final class Accordion extends LinearLayout {
 
     private static float sat(float v) { return Math.max(0, Math.min(1, v)); }
 
-    /** 依每張卡片的展開程度寫入高度、間距和圓角。 */
+    /** 依每张卡片的展开程度写入高度、间距和圆角。 */
     private void layoutTiles() {
         int w = getWidth();
         if (w == 0) { post(this::layoutTiles); return; }
@@ -139,7 +139,7 @@ final class Accordion extends LinearLayout {
             float top = i == 0 ? radius : radius * sat(Math.max(t.o, prev));
             float bottom = i == n - 1 ? radius : radius * sat(Math.max(t.o, next));
             t.bg.setCornerRadii(new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
-            float headBottom = t.o > .02f ? 0 : bottom;  // 按下的灰底只在收起時用到下面的圓角
+            float headBottom = t.o > .02f ? 0 : bottom;  // 按下的灰底只在收起时用到下面的圆角
             t.press.setCornerRadii(new float[]{top, top, top, top, headBottom, headBottom, headBottom, headBottom});
             LayoutParams lp = (LayoutParams) t.getLayoutParams();
             lp.topMargin = i == 0 ? 0 : Math.round(GAP * ui.dp * Math.max(0, Math.min(1.15f, Math.max(t.o, prev))));
@@ -148,14 +148,14 @@ final class Accordion extends LinearLayout {
             t.clip.setVisibility(t.o > .001f ? VISIBLE : GONE);
             if (t.clip.getLayoutParams().height != h) {
                 t.clip.getLayoutParams().height = h;
-                t.clip.requestLayout();                  // 從內容區往上通知：只叫外層的話，卡片會沿用上次量的高度
+                t.clip.requestLayout();                  // 从内容区往上通知：只叫外层的话，卡片会沿用上次量的高度
             }
         }
         requestLayout();
         invalidate();
     }
 
-    /** 收起的相鄰卡片之間畫分隔線（從文字開始），分開時淡掉。 */
+    /** 收起的相邻卡片之间画分隔线（从文字开始），分开时淡掉。 */
     @Override protected void dispatchDraw(Canvas c) {
         super.dispatchDraw(c);
         for (int i = 1; i < tiles.size(); i++) {

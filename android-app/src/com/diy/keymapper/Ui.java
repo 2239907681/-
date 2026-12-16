@@ -16,23 +16,23 @@ import android.widget.*;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
-/** 主畫面和懸浮編輯器共用的顏色與元件。文字都用 sp，跟隨系統字級；可點的東西至少 48dp 高。 */
+/** 主画面和悬浮编辑器共用的颜色与元件。文字都用 sp，跟随系统字级；可点的东西至少 48dp 高。 */
 final class Ui {
     final Context c;
     final float dp;
-    // 以下顏色在各自的卡片底色上，文字對比都在 4.5:1 以上
+    // 以下颜色在各自的卡片底色上，文字对比都在 4.5:1 以上
     final boolean dark;
     final int bg, card, field, text, sub, accent, fill, good, warn, danger, line, glass, glassTop, solid;
-    /** 主畫面（iOS 設定 App 樣式）：素色背景、分組清單，玻璃只用在浮層和控件上；文字不加陰影。懸浮窗不用。 */
+    /** 主画面（iOS 设定 App 样式）：素色背景、分组清单，玻璃只用在浮层和控件上；文字不加阴影。悬浮窗不用。 */
     final boolean flat;
-    final int cell2, ter, track, rowPress;               // 只有 flat 用：二層底色、三級文字、控件軌道、列按下
-    View wall;                                           // 玻璃取樣的背景；null = 只畫靜態玻璃
-    int groupColor;                                      // flat：分組的底色（面板裡用半透明）
-    boolean overGame;                                    // 疊在遊戲上的懸浮窗：玻璃是透明的，系統投影會從玻璃透出來，所以不投影
+    final int cell2, ter, track, rowPress;               // 只有 flat 用：二层底色、三级文字、控件轨道、列按下
+    View wall;                                           // 玻璃取样的背景；null = 只画静态玻璃
+    int groupColor;                                      // flat：分组的底色（面板里用半透明）
+    boolean overGame;                                    // 叠在游戏上的悬浮窗：玻璃是透明的，系统投影会从玻璃透出来，所以不投影
 
     /**
-     * 簡化畫面：不用 RenderEffect、著色器（玻璃只畫靜態的）。上次開 APP 時畫面沒跑起來（白屏卡住）就自動打開，
-     * 有些手機的繪圖驅動處理這些特效會卡死。存在 "boot" 偏好設定裡，設定頁可以關掉。
+     * 简化画面：不用 RenderEffect、著色器（玻璃只画静态的）。上次开 APP 时画面没跑起来（白屏卡住）就自动打开，
+     * 有些手机的绘图驱动处理这些特效会卡死。存在 "boot" 偏好设定里，设定页可以关掉。
      */
     static boolean safe;
     private static boolean safeLoaded;
@@ -50,26 +50,26 @@ final class Ui {
         this.flat = flat;
         loadSafe(c);
         dp = c.getResources().getDisplayMetrics().density;
-        // flat 的顏色照 iOS 的系統色（systemGroupedBackground、secondaryLabel …），文字對比都在 4.5:1 以上
-        bg = dark ? 0xFF000000 : flat ? 0xFFF2F2F7 : 0xFFF5F5F7;
+        // flat 的颜色照 iOS 的系统色（systemGroupedBackground、secondaryLabel …），文字对比都在 4.5:1 以上
+        bg = dark ? 0xFF000000 : flat ? 0xFFF4F6FA : 0xFFF5F5F7;
         card = dark ? 0xFF1C1C1E : 0xFFFFFFFF;
         cell2 = dark ? 0xFF2C2C2E : 0xFFE9E9EE;
         field = dark ? 0xFF303138 : 0xFFEDEDF0;
-        text = dark ? 0xFFFFFFFF : flat ? 0xFF000000 : 0xFF1D1D1F;
-        sub = !flat ? (dark ? 0xFFC0C0C8 : 0xFF6E6E73) : dark ? 0xFF98989F : 0xFF6C6C70;
+        text = dark ? 0xFFFFFFFF : flat ? 0xFF111827 : 0xFF1D1D1F;
+        sub = !flat ? (dark ? 0xFFC0C0C8 : 0xFF6E6E73) : dark ? 0xFF98989F : 0xFF64748B;
         ter = dark ? 0xFF5A5A5F : 0xFFC4C4C7;
         track = dark ? 0x3D787880 : 0x29787880;
         rowPress = dark ? 0xFF3A3A3C : 0xFFD1D1D6;
-        accent = flat ? (dark ? 0xFF3291FF : 0xFF0066D6) : dark ? 0xFF6CB6FF : 0xFF0066D6;   // 文字用（#3291FF 在白底對比不夠）
-        fill = 0xFF3291FF;                               // 主色：開關、滑桿、主要按鈕底色（上面放粗體白字）
+        accent = flat ? (dark ? 0xFF6FDC8C : 0xFF178A4C) : dark ? 0xFF6CB6FF : 0xFF0066D6;   // 文字用
+        fill = 0xFF2FBE70;                               // 主色：开关、滑杆、主要按钮底色（上面放粗体白字）
         good = flat ? (dark ? 0xFF30D158 : 0xFF248A3D) : dark ? 0xFF6FDC8C : 0xFF176B35;
         warn = dark ? 0xFFFFB867 : 0xFF8A4200;
         danger = dark ? 0xFFFF9A92 : 0xFFB3261E;
         line = flat ? (dark ? 0x8C545458 : 0x383C3C43) : dark ? 0x33FFFFFF : 0x1F000000;
         groupColor = card;
-        glass = dark ? 0x000E0F13 : 0x94FFFFFF;          // 卡片：不染色的清玻璃；淺色只用在懸浮窗
-        glassTop = dark ? 0x0A101114 : 0xB3FFFFFF;       // 最上層（標籤列、面板）：約 4% 煙燻
-        solid = dark ? 0xFF1E2027 : 0xFFF2F3F7;          // 做不出玻璃時（舊系統、降低透明度）的不透明底色
+        glass = dark ? 0x000E0F13 : 0x94FFFFFF;          // 卡片：不染色的清玻璃；浅色只用在悬浮窗
+        glassTop = dark ? 0x0A101114 : 0xB3FFFFFF;       // 最上层（标签列、面板）：约 4% 烟熏
+        solid = dark ? 0xFF1E2027 : 0xFFF2F3F7;          // 做不出玻璃时（旧系统、降低透明度）的不透明底色
     }
 
     static boolean night(Context c) {
@@ -85,7 +85,7 @@ final class Ui {
         return g;
     }
 
-    /** iOS 式按壓：按下立刻變暗（或變亮），放開後慢慢淡回。Android 的水波紋不用。 */
+    /** iOS 式按压：按下立刻变暗（或变亮），放开后慢慢淡回。Android 的水波纹不用。 */
     Drawable ripple(int color, float radius) {
         StateListDrawable d = new StateListDrawable();
         int over = dark || color == fill ? 0x2EFFFFFF : 0x17000000;
@@ -96,24 +96,24 @@ final class Ui {
         return d;
     }
 
-    /** 把 v 的背景換成玻璃。radius 為 dp，負值 = 膠囊。 */
+    /** 把 v 的背景换成玻璃。radius 为 dp，负值 = 胶囊。 */
     <T extends View> T glass(T v, float radius, int tint) { return new GlassView.Glass(this, wall, radius, tint).on(v); }
 
-    /** 全透明玻璃（按鈕、圖像框），見 {@link GlassView.Glass#clear}。 */
+    /** 全透明玻璃（按钮、图像框），见 {@link GlassView.Glass#clear}。 */
     <T extends View> T clear(T v, float radius) {
         GlassView.Glass g = new GlassView.Glass(this, wall, radius, glass);
         g.clear = true;
         return g.on(v);
     }
 
-    /** 直接放在背景照片上的字：白色加柔和陰影。 */
+    /** 直接放在背景照片上的字：白色加柔和阴影。 */
     TextView onWall(String s, float sp, boolean bold) {
         TextView t = text(s, sp, Color.WHITE, bold);
         t.setShadowLayer(6 * dp, 0, dp, 0x73000000);
         return t;
     }
 
-    /** 觸覺回饋，像 iOS 選擇切換時的輕敲。 */
+    /** 触觉回馈，像 iOS 选择切换时的轻敲。 */
     static void tick(View v) { v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); }
 
     LinearLayout column() { LinearLayout l = new LinearLayout(c); l.setOrientation(LinearLayout.VERTICAL); return l; }
@@ -127,7 +127,7 @@ final class Ui {
         t.setTextSize(sp);
         t.setTextColor(color);
         if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
-        if (dark && !flat) t.setShadowLayer(3 * dp, 0, dp / 2, 0x99000000);   // 透明玻璃上的字靠陰影和背景分開
+        if (dark && !flat) t.setShadowLayer(3 * dp, 0, dp / 2, 0x99000000);   // 透明玻璃上的字靠阴影和背景分开
         return t;
     }
 
@@ -159,7 +159,7 @@ final class Ui {
         to.addView(v, lp(-1, Math.max(1, px(.75f)), 0));
     }
 
-    /** 全透明的玻璃膠囊按鈕。filled = 這個畫面最主要的動作，一處只放一個，白色粗體字。 */
+    /** 全透明的玻璃胶囊按钮。filled = 这个画面最主要的动作，一处只放一个，白色粗体字。 */
     Button button(String s, boolean filled, Runnable r) {
         Button b = new Button(c, null, 0);
         b.setText(s);
@@ -174,7 +174,7 @@ final class Ui {
         b.setTextColor(filled ? (dark ? Color.WHITE : text) : accent);
         b.setTypeface(filled ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         if (dark && !flat) b.setShadowLayer(3 * dp, 0, dp / 2, 0x99000000);
-        if (flat && filled) {                            // 主要動作：染成主色的玻璃
+        if (flat && filled) {                            // 主要动作：染成主色的玻璃
             b.setTextColor(Color.WHITE);
             b.setTextSize(17);
             glass(b, -1, fill);
@@ -184,7 +184,7 @@ final class Ui {
         return b;
     }
 
-    /** 浮在 {@link HandSky} 上的玻璃按鈕（採樣頁、軌跡頁）：和底欄同一種玻璃，底下的光和紋路透得過來。main = 最主要的動作，淡淡染成主色。 */
+    /** 浮在 {@link HandSky} 上的玻璃按钮（采样页、轨迹页）：和底栏同一种玻璃，底下的光和纹路透得过来。main = 最主要的动作，淡淡染成主色。 */
     Button pane(String s, boolean main, Runnable r) {
         Button b = button(s, false, r);
         b.setTextColor(text);
@@ -194,7 +194,7 @@ final class Ui {
         return pane(b, -1, main ? 0x663291FF : glassTop);
     }
 
-    /** 和底欄（{@link GlassView#floating}）同一種玻璃：最上層的厚度、不模糊，底圖的紋路在邊緣彎折看得最清楚。 */
+    /** 和底栏（{@link GlassView#floating}）同一种玻璃：最上层的厚度、不模糊，底图的纹路在边缘弯折看得最清楚。 */
     <T extends View> T pane(T v, float radius, int tint) {
         GlassView.Glass g = new GlassView.Glass(this, wall, radius, tint);
         g.level = 2;
@@ -203,7 +203,7 @@ final class Ui {
         return g.on(v);
     }
 
-    /** 沒有底色的按鈕，用在清單列和工具列。 */
+    /** 没有底色的按钮，用在清单列和工具列。 */
     Button plain(String s, int color, Runnable r) {
         Button b = button(s, false, r);
         b.setTextColor(color);
@@ -220,7 +220,7 @@ final class Ui {
         return v;
     }
 
-    /** 圖示在上、文字在下，用在標籤列和編輯工具列。 */
+    /** 图示在上、文字在下，用在标签列和编辑工具列。 */
     LinearLayout iconButton(int res, String name, int color, Runnable r) {
         LinearLayout b = column();
         b.setGravity(Gravity.CENTER);
@@ -245,7 +245,7 @@ final class Ui {
         ((TextView) iconButton.getChildAt(1)).setTextColor(color);
     }
 
-    /** iOS 分段控制：選取的白色膠囊用彈簧滑過去。flat 時放進分組清單的一列（標題在上、控件在下）。 */
+    /** iOS 分段控制：选取的白色胶囊用弹簧滑过去。flat 时放进分组清单的一列（标题在上、控件在下）。 */
     void segments(LinearLayout to, String name, String[] names, int selected, IntConsumer pick) {
         if (flat) {
             LinearLayout col = stackRow(to, 0, 0, name, null);
@@ -260,10 +260,10 @@ final class Ui {
         to.addView(segmentControl(names, selected, pick), p);
     }
 
-    /** flat：一列，左邊圖示和名稱，右邊是分段控制。 */
+    /** flat：一列，左边图示和名称，右边是分段控制。 */
     void choice(LinearLayout to, int icon, int color, String name, String[] names, int selected, IntConsumer pick) {
         LinearLayout r = row(to, icon, color, name);
-        // 每格至少 54dp，字長的（如「按一下切換」）照最長的字加留白，不然字會疊在一起
+        // 每格至少 54dp，字长的（如「按一下切换」）照最长的字加留白，不然字会叠在一起
         android.graphics.Paint tp = new android.graphics.Paint();
         tp.setTextSize((flat ? 14 : 15) * c.getResources().getDisplayMetrics().scaledDensity);
         float widest = 0;
@@ -272,10 +272,10 @@ final class Ui {
         r.addView(segmentControl(names, selected, pick), tabsLp(seg * names.length, px(34)));
     }
 
-    /** 分段控制本體：液態玻璃分段選擇。四周有 {@link LiquidTabs#MARGIN} 的留白給膨脹的透鏡，版面用負邊距抵掉。 */
+    /** 分段控制本体：液态玻璃分段选择。四周有 {@link LiquidTabs#MARGIN} 的留白给膨胀的透镜，版面用负边距抵掉。 */
     LiquidTabs segmentControl(String[] names, int selected, IntConsumer pick) { return new LiquidTabs(this, names, selected, pick); }
 
-    /** 放分段控制用的版面參數：內容高 h（px），四周負邊距。 */
+    /** 放分段控制用的版面参数：内容高 h（px），四周负边距。 */
     LinearLayout.LayoutParams tabsLp(int w, int h) {
         int m = px(LiquidTabs.MARGIN);
         LinearLayout.LayoutParams p = lp(w < 0 ? w : w + 2 * m, h + 2 * m, 0);
@@ -283,7 +283,7 @@ final class Ui {
         return p;
     }
 
-    /** 選取膠囊，畫在容器背景上，pos = 第幾格（可以是小數，動畫中）。 */
+    /** 选取胶囊，画在容器背景上，pos = 第几格（可以是小数，动画中）。 */
     static final class Pill extends Drawable {
         private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final int count, color;
@@ -291,14 +291,14 @@ final class Ui {
         private float rimWidth, corner = -1;
         private boolean rimDark;
         private final android.graphics.RectF r = new android.graphics.RectF();
-        float pos, alpha = 1, lift;                      // lift：0 = 平放，1 = 被按住浮起，變成透明的透鏡
+        float pos, alpha = 1, lift;                      // lift：0 = 平放，1 = 被按住浮起，变成透明的透镜
 
         Pill(int count, int color, float inset, float shadow) { this.count = count; this.color = color; this.inset = inset; this.shadow = shadow; }
 
-        /** 加上玻璃邊緣高光。 */
+        /** 加上玻璃边缘高光。 */
         Pill rim(float width, boolean dark) { rimWidth = width; rimDark = dark; return this; }
 
-        /** 圓角（px）；預設是膠囊。 */
+        /** 圆角（px）；预设是胶囊。 */
         Pill corner(float r) { corner = r; return this; }
 
         void set(float pos, float alpha) { this.pos = pos; this.alpha = alpha; invalidateSelf(); }
@@ -308,7 +308,7 @@ final class Ui {
             float w = (b.width() - 2 * inset) / count, l = b.left + inset + pos * w;
             r.set(l, b.top + inset, l + w, b.bottom - inset);
             float up = Math.max(0, lift), gx = r.width() * .08f * up, gy = r.height() * .14f * up;
-            r.inset(-gx, -gy);                           // 浮起時放大
+            r.inset(-gx, -gy);                           // 浮起时放大
             float rad = corner < 0 ? r.height() / 2 : corner * (1 + .3f * up), a = Math.max(0, Math.min(1, alpha));
             paint.setStyle(android.graphics.Paint.Style.FILL);
             if (shadow > 0) {
@@ -339,16 +339,16 @@ final class Ui {
 
     interface FloatSet { void set(float v); }
 
-    /** 滑桿加 −／＋ 微調。log = 對數刻度。live 在拖動中呼叫，done 在放手後呼叫。 */
+    /** 滑杆加 −／＋ 微调。log = 对数刻度。live 在拖动中呼叫，done 在放手后呼叫。 */
     void slider(LinearLayout to, String name, String format, float value, float lo, float hi, boolean log, FloatSet live, Runnable done) {
         slider(to, 0, 0, name, format, value, lo, hi, log, live, done);
     }
 
-    /** icon：flat 時名稱左邊的圖示方塊；-1 = 不畫方塊但和有圖示的列對齊。 */
+    /** icon：flat 时名称左边的图示方块；-1 = 不画方块但和有图示的列对齐。 */
     void slider(LinearLayout to, int icon, int iconColor, String name, String format, float value, float lo, float hi, boolean log, FloatSet live, Runnable done) {
         int steps = log ? 500 : 100;
         TextView label = text("", 16, text, false), shown = null;
-        if (flat) {                                      // iOS：名稱和數值在同一行，滑桿在下面
+        if (flat) {                                      // iOS：名称和数值在同一行，滑杆在下面
             TextView[] v = new TextView[1];
             LinearLayout col = stackRow(to, icon, iconColor, name, v);
             shown = v[0];
@@ -374,12 +374,12 @@ final class Ui {
             LinearLayout.LayoutParams sp = lp(-1, -2, 0);
             sp.topMargin = -px(4);
             sp.bottomMargin = -px(6);
-            sp.leftMargin = sp.rightMargin = -px(20);    // 透鏡伸進列的內距，軌道兩端和文字對齊
+            sp.leftMargin = sp.rightMargin = -px(20);    // 透镜伸进列的内距，轨道两端和文字对齐
             to.addView(s, sp);
             return;
         }
         LinearLayout row = line();
-        int step = log ? 2 : 5;                          // 靈敏度每按一次約 2%
+        int step = log ? 2 : 5;                          // 灵敏度每按一次约 2%
         for (int d = -1; d <= 1; d++) {
             if (d == 0) {
                 LinearLayout.LayoutParams sp = lp(0, -2, 1);
@@ -391,7 +391,7 @@ final class Ui {
             Button b = plain(d < 0 ? "−" : "＋", accent, () -> s.nudge(k));
             b.setTextSize(20);
             b.setPadding(0, 0, 0, 0);
-            b.setContentDescription(name + (d < 0 ? " 減少" : " 增加"));
+            b.setContentDescription(name + (d < 0 ? " 减少" : " 增加"));
             clear(b, -1);
             GlassView.springy(b);
             LinearLayout.LayoutParams bp = lp(px(40), px(40), 0);
@@ -403,12 +403,12 @@ final class Ui {
 
     void toggle(LinearLayout to, String name, String detail, boolean on, Consumer<Boolean> set) { toggle(to, 0, 0, name, detail, on, set); }
 
-    /** icon 不為 0 時左邊加圖示方塊（flat）。整列都能點。 */
+    /** icon 不为 0 时左边加图示方块（flat）。整列都能点。 */
     void toggle(LinearLayout to, int icon, int iconColor, String name, String detail, boolean on, Consumer<Boolean> set) {
         LiquidSwitch s = new LiquidSwitch(this, on, set);
         s.setContentDescription(name);
         LinearLayout.LayoutParams sp = lp(-2, -2, 0);
-        sp.setMargins(0, -px(7), -px(10), -px(7));       // 透鏡的留白伸進列的內距
+        sp.setMargins(0, -px(7), -px(10), -px(7));       // 透镜的留白伸进列的内距
         if (flat) {
             LinearLayout r = row(to, icon, iconColor, name);
             if (detail != null) subtitle(r, detail);
@@ -426,14 +426,14 @@ final class Ui {
         if (detail != null) note(to, detail, sub);
     }
 
-    /** 液態玻璃控件的軌道色。 */
+    /** 液态玻璃控件的轨道色。 */
     int controlTrack() { return flat ? (dark ? 0xFF3A3A3C : 0xFFE3E3E8) : dark ? 0x40FFFFFF : 0x26000000; }
 
     private int track() { return track; }
 
-    // ------------------------------------------------------------ iOS 分組清單（flat）
+    // ------------------------------------------------------------ iOS 分组清单（flat）
 
-    /** 分組清單：圓角底，列之間的分隔線從文字開始畫（列的 tag 是左側縮排 px）。按下的列整列變灰，圓角跟著裁切。 */
+    /** 分组清单：圆角底，列之间的分隔线从文字开始画（列的 tag 是左侧缩排 px）。按下的列整列变灰，圆角跟著裁切。 */
     static final class Group extends LinearLayout {
         private final android.graphics.Paint line = new android.graphics.Paint();
         private final Ui ui;
@@ -462,7 +462,7 @@ final class Ui {
         }
     }
 
-    /** 分組上方的小標題。 */
+    /** 分组上方的小标题。 */
     void header(LinearLayout to, String s) {
         TextView t = text(s, 13, sub, false);
         t.setPadding(px(20), px(22), px(20), px(7));
@@ -470,7 +470,7 @@ final class Ui {
         to.addView(t);
     }
 
-    /** 分組下方的說明。 */
+    /** 分组下方的说明。 */
     TextView footer(LinearLayout to, String s) {
         TextView t = text(s, 13, sub, false);
         t.setPadding(px(20), px(7), px(20), 0);
@@ -479,7 +479,7 @@ final class Ui {
         return t;
     }
 
-    /** 新的一組；header 為 null 時不加標題。 */
+    /** 新的一组；header 为 null 时不加标题。 */
     Group group(LinearLayout to, String header) { return group(to, header, card); }
 
     Group group(LinearLayout to, String header, int color) {
@@ -489,7 +489,7 @@ final class Ui {
         return g;
     }
 
-    /** 彩色圓角方塊裡放白色圖示，像 iOS 設定 App。 */
+    /** 彩色圆角方块里放白色图示，像 iOS 设定 App。 */
     View tile(int res, int color) {
         FrameLayout f = new FrameLayout(c);
         f.setBackground(round(color, 8));
@@ -497,7 +497,7 @@ final class Ui {
         return f;
     }
 
-    /** 一列：圖示（可省略）、名稱，右邊由呼叫者加。點擊時整列變灰。 */
+    /** 一列：图示（可省略）、名称，右边由呼叫者加。点击时整列变灰。 */
     LinearLayout row(LinearLayout to, int icon, int color, String name) {
         LinearLayout r = line();
         r.setMinimumHeight(px(52));
@@ -517,7 +517,7 @@ final class Ui {
         return r;
     }
 
-    /** 名稱下面的小字。 */
+    /** 名称下面的小字。 */
     void subtitle(LinearLayout row, String s) {
         LinearLayout labels = (LinearLayout) row.getChildAt(row.getChildCount() - 1);
         TextView t = text(s, 13, sub, false);
@@ -525,7 +525,7 @@ final class Ui {
         labels.addView(t);
     }
 
-    /** 可點的列：按下變灰，右邊加數值（可為 null）和箭頭。 */
+    /** 可点的列：按下变灰，右边加数值（可为 null）和箭头。 */
     LinearLayout link(LinearLayout to, int icon, int color, String name, View value, Runnable r) {
         LinearLayout row = row(to, icon, color, name);
         if (value != null) {
@@ -538,7 +538,7 @@ final class Ui {
         return row;
     }
 
-    /** iOS 列的按下效果：立刻變灰，放開慢慢淡回。 */
+    /** iOS 列的按下效果：立刻变灰，放开慢慢淡回。 */
     void pressable(View v, Runnable r) {
         StateListDrawable d = new StateListDrawable();
         d.addState(new int[]{android.R.attr.state_pressed}, new android.graphics.drawable.ColorDrawable(rowPress));
@@ -548,7 +548,7 @@ final class Ui {
         v.setClickable(true);
         v.setFocusable(true);
         v.setOnClickListener(x -> { if (v.getParent() instanceof View) ((View) v.getParent()).invalidate(); r.run(); });
-        v.setOnTouchListener((x, e) -> { if (v.getParent() instanceof View) ((View) v.getParent()).invalidate(); return false; });   // 按下時藏起相鄰的分隔線
+        v.setOnTouchListener((x, e) -> { if (v.getParent() instanceof View) ((View) v.getParent()).invalidate(); return false; });   // 按下时藏起相邻的分隔线
     }
 
     ImageView chevron() {
@@ -557,10 +557,10 @@ final class Ui {
         return v;
     }
 
-    /** 名稱在上、內容在下的一列（滑桿、分段控制）。value 不為 null 時右上角放數值，回傳給呼叫者更新。回傳放內容的欄。 */
+    /** 名称在上、内容在下的一列（滑杆、分段控制）。value 不为 null 时右上角放数值，回传给呼叫者更新。回传放内容的栏。 */
     LinearLayout stackRow(LinearLayout to, int icon, int iconColor, String name, TextView[] value) {
         LinearLayout col = column();
-        int in = px(icon != 0 ? 58 : 16);                // 有圖示時名稱和內容都從圖示右邊開始
+        int in = px(icon != 0 ? 58 : 16);                // 有图示时名称和内容都从图示右边开始
         col.setPadding(in, px(11), px(16), px(12));
         col.setClipChildren(false);
         col.setClipToPadding(false);
@@ -584,7 +584,7 @@ final class Ui {
         return col;
     }
 
-    /** 鍵帽：顯示一個鍵盤按鍵。 */
+    /** 键帽：显示一个键盘按键。 */
     TextView keycap(String s) {
         TextView t = text(s, 15, text, true);
         t.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
@@ -598,35 +598,35 @@ final class Ui {
         return t;
     }
 
-    /** 主畫面和編輯器都能調的視角設定。 */
+    /** 主画面和编辑器都能调的视角设定。 */
     void lookSettings(LinearLayout to, Profile p, Runnable changed) {
-        if (flat) {                                      // 分成三組，說明放在每組下面
-            Group g = group(to, "視角", groupColor);
-            slider(g, "水平靈敏度", "%.2f", p.sensX, .05f, 10, true, v -> p.sensX = v, changed);
-            slider(g, "垂直靈敏度", "%.2f", p.sensY, .05f, 10, true, v -> p.sensY = v, changed);
-            footer(to, "快速轉向會卡時，先調高遊戲內的視角靈敏度，再調低這裡。手指滑的距離變短，換手就少。");
+        if (flat) {                                      // 分成三组，说明放在每组下面
+            Group g = group(to, "视角", groupColor);
+            slider(g, "水平灵敏度", "%.2f", p.sensX, .05f, 10, true, v -> p.sensX = v, changed);
+            slider(g, "垂直灵敏度", "%.2f", p.sensY, .05f, 10, true, v -> p.sensY = v, changed);
+            footer(to, "快速转向会卡时，先调高游戏内的视角灵敏度，再调低这里。手指滑的距离变短，换手就少。");
             g = group(to, null, groupColor);
             ((LinearLayout.LayoutParams) g.getLayoutParams()).topMargin = px(20);
-            segments(g, "手指滑到視角區邊緣時", new String[]{"單指", "雙指接力", "單指穩定"}, p.lookMode, k -> { p.lookMode = k; changed.run(); });
-            footer(to, "單指最通用。雙指接力最順，但部分遊戲不支援。視角偶爾不動時用單指穩定。");
+            segments(g, "手指滑到视角区边缘时", new String[]{"单指", "双指接力", "单指稳定"}, p.lookMode, k -> { p.lookMode = k; changed.run(); });
+            footer(to, "单指最通用。双指接力最顺，但部分游戏不支援。视角偶尔不动时用单指稳定。");
             int[] ms = {0, 2, 4, 8};
             int at = 0;
             for (int i = 0; i < ms.length; i++) if (ms[i] == p.touchMs) at = i;
             g = group(to, null, groupColor);
             ((LinearLayout.LayoutParams) g.getLayoutParams()).topMargin = px(20);
-            segments(g, "觸控回報率（次／秒）", new String[]{"1000", "500", "250", "125"}, at, k -> { p.touchMs = ms[k]; changed.run(); });
-            footer(to, "轉視角會卡、換手方式都試過時，調低試試。按下和放開不受影響。");
+            segments(g, "触控回报率（次／秒）", new String[]{"1000", "500", "250", "125"}, at, k -> { p.touchMs = ms[k]; changed.run(); });
+            footer(to, "转视角会卡、换手方式都试过时，调低试试。按下和放开不受影响。");
             return;
         }
-        slider(to, "水平靈敏度", "%.2f", p.sensX, .05f, 10, true, v -> p.sensX = v, changed);
-        slider(to, "垂直靈敏度", "%.2f", p.sensY, .05f, 10, true, v -> p.sensY = v, changed);
-        note(to, "快速轉向會卡時，先調高遊戲內的視角靈敏度，再調低這裡。手指滑的距離變短，換手就少。", sub);
-        segments(to, "手指滑到視角區邊緣時", new String[]{"單指", "雙指接力", "單指穩定"}, p.lookMode, k -> { p.lookMode = k; changed.run(); });
-        note(to, "單指最通用。雙指接力最順，但部分遊戲不支援。視角偶爾不動時用單指穩定。", sub);
+        slider(to, "水平灵敏度", "%.2f", p.sensX, .05f, 10, true, v -> p.sensX = v, changed);
+        slider(to, "垂直灵敏度", "%.2f", p.sensY, .05f, 10, true, v -> p.sensY = v, changed);
+        note(to, "快速转向会卡时，先调高游戏内的视角灵敏度，再调低这里。手指滑的距离变短，换手就少。", sub);
+        segments(to, "手指滑到视角区边缘时", new String[]{"单指", "双指接力", "单指稳定"}, p.lookMode, k -> { p.lookMode = k; changed.run(); });
+        note(to, "单指最通用。双指接力最顺，但部分游戏不支援。视角偶尔不动时用单指稳定。", sub);
         int[] ms = {0, 2, 4, 8};
         int at = 0;
         for (int i = 0; i < ms.length; i++) if (ms[i] == p.touchMs) at = i;
-        segments(to, "觸控回報率（次／秒）", new String[]{"1000", "500", "250", "125"}, at, k -> { p.touchMs = ms[k]; changed.run(); });
-        note(to, "轉視角會卡、換手方式都試過時，調低試試。按下和放開不受影響。", sub);
+        segments(to, "触控回报率（次／秒）", new String[]{"1000", "500", "250", "125"}, at, k -> { p.touchMs = ms[k]; changed.run(); });
+        note(to, "转视角会卡、换手方式都试过时，调低试试。按下和放开不受影响。", sub);
     }
 }

@@ -7,12 +7,12 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.function.Consumer;
 
 /**
- * 液態玻璃開關（liquid-glass 的 controls/Switch.tsx）：白色圓鈕按住或滑過軌道時膨脹成透明玻璃，
- * 折射底下的軌道；可以拖動，快速一甩照甩的方向切換。iOS 26 的比例：64 × 28 dp。
+ * 液态玻璃开关（liquid-glass 的 controls/Switch.tsx）：白色圆钮按住或滑过轨道时膨胀成透明玻璃，
+ * 折射底下的轨道；可以拖动，快速一甩照甩的方向切换。iOS 26 的比例：64 × 28 dp。
  */
 final class LiquidSwitch extends Liquid.Animated {
     private static final float TW = 137, TH = 60, KW = 81, KH = 51, PAD = (TH - KH) / 2, SCALE = 1.55f;
-    private static final float FLICK = .11f, FLICK_MS = 80;   // 放手前 80 ms 內每毫秒移動 0.11 dp 以上算甩
+    private static final float FLICK = .11f, FLICK_MS = 80;   // 放手前 80 ms 内每毫秒移动 0.11 dp 以上算甩
     private final Ui ui;
     private final float u, mx, my, travel;
     private boolean on, pressed, moved;
@@ -32,7 +32,7 @@ final class LiquidSwitch extends Liquid.Animated {
         this.on = on;
         this.listener = listener;
         u = 28 * ui.dp / TH;
-        mx = 10 * ui.dp;                                 // 膨脹的透鏡會伸出軌道，留邊
+        mx = 10 * ui.dp;                                 // 膨胀的透镜会伸出轨道，留边
         my = 7 * ui.dp;
         travel = TW - KW - PAD * 2;
         pos = new Liquid.S(on ? 1 : 0);
@@ -62,7 +62,7 @@ final class LiquidSwitch extends Liquid.Animated {
     @Override boolean advance(float dt, boolean instant) {
         float target = dragPos != null ? dragPos : on ? 1 : 0;
         if (instant) { pos.x = target; pos.v = 0; press.x = pressed ? 1 : 0; press.v = 0; return false; }
-        boolean travelling = dragPos == null && Math.abs(pos.x - target) > .08f;   // 滑過軌道時也膨脹
+        boolean travelling = dragPos == null && Math.abs(pos.x - target) > .08f;   // 滑过轨道时也膨胀
         boolean a = dragPos != null ? Liquid.step(pos, target, 40, 1, dt) : Liquid.step(pos, target, 15, .7f, dt);
         boolean b = Liquid.step(press, pressed || travelling ? 1 : 0, Liquid.PRESS_W, Liquid.PRESS_Z, dt);
         return a || b;
@@ -81,7 +81,7 @@ final class LiquidSwitch extends Liquid.Animated {
         track(c);
         float k = KH * SCALE / 120;
         Liquid.press(lens, press.x, KW, KH, KW * SCALE, KH * SCALE, 1, u, k);
-        lens.radius = Math.min(lens.hx, lens.hy) - 1;   // 一直是膠囊
+        lens.radius = Math.min(lens.hx, lens.hy) - 1;   // 一直是胶囊
         lens.cx = mx + (PAD + KW / 2 + pos.x * travel) * u;
         lens.cy = my + TH * u / 2;
         painter.draw(c, lens, this::track);

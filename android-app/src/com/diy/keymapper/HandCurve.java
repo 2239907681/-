@@ -8,8 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 速度曲線：每條推出的速度（相對自己的最快）細線，平均粗線，最快到最慢的範圍淡色帶。
- * 還沒採樣時畫內建輪盤的速度（mapper.c 的 u²(3−2u)），虛線。深色底用，靜止，只畫一次。
+ * 速度曲线：每条推出的速度（相对自己的最快）细线，平均粗线，最快到最慢的范围淡色带。
+ * 还没采样时画内建轮盘的速度（mapper.c 的 u²(3−2u)），虚线。深色底用，静止，只画一次。
  */
 final class HandCurve extends View {
     private static final int ACCENT = 0xFF3291FF, CYAN = 0xFF5AD8FF, WHITE = 0xFFFFFFFF, SUB = 0xB3FFFFFF;
@@ -19,17 +19,17 @@ final class HandCurve extends View {
     private final float[] mean = new float[Hand.POINTS], lo = new float[Hand.POINTS], hi = new float[Hand.POINTS];
     private final Path path = new Path();
 
-    /** 標題、說明、曲線、兩端的標示排成一欄，四周留白由呼叫者給。hand 為 null 時畫內建輪盤。 */
+    /** 标题、说明、曲线、两端的标示排成一栏，四周留白由呼叫者给。hand 为 null 时画内建轮盘。 */
     static LinearLayout titled(Ui ui, Hand hand) {
         LinearLayout col = ui.column();
-        col.addView(ui.text("速度曲線", 17, WHITE, true));
-        col.addView(ui.text(hand == null ? "虛線是內建輪盤的速度，採樣後換成你的"
-                : "細線是每次推出，粗線是平均 · 最快在行程的 " + Math.round(hand.range(Hand.PUSH, s -> s.peak() * 100)[0]) + "%", 12, SUB, false));
+        col.addView(ui.text("速度曲线", 17, WHITE, true));
+        col.addView(ui.text(hand == null ? "虚线是内建轮盘的速度，采样后换成你的"
+                : "细线是每次推出，粗线是平均 · 最快在行程的 " + Math.round(hand.range(Hand.PUSH, s -> s.peak() * 100)[0]) + "%", 12, SUB, false));
         LinearLayout.LayoutParams p = Ui.lp(-1, 0, 1);
         p.topMargin = p.bottomMargin = ui.px(6);
         col.addView(new HandCurve(ui, hand), p);
         LinearLayout ends = ui.line();
-        ends.addView(ui.text("開始", 12, SUB, false), Ui.lp(0, -2, 1));
+        ends.addView(ui.text("开始", 12, SUB, false), Ui.lp(0, -2, 1));
         ends.addView(ui.text("推到底", 12, SUB, false));
         col.addView(ends);
         return col;
@@ -39,7 +39,7 @@ final class HandCurve extends View {
         super(ui.c);
         this.ui = ui;
         setLayerType(LAYER_TYPE_HARDWARE, null);
-        setContentDescription(hand == null ? "內建輪盤的速度曲線" : "你推輪盤的速度曲線");
+        setContentDescription(hand == null ? "内建轮盘的速度曲线" : "你推轮盘的速度曲线");
         List<Hand.Stroke> ss = new ArrayList<>();
         if (hand != null) for (Hand.Stroke s : hand.strokes) if (s.type == Hand.PUSH) ss.add(s);
         int n = Hand.POINTS;
@@ -56,7 +56,7 @@ final class HandCurve extends View {
     private float y(float a) { float b = getHeight() - 4 * ui.dp; return b - a * (b - 6 * ui.dp); }
     private float x(float k) { return getWidth() * k / Hand.POINTS; }
 
-    /** 0、各點、終點 0 連成平滑曲線（中點二次曲線）。 */
+    /** 0、各点、终点 0 连成平滑曲线（中点二次曲线）。 */
     private void smooth(float[] a) {
         int n = a.length;
         path.reset();

@@ -8,7 +8,7 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.view.View;
 
-/** 燒錄頁的動畫元件：步驟條（下載 → 連接 → … → 重開）和進度條。 */
+/** 烧录页的动画元件：步骤条（下载 → 连接 → … → 重开）和进度条。 */
 final class FlashViews {
     private FlashViews() {}
 
@@ -22,15 +22,15 @@ final class FlashViews {
     }
 
     /**
-     * 六個圓點連成一條線。主色的線用彈簧追著目前進度；做完的點填滿主色、筆畫畫出勾，彈一下；
-     * 進行中的點外面有一圈呼吸的光；失敗的點變紅色驚嘆號。
+     * 六个圆点连成一条线。主色的线用弹簧追著目前进度；做完的点填满主色、笔画画出勾，弹一下；
+     * 进行中的点外面有一圈呼吸的光；失败的点变红色惊叹号。
      */
     static final class Steps extends View {
         private final Ui ui;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), t = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path mark = new Path();
         private final Spring pos;
-        private final float[] pop = new float[Flash.STEPS.length];   // 每個點變成「完成」的時刻（毫秒），0 = 還沒
+        private final float[] pop = new float[Flash.STEPS.length];   // 每个点变成「完成」的时刻（毫秒），0 = 还没
         private int state = Flash.IDLE, step;
         private float shown;
         private final long born = android.os.SystemClock.uptimeMillis();
@@ -41,7 +41,7 @@ final class FlashViews {
             t.setTextAlign(Paint.Align.CENTER);
             t.setTextSize(12 * ui.c.getResources().getDisplayMetrics().scaledDensity);
             pos = new Spring(.55f, .9f, .001f, v -> { shown = v; invalidate(); });
-            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);   // 文字說明在卡片標題裡
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);   // 文字说明在卡片标题里
         }
 
         void set(int state, int step, float fraction) {
@@ -64,7 +64,7 @@ final class FlashViews {
             float r = ui.px(13), y = r, w = getWidth(), gap = (w - 2 * r) / (n - 1);
             long now = android.os.SystemClock.uptimeMillis();
             boolean animating = false;
-            // 底線和主色線
+            // 底线和主色线
             p.setStyle(Paint.Style.FILL);
             p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeWidth(ui.px(3));
@@ -78,7 +78,7 @@ final class FlashViews {
                 if (d && pop[i] == 0) pop[i] = now;
                 if (!d) pop[i] = 0;
                 float k = 1;
-                if (d) {                                 // 完成時彈一下：放大 18% 再回來
+                if (d) {                                 // 完成时弹一下：放大 18% 再回来
                     float e = (now - pop[i]) / 320f;
                     if (e < 1) { k = 1 + .18f * (float) Math.sin(Math.PI * e) * (1 - e); animating = true; }
                 }
@@ -103,7 +103,7 @@ final class FlashViews {
                 p.setStrokeCap(Paint.Cap.ROUND);
                 p.setStrokeJoin(Paint.Join.ROUND);
                 p.setStrokeWidth(ui.px(2));
-                if (d) {                                 // 勾：跟著彈出時一筆畫完
+                if (d) {                                 // 勾：跟著弹出时一笔画完
                     float e = Math.min(1, (now - pop[i]) / 260f);
                     mark.reset();
                     float s = rr / 13;
@@ -132,13 +132,13 @@ final class FlashViews {
         }
     }
 
-    /** 進度條：寬度用彈簧追；不知道進度時一道光在軌道上來回掃；完成變綠、失敗變紅（顏色漸變）。 */
+    /** 进度条：宽度用弹簧追；不知道进度时一道光在轨道上来回扫；完成变绿、失败变红（颜色渐变）。 */
     static final class Bar extends View {
         private final Ui ui;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
         private final Spring value, tint;
-        private float shown, color;                       // color：0 主色、1 綠、-1 紅
+        private float shown, color;                       // color：0 主色、1 绿、-1 红
         private boolean sweeping;
         private final long born = android.os.SystemClock.uptimeMillis();
 
@@ -174,7 +174,7 @@ final class FlashViews {
                 p.setColor(fill);
                 c.drawRoundRect(rect, rad, rad, p);
             }
-            if (sweeping) {                              // 掃過的光
+            if (sweeping) {                              // 扫过的光
                 float ph = ((android.os.SystemClock.uptimeMillis() - born) % 1300) / 1300f, band = w * .35f;
                 float x = -band + (w + band) * ph;
                 p.setShader(new LinearGradient(x, 0, x + band, 0, new int[]{alpha(fill, 0), alpha(fill, .75f), alpha(fill, 0)}, null, Shader.TileMode.CLAMP));
