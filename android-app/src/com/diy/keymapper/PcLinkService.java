@@ -125,7 +125,7 @@ public class PcLinkService extends Service {
     private Notification notification(String text) {
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.icon)
-                .setContentTitle("神映王座")
+                .setContentTitle("神映")
                 .setContentText(text)
                 .setOngoing(true)
                 .build();

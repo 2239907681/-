@@ -2937,7 +2937,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show)
     typedef LONG(WINAPI * VerFn)(OSVERSIONINFOW *);
     VerFn rtl_ver = (VerFn)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "RtlGetVersion");
     if (rtl_ver) rtl_ver(&ver);
-    trace("神映王座 %ls 启动，Windows %lu.%lu.%lu", APP_VERSION, ver.dwMajorVersion, ver.dwMinorVersion, ver.dwBuildNumber);
+    trace("神映 %ls 启动，Windows %lu.%lu.%lu", APP_VERSION, ver.dwMajorVersion, ver.dwMinorVersion, ver.dwBuildNumber);
     bool went_back = update::after_restart(GetCommandLineW());
     HANDLE one = CreateMutexW(nullptr, TRUE, L"CHYKeymapperPC");
     if (GetLastError() == ERROR_ALREADY_EXISTS) {   // 已经开著：叫出原本的视窗；找不到视窗（上次卡住了）就照常启动
@@ -2957,6 +2957,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show)
     wc.hInstance = inst;
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1));
+    wc.hIconSm = wc.hIcon;
     wc.lpszClassName = L"CHYKeymapperPC";
     RegisterClassExW(&wc);
 

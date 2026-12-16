@@ -29,7 +29,7 @@ public class ApkProvider extends ContentProvider {
         MatrixCursor c = new MatrixCursor(cols, 1);
         Object[] row = new Object[cols.length];
         for (int i = 0; i < cols.length; i++)
-        row[i] = OpenableColumns.DISPLAY_NAME.equals(cols[i]) ? "神映王座.apk" : OpenableColumns.SIZE.equals(cols[i]) ? f.length() : null;
+        row[i] = OpenableColumns.DISPLAY_NAME.equals(cols[i]) ? "神映.apk" : OpenableColumns.SIZE.equals(cols[i]) ? f.length() : null;
         c.addRow(row);
         return c;
     }
