@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="sky">#081022</color>
+    <color name="app_icon_bg">#0A0D19</color>
     <color name="bg">#F5F5F7</color>
     <color name="accent">#0066D6</color>
     <color name="alert">#FFFFFF</color>

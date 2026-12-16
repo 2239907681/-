@@ -135,7 +135,7 @@ def write_manifest(out, fw_a, fw_b, fw_build, fw_app, fw_version):
         "id": "esp32-b",
         "name": "ESP32-B 觸控輸出端（S3-B，Android／iPhone 通用）",
         "version": fw_version,
-        "description": "由延迟键鼠映射私人分支從公開源碼建置的 S3-B 固件。",
+        "description": "由神映王座私人分支從公開源碼建置的 S3-B 固件。",
         "builds": [{
             "chipFamily": "ESP32-S3",
             "parts": [{
@@ -150,7 +150,7 @@ def write_manifest(out, fw_a, fw_b, fw_build, fw_app, fw_version):
         "id": "esp32-a",
         "name": "ESP32-A 鍵鼠輸入端（S3-A）",
         "version": fw_version,
-        "description": "由延迟键鼠映射私人分支從公開源碼建置的 S3-A 固件。",
+        "description": "由神映王座私人分支從公開源碼建置的 S3-A 固件。",
         "builds": [{
             "chipFamily": "ESP32-S3",
             "parts": [{
@@ -185,7 +185,7 @@ def main():
     notes = o.notes
     if o.notes_file:
         notes = o.notes_file.read_text("utf-8").strip()
-    notes = notes.strip() or "延迟键鼠映射更新"
+    notes = notes.strip() or "神映王座更新"
 
     wver, wcode, release_path = windows_version()
     aver, acode, asdk = android_version()

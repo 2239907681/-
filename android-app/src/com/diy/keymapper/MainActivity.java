@@ -232,7 +232,7 @@ public class MainActivity extends Activity implements UsbLink.Listener {
         bar.setBackgroundColor(ui.bg);
         LinearLayout row = ui.line();
         row.setPadding(ui.px(20), 0, ui.px(14), 0);
-        TextView t = ui.text("延迟键鼠映射", 20, ui.text, true);
+        TextView t = ui.text("神映王座", 20, ui.text, true);
         row.addView(t, Ui.lp(0, -2, 1));
         TextView help = ui.text("?", 18, ui.sub, true);
         help.setGravity(Gravity.CENTER);
@@ -1410,7 +1410,7 @@ public class MainActivity extends Activity implements UsbLink.Listener {
         String web = quark ? "用夸克网盘下载" : "用浏览器下载";
         if (!web.contentEquals(updateWeb.getText())) updateWeb.setText(web);
         String hint = update.state == Update.FAILED ? update.error + (quark ? "。\n也可以用夸克网盘下载，里面永远是最新版" : "")
-                       : ready ? "系统询问时，请允许「延迟键鼠映射」安装应用程式。键位和设定都会保留。" : "从 GitHub Releases 下载。键位和设定都会保留。";
+                       : ready ? "系统询问时，请允许「神映王座」安装应用程式。键位和设定都会保留。" : "从 GitHub Releases 下载。键位和设定都会保留。";
         if (!hint.contentEquals(updateHint.getText())) updateHint.setText(hint);
         updateHint.setTextColor(update.state == Update.FAILED ? ui.danger : veilSub());
         updateLater.setVisibility(update.forced() ? View.GONE : View.VISIBLE);

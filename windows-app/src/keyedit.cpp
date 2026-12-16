@@ -1,7 +1,7 @@
 // 电脑端「键位」页的局域网服务和协议状态机（不做界面、不解码图片、不用第三方 JSON）。
 //
 // 协议和手机端 android-app/src/com/diy/keymapper/PcLink.java、PcLinkService.java 完全对应：
-//   UDP 47820：手机广播 ASCII "KMSCREEN1"，电脑回 {"proto":1,"port":47821,"name":"延迟键鼠映射"}
+//   UDP 47820：手机广播 ASCII "KMSCREEN1"，电脑回 {"proto":1,"port":47821,"name":"神映王座"}
 //   TCP 47821：每帧 = 4 字节小端负载长度 + 1 字节类型 + 负载
 //     HELLO(1) → 电脑等到 UI 调 accept()/reject() → ACCEPT(6) / REJECT(7)
 //     手机再发 PROFILE(2) 和 SHOT(3)（顺序不定），之后每 9 秒发 PING(8)，电脑回 PONG(9)

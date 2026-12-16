@@ -284,5 +284,5 @@ jobs:
           set -euo pipefail
           gh release create "$TAG" dist/* \
             --target "$GITHUB_SHA" \
-            --title "延迟键鼠映射 $TAG" \
+            --title "神映王座 $TAG" \
             --notes-file release-notes.txt

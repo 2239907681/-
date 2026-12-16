@@ -299,8 +299,8 @@ public class OverlayService extends Service implements UsbLink.Listener {
         usb = UsbLink.get(this);
         store = Store.get(this);
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        nm.createNotificationChannel(new NotificationChannel("run", "延迟键鼠映射", NotificationManager.IMPORTANCE_LOW));
-        startForeground(1, new Notification.Builder(this, "run").setSmallIcon(R.drawable.icon).setContentTitle("延迟键鼠映射 执行中")
+        nm.createNotificationChannel(new NotificationChannel("run", "神映王座", NotificationManager.IMPORTANCE_LOW));
+        startForeground(1, new Notification.Builder(this, "run").setSmallIcon(R.drawable.icon).setContentTitle("神映王座 执行中")
                 .addAction(action("打开/关闭编辑", EDIT, 1)).addAction(action("停止", STOP, 2)).build());
         showBubble();
         usb.add(this);

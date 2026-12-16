@@ -1,10 +1,10 @@
-# 延迟键鼠映射（私人分支）
+# 神映王座（私人分支）
 
-这是基于 [esp32-keymapper](https://github.com/Gzzsfs/esp32-keymapper)（GPL-3.0）的私人分支，保留原有硬件协议、手机串联、固件烧录和更新功能，并把显示名称改成「延迟键鼠映射」。
+这是基于 [esp32-keymapper](https://github.com/Gzzsfs/esp32-keymapper)（GPL-3.0）的私人分支，保留原有硬件协议、手机串联、固件烧录和更新功能，并把显示名称改成「神映王座」。
 
 ## 和上游的差异
 
-- Windows 窗口标题/顶栏、Android 启动器名称、固件网页标题：改为「延迟键鼠映射」。内部注册表键、互斥量、窗口类、APP 包名、USB 识别码、热点前缀和串口协议都没有改。
+- Windows 窗口标题/顶栏、Android 启动器名称、固件网页标题：改为「神映王座」。内部注册表键、互斥量、窗口类、APP 包名、USB 识别码、热点前缀和串口协议都没有改。
 - 更新地址改为 **GitHub Releases**：`https://github.com/<owner>/<repo>/releases/latest/download/`。
 - 更新清单和 APK 改用本分支自己的签名密钥。
 - 新增 `.github/workflows/release.yml`，由 GitHub Actions 构建三端并生成发布文件。
