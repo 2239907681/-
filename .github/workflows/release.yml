@@ -286,3 +286,22 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "神映 $TAG" \
             --notes-file release-notes.txt
+
+      - name: Label app assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          REL_ID=$(gh api "repos/${GH_REPO}/releases/tags/${TAG}" --jq .id)
+          for row in "shenying.exe:神映.exe" "shenying.apk:神映.apk"; do
+            asset="${row%%:*}"
+            label="${row#*:}"
+            ID=$(gh api "repos/${GH_REPO}/releases/${REL_ID}/assets" --jq ".[] | select(.name == \"${asset}\") | .id")
+            if [ -z "$ID" ]; then
+              echo "missing release asset: ${asset}" >&2
+              exit 1
+            fi
+            gh api --method PATCH "repos/${GH_REPO}/releases/assets/${ID}" -f "label=${label}" >/dev/null
+          done

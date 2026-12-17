@@ -11,8 +11,8 @@
 產物：
   update.signed              簽名的更新清單（ECDSA P-256）
   manifest.json              固件庫清單
-  神映.exe
-  神映.apk
+  shenying.exe（Release 标签：神映.exe）
+  shenying.apk（Release 标签：神映.apk）
   esp32-a-full.bin / esp32-b-full.bin
   SHA256SUMS.txt
 """
@@ -26,7 +26,6 @@ import time
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -208,8 +207,8 @@ def main():
 
     out = o.out
     out.mkdir(parents=True, exist_ok=True)
-    win_name = "神映.exe"
-    apk_name = "神映.apk"
+    win_name = "shenying.exe"
+    apk_name = "shenying.apk"
     shutil.copyfile(o.exe, out / win_name)
     shutil.copyfile(o.apk, out / apk_name)
     shutil.copyfile(o.fw_a, out / "esp32-a-full.bin")
@@ -224,7 +223,7 @@ def main():
             "version": wver,
             "min": o.min_windows,
             "rollout": o.rollout,
-            "path": quote(win_name),
+            "path": win_name,
             "size": (out / win_name).stat().st_size,
             "sha256": win_sha,
             "notes": notes,
@@ -234,7 +233,7 @@ def main():
             "version": aver,
             "min": o.min_android,
             "rollout": o.rollout,
-            "path": quote(apk_name),
+            "path": apk_name,
             "size": (out / apk_name).stat().st_size,
             "sha256": apk_sha,
             "notes": notes,
