@@ -13,8 +13,8 @@
 #include <string>
 #include <vector>
 
-#define APP_VERSION L"1.5.1"
-#define APP_BUILD 10501             // 主×10000＋次×100＋修，和伺服器 update.json 的 code、min 比
+#define APP_VERSION L"1.5.2"
+#define APP_BUILD 10502             // 主×10000＋次×100＋修，和伺服器 update.json 的 code、min 比
 #define NEED_FW 2026121402          // 这版程式需要的 S3-B 固件（touch-side/main/version.h 的 FW_BUILD）
 #define APP_NOTICE L"本软件仅供学习"
 

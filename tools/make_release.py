@@ -11,8 +11,8 @@
 產物：
   update.signed              簽名的更新清單（ECDSA P-256）
   manifest.json              固件庫清單
-  delay-keymapper-pc-<ver>.exe
-  delay-keymapper-android-<ver>.apk
+  神映.exe
+  神映.apk
   esp32-a-full.bin / esp32-b-full.bin
   SHA256SUMS.txt
 """
@@ -26,6 +26,7 @@ import time
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -207,8 +208,8 @@ def main():
 
     out = o.out
     out.mkdir(parents=True, exist_ok=True)
-    win_name = f"delay-keymapper-pc-{wver}.exe"
-    apk_name = f"delay-keymapper-android-{aver}.apk"
+    win_name = "神映.exe"
+    apk_name = "神映.apk"
     shutil.copyfile(o.exe, out / win_name)
     shutil.copyfile(o.apk, out / apk_name)
     shutil.copyfile(o.fw_a, out / "esp32-a-full.bin")
@@ -223,7 +224,7 @@ def main():
             "version": wver,
             "min": o.min_windows,
             "rollout": o.rollout,
-            "path": win_name,
+            "path": quote(win_name),
             "size": (out / win_name).stat().st_size,
             "sha256": win_sha,
             "notes": notes,
@@ -233,7 +234,7 @@ def main():
             "version": aver,
             "min": o.min_android,
             "rollout": o.rollout,
-            "path": apk_name,
+            "path": quote(apk_name),
             "size": (out / apk_name).stat().st_size,
             "sha256": apk_sha,
             "notes": notes,
@@ -252,7 +253,7 @@ def main():
     (out / "update.signed").write_bytes(sealed)
 
     sums = [f"{sha256_file(p)}  {p.name}" for p in sorted(out.iterdir()) if p.is_file() and p.name != "SHA256SUMS.txt"]
-    (out / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n", "ascii")
+    (out / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n", "utf-8")
 
     print(f"Windows {wver} ({wcode}) -> {win_name}")
     print(f"Android {aver} ({acode}) -> {apk_name}")
