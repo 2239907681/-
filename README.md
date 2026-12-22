@@ -263,7 +263,7 @@ Android 接上 HDMI 顯示器後，會把外接的 USB 觸控螢幕從「手機�
 - 需要 Windows 10 以上。沒有程式碼簽章，Windows 可能提示來源不明；程式會攔截鍵盤，防毒軟體也可能誤報。
 - **1.2.0（2026-12-09，待在 Windows 實測）**：
   - 不用 Windows 的標題列：`WM_NCCALCSIZE` 把整個視窗當內容，標題列自己畫（程式名、「控制／燒錄」分段選擇、縮小和關閉的圓鈕）；空白處由 `WM_NCHITTEST` 回 `HTCAPTION` 拖動，上下緣可拉高。陰影和 Windows 11 的圓角交給 DWM。
-  - 「燒錄」頁：和 APP 同一個固件庫、同樣的自動／更新／全量判斷，ROM 協議在 `windows-app/src/flash.cpp`（WinHTTP 下載、bcrypt 算 SHA-256／MD5）。經 COM 口用 DTR／RTS 進下載模式，換到 460800 寫入（不行就留在 115200）；Windows 沒有內建 zlib，用不壓縮的 FLASH_BEGIN／FLASH_DATA。按住 BOOT 插上 USB 口的 S3-B（303A:1001）也會被找到。燒錄時連線執行緒送出全部放開後讓出串口，燒完自動連回。固件快取在 `%LOCALAPPDATA%\CHY-keymapper`。
+  - 「燒錄」頁：和 APP 同一個固件庫；Windows 版 1.3.5 起（神映 1.5.3）一律從 0x0 整片寫入完整固件，移除自動／更新／全量選項，鍵位、Wi-Fi 和手機模式會清空。只接受 offset 0 的完整固件；接上的板子和選的型號不同時第一次只提醒，同一塊板再滑一次才寫入。ROM 協議在 `windows-app/src/flash.cpp`（WinHTTP 下載、bcrypt 算 SHA-256／MD5）。經 COM 口用 DTR／RTS 進下載模式，換到 460800 寫入（不行就留在 115200）；Windows 沒有內建 zlib，用不壓縮的 FLASH_BEGIN／FLASH_DATA。按住 BOOT 插上 USB 口的 S3-B（303A:1001）也會被找到。燒錄時連線執行緒送出全部放開後讓出串口，燒完自動連回。固件快取在 `%LOCALAPPDATA%\CHY-keymapper`。
 
 ## iOS 模式（2026-12-09，實驗中）
 

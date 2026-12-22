@@ -28,7 +28,7 @@
 #include "usb_pairs.h"
 
 #define DEFAULT_PASS "chylab123"
-#define TX_POWER     34          // 單位 0.25 dBm = 8.5 dBm：同一個房間夠用，少耗手機的電、少發熱
+#define TX_POWER     68          // 單位 0.25 dBm = 17 dBm：原本 8.5 dBm 在擴展塢／線材旁易掉 EAPOL 握手包致 iPhone「無法加入網路」；打遊戲時 Wi-Fi 關閉不耗電
 #define KEY_RING     64
 #define BOOT_GPIO    0           // 開發板的 BOOT 鍵；開機後可當普通按鍵，只有插電時按住才會進燒錄模式
 #define IDLE_OFF_MS  (5 * 60 * 1000)
@@ -90,9 +90,21 @@ static esp_err_t send_json(httpd_req_t *r, const char *s)
     return httpd_resp_sendstr(r, s);
 }
 
-// 其他網址一律轉到編輯頁，打錯大小寫或只打 IP 也進得來
+static bool is_icon_uri(const char *u)
+{
+    if (!u) return false;
+    size_t n = strlen(u), q = strcspn(u, "?");
+    if (q < n) n = q;
+    return n >= 4 && (!memcmp(u + n - 4, ".ico", 4) || !memcmp(u + n - 4, ".png", 4));
+}
+
+// 其他網址一律轉到編輯頁，打錯大小寫或只打 IP 也進得來；Safari 自動請求的圖示回 204，免得重傳整份 HTML 擠爆連線
 static esp_err_t not_found(httpd_req_t *r, httpd_err_code_t err)
 {
+    if (is_icon_uri(r->uri)) {
+        httpd_resp_set_status(r, "204 No Content");
+        return httpd_resp_send(r, NULL, 0);
+    }
     httpd_resp_set_status(r, "302 Found");
     httpd_resp_set_hdr(r, "Location", "/CHY.html");
     return httpd_resp_send(r, NULL, 0);
@@ -109,6 +121,8 @@ static esp_err_t get_profile(httpd_req_t *r)
     httpd_resp_set_type(r, "application/octet-stream");
     httpd_resp_set_hdr(r, "Cache-Control", "no-store");
     httpd_resp_set_hdr(r, "X-Rev", hdr);
+    // 空白板的預設視角和鍵位一起回覆，不依賴 /api/info 與 /api/profile 的抵達順序。
+    if (!n) httpd_resp_set_hdr(r, "X-Look-Mode", usb_ios() ? "1" : "0");
     return httpd_resp_send(r, (const char *)buf, n);
 }
 
@@ -180,7 +194,11 @@ static esp_err_t get_poll(httpd_req_t *r)
     static char out[1024];
     uint8_t rev[2];
     app_profile_rev(rev);
-    int n = snprintf(out, sizeof out, "{\"f\":%u,\"a\":%u,\"r\":%u,\"w\":%u,\"s\":%lu,\"k\":[", app_on_flags(), app_on_diag(), rev[0], rev[1], (unsigned long)count);
+    // p：手機 0 沒連上、1 連上、2 連過但沒動靜；n：手機收走幾筆觸控；q：自動重接幾次
+    int state = usb_phone_state();
+    uint32_t count_n = usb_touch_reports();
+    unsigned cuts = usb_phone_cuts();
+    int n = snprintf(out, sizeof out, "{\"f\":%u,\"a\":%u,\"p\":%d,\"n\":%lu,\"q\":%u,\"i\":%d,\"r\":%u,\"w\":%u,\"s\":%lu,\"k\":[", app_on_flags(), app_on_diag(), state, (unsigned long)count_n, cuts, usb_ios(), rev[0], rev[1], (unsigned long)count);
     for (uint32_t i = 0; i < count - from; i++)
         n += snprintf(out + n, sizeof out - n, "%s[%u,%u]", i ? "," : "", keys[i][0], keys[i][1]);
     touch_t t[MAPPER_SLOTS];
@@ -201,16 +219,20 @@ static esp_err_t get_poll(httpd_req_t *r)
 
 static esp_err_t get_info(httpd_req_t *r)
 {
-    char out[640];
+    char out[896];
     unsigned opts = app_usb_options();
     uint32_t d[6];
-    uint16_t gx, gy;
+    uint16_t gx, gy, jc[8];
+    uint8_t js;
     app_diag(d);
     app_get_dummy(&gx, &gy);
-    snprintf(out, sizeof out, "{\"ssid\":\"%s\",\"pair\":%d,\"pairs\":%u,\"ids\":\"%04X:%04X\",\"maker\":%d,\"iface\":%d,\"revision\":%d,\"manufacturer\":\"%s\",\"interface\":\"%s\",\"bcd\":\"0x%04X\",\"rename\":%d,\"product\":\"%s\",\"fresh\":%d,\"sn\":\"%s\",\"ios\":%d,\"dummy\":[%.4f,%.4f],\"format\":%d,\"drops\":%lu,\"aboots\":%lu,\"appgaps\":%lu,\"longest\":%lu,\"crc\":%lu,\"aerr\":%lu,\"up\":%lu}",
+    app_get_joy_cfg(&js, jc);
+    snprintf(out, sizeof out, "{\"ssid\":\"%s\",\"pair\":%d,\"pairs\":%u,\"ids\":\"%04X:%04X\",\"maker\":%d,\"iface\":%d,\"revision\":%d,\"manufacturer\":\"%s\",\"interface\":\"%s\",\"bcd\":\"0x%04X\",\"rename\":%d,\"product\":\"%s\",\"fresh\":%d,\"sn\":\"%s\",\"ios\":%d,\"dummy\":[%.4f,%.4f],\"retap\":%u,\"joy\":%u,\"joycfg\":[%u,%u,%u,%u,%u,%u,%u,%u],\"format\":%d,\"drops\":%lu,\"aboots\":%lu,\"appgaps\":%lu,\"longest\":%lu,\"crc\":%lu,\"aerr\":%lu,\"up\":%lu}",
              ssid, !!(opts & ID_BIT(ID_PAIR)), (unsigned)USB_PAIR_COUNT, (unsigned)usb_vid(), (unsigned)usb_pid(), !!(opts & ID_BIT(ID_MAKER)), !!(opts & ID_BIT(ID_INTERFACE)), !!(opts & ID_BIT(ID_REVISION)),
              usb_maker(), usb_interface_name(), (unsigned)usb_device_revision(),
-             !!(opts & ID_BIT(ID_PRODUCT)), usb_product(), !!(opts & ID_BIT(ID_SERIAL)), usb_fresh_serial() ? usb_fresh_serial() : "", usb_ios(), gx / 65535.f, gy / 65535.f, PROFILE_VERSION, (unsigned long)d[0], (unsigned long)d[1], (unsigned long)d[2], (unsigned long)d[3], (unsigned long)d[4], (unsigned long)d[5],
+             !!(opts & ID_BIT(ID_PRODUCT)), usb_product(), !!(opts & ID_BIT(ID_SERIAL)), usb_fresh_serial() ? usb_fresh_serial() : "", usb_ios(), gx / 65535.f, gy / 65535.f, (unsigned)app_get_retap(), (unsigned)js,
+             (unsigned)jc[0], (unsigned)jc[1], (unsigned)jc[2], (unsigned)jc[3], (unsigned)jc[4], (unsigned)jc[5], (unsigned)jc[6], (unsigned)jc[7],
+             PROFILE_VERSION, (unsigned long)d[0], (unsigned long)d[1], (unsigned long)d[2], (unsigned long)d[3], (unsigned long)d[4], (unsigned long)d[5],
              (unsigned long)(now_ms() / 1000));
     return send_json(r, out);
 }
@@ -219,12 +241,24 @@ static esp_err_t get_info(httpd_req_t *r)
 
 static void apply_wifi(void)
 {
-    wifi_config_t c = {.ap = {.channel = 6, .max_connection = 3, .authmode = WIFI_AUTH_WPA2_PSK}};
+    // Apple 2.4GHz 規範：強制 20MHz 頻寬（HT40 在 iOS 易握手失敗）、純 CCMP 加密與 PMF capable；連線上限放寬並縮短閒置清理以相容 iOS 輪替 MAC
+    wifi_config_t c = {
+        .ap = {
+            .channel = 6,
+            .max_connection = 5,
+            .beacon_interval = 100,
+            .authmode = WIFI_AUTH_WPA2_PSK,
+            .pairwise_cipher = WIFI_CIPHER_TYPE_CCMP,
+            .pmf_cfg = {.capable = true, .required = false},
+        },
+    };
     memcpy(c.ap.ssid, ssid, strlen(ssid));
     c.ap.ssid_len = strlen(ssid);
     memcpy(c.ap.password, pass, strlen(pass));
     esp_err_t err = esp_wifi_set_config(WIFI_IF_AP, &c);
     if (err != ESP_OK) ESP_LOGE(TAG, "Wi-Fi 設定失敗：%s", esp_err_to_name(err));
+    esp_wifi_set_bandwidth(WIFI_IF_AP, WIFI_BW_HT20);
+    esp_wifi_set_inactive_time(WIFI_IF_AP, 60);
 }
 
 // 改密碼：先回覆網頁，稍後才在 wifi_task 套用（套用時所有連線會斷開）
@@ -291,6 +325,41 @@ static esp_err_t post_dummy(httpd_req_t *r)
     return send_json(r, ok ? "{\"ok\":1}" : "{\"ok\":0}");
 }
 
+// iOS 三指防卡視角抬手檔位（毫秒）：0（關閉）、12、18（預設）、28、45
+static esp_err_t post_retap(httpd_req_t *r)
+{
+    char buf[16];
+    int n = read_body(r, (uint8_t *)buf, sizeof buf - 1);
+    int ms = -1;
+    bool ok = n > 0;
+    if (ok) { buf[n] = 0; ok = sscanf(buf, "%d", &ms) == 1 && ms >= 0 && ms <= 255; }
+    if (ok) ok = app_set_retap((uint8_t)ms);
+    return send_json(r, ok ? "{\"ok\":1}" : "{\"ok\":0}");
+}
+
+// 輪盤擬真風格與細調參數：「style」或「style,游走%,偏角°,不規則度%,速度%,斜跑±°,延遲抬手ms,曲線算法,速度隨機%」
+static esp_err_t post_joy(httpd_req_t *r)
+{
+    char buf[64];
+    int n = read_body(r, (uint8_t *)buf, sizeof buf - 1);
+    int st = -1, v[8];
+    bool ok = n > 0;
+    if (ok) {
+        buf[n] = 0;
+        int cnt = sscanf(buf, "%d,%d,%d,%d,%d,%d,%d,%d,%d", &st, &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6], &v[7]);
+        if (cnt == 9 && st >= 0 && st <= 255) {
+            uint16_t cfg[8];
+            for (int i = 0; i < 8; i++) cfg[i] = v[i] < 0 ? 0 : v[i] > 5000 ? 5000 : (uint16_t)v[i];
+            ok = app_set_joy_cfg(EDIT_WEB, (uint8_t)st, cfg) != 0;
+        } else if (cnt == 1 && st >= 0 && st <= 255) {
+            ok = app_set_joy_cfg(EDIT_WEB, (uint8_t)st, NULL) != 0;
+        } else {
+            ok = false;
+        }
+    }
+    return send_json(r, ok ? "{\"ok\":1}" : "{\"ok\":0}");
+}
+
 static esp_err_t post_off(httpd_req_t *r)
 {
     want_off = true;
@@ -338,7 +407,12 @@ static void wifi_set(bool on)
     if (on && !net_init()) return;
     esp_err_t err = on ? esp_wifi_start() : esp_wifi_stop();
     if (err != ESP_OK) { ESP_LOGE(TAG, "Wi-Fi %s失敗：%s", on ? "打開" : "關閉", esp_err_to_name(err)); return; }
-    if (on) { esp_wifi_set_max_tx_power(TX_POWER); used(); }
+    if (on) {
+        esp_wifi_set_ps(WIFI_PS_NONE);
+        esp_wifi_set_bandwidth(WIFI_IF_AP, WIFI_BW_HT20);
+        esp_wifi_set_max_tx_power(TX_POWER);
+        used();
+    }
     wifi_on = on;
     led(on);
     if (on) ESP_LOGI(TAG, "Wi-Fi 熱點 %s 已打開，密碼 %s，打開 http://192.168.4.1/CHY.html", ssid, pass);
@@ -391,8 +465,8 @@ static bool net_init(void)
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
     cfg.core_id = 0;
     cfg.stack_size = 6144;
-    cfg.max_uri_handlers = 20;              // 目前用 19 個
-    cfg.max_open_sockets = 5;
+    cfg.max_uri_handlers = 24;              // 目前用 21 個
+    cfg.max_open_sockets = 8;               // iOS Safari 對同主機最多同時開 6 條連線，留餘裕防 Keep-Alive 被提前踢斷
     cfg.lru_purge_enable = true;
     httpd_handle_t srv;
     TRY(httpd_start(&srv, &cfg));
@@ -410,6 +484,8 @@ static bool net_init(void)
         {.uri = "/api/wifi/off", .method = HTTP_POST, .handler = post_off},
         {.uri = "/api/output", .method = HTTP_POST, .handler = post_output},
         {.uri = "/api/dummy", .method = HTTP_POST, .handler = post_dummy},
+        {.uri = "/api/retap", .method = HTTP_POST, .handler = post_retap},
+        {.uri = "/api/joy", .method = HTTP_POST, .handler = post_joy},
         {.uri = "/api/pair", .method = HTTP_POST, .handler = post_fresh, .user_ctx = (void *)ID_PAIR},
         {.uri = "/api/rename", .method = HTTP_POST, .handler = post_fresh, .user_ctx = (void *)ID_PRODUCT},
         {.uri = "/api/fresh", .method = HTTP_POST, .handler = post_fresh, .user_ctx = (void *)ID_SERIAL},

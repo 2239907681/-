@@ -16,6 +16,8 @@ enum {
     APP_GET_HAND    = 0x09,    // 回覆 89 [id（4 byte 小端）, 條數]；沒有模型時 id 0、條數 0
     APP_SET_PANEL   = 0x0A,    // 取代 SET_ROTATION：手機接外接顯示器時的座標換算 [方向, x, y, w, h]，見 common/mapper/mapper.h 的 panel_map_t；之後收到 SET_ROTATION 就恢復整面
     APP_PROBE       = 0x0B,    // 內容 = 1..4 個點 [x, y]（各 uint16 小端，觸控螢幕的原始座標 0..65535）。放開所有手指，依序各點一下，APP 由實際落點算出換算方式
+    APP_SET_JOY_CFG = 0x10,    // 內容 = 10 byte [風格, 游走%, 偏角°, 不規則%, 速度%, 斜跑±°, 延遲ms低8位, 延遲ms高8位, 曲線算法, 速度隨機%]；回覆 92 [1=成功 0=格式錯誤 2=已套用但存檔失敗]
+    APP_GET_JOY_CFG = 0x11,    // 回覆 93 [10 byte 同上]
     APP_CURSOR = 0x91,        // flags (顯示、按下), x/y 各 16 位小端，遊戲方向
     APP_KEY_EVENT   = 0x90,    // S3-B -> APP：[代碼, 1=按下 0=鬆開]
 };
@@ -44,6 +46,11 @@ void app_cursor_rate(uint8_t fps);
 void app_cursor_state(uint8_t out[5]);
 void app_get_dummy(uint16_t *x, uint16_t *y);                                     // iOS 墊底手指位置（遊戲畫面比例 0..65535）
 bool app_set_dummy(uint16_t x, uint16_t y);
+uint8_t app_get_retap(void);                                                       // iOS 三指防卡視角抬手檔位（0/12/18/28/45 ms，預設 0 關閉）
+bool app_set_retap(uint8_t ms);
+void app_joy_rev(uint8_t out[2]);                                                  // [輪盤參數版本, 最後寫入者]
+void app_get_joy_cfg(uint8_t *style, uint16_t out[8]);                             // 輪盤風格與 8 項參數 [游走%, 偏角°, 不規則度%, 速度%, 斜跑±°, 延遲抬手ms, 曲線算法, 速度隨機%]
+uint8_t app_set_joy_cfg(uint8_t source, uint8_t style, const uint16_t cfg[8]);     // 回傳 1=成功 0=格式錯誤 2=已套用但存檔失敗；cfg == NULL 時套用風格預設值
 unsigned app_usb_options(void);
 bool app_set_usb_option(unsigned option, bool on);
 

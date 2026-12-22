@@ -608,7 +608,7 @@ final class Ui {
             g = group(to, null, groupColor);
             ((LinearLayout.LayoutParams) g.getLayoutParams()).topMargin = px(20);
             segments(g, "手指滑到视角区边缘时", new String[]{"单指", "双指接力", "单指稳定"}, p.lookMode, k -> { p.lookMode = k; changed.run(); });
-            footer(to, "单指最通用。双指接力最顺，但部分游戏不支援。视角偶尔不动时用单指稳定。");
+            footer(to, "Android 默认单指，转视角时少用一根手指。双指接力可减少换手停顿，视角偶尔不动时可试单指稳定。");
             int[] ms = {0, 2, 4, 8};
             int at = 0;
             for (int i = 0; i < ms.length; i++) if (ms[i] == p.touchMs) at = i;
@@ -622,7 +622,7 @@ final class Ui {
         slider(to, "垂直灵敏度", "%.2f", p.sensY, .05f, 10, true, v -> p.sensY = v, changed);
         note(to, "快速转向会卡时，先调高游戏内的视角灵敏度，再调低这里。手指滑的距离变短，换手就少。", sub);
         segments(to, "手指滑到视角区边缘时", new String[]{"单指", "双指接力", "单指稳定"}, p.lookMode, k -> { p.lookMode = k; changed.run(); });
-        note(to, "单指最通用。双指接力最顺，但部分游戏不支援。视角偶尔不动时用单指稳定。", sub);
+        note(to, "Android 默认单指，转视角时少用一根手指。双指接力可减少换手停顿，视角偶尔不动时可试单指稳定。", sub);
         int[] ms = {0, 2, 4, 8};
         int at = 0;
         for (int i = 0; i < ms.length; i++) if (ms[i] == p.touchMs) at = i;

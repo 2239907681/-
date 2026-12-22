@@ -4,13 +4,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define KBD_FIELDS 12
+#define KBD_FIELDS 32
 
 typedef struct {
     uint16_t bit;           // 在報告裡的位置（不含 Report ID）
     uint8_t id, count;
     int16_t usage;          // 位元圖：第一個位元的按鍵碼；陣列：加到數值上的偏移
-    bool array;             // true = 每 8 位元是一個按鍵碼
+    uint8_t array;          // 0 = 位元圖，1 = 每 8 位元一個按鍵碼，2 = 每 16 位元一個按鍵碼
 } kbd_field_t;
 
 typedef struct { kbd_field_t f[KBD_FIELDS]; uint8_t n; bool has_id; } kbd_layout_t;

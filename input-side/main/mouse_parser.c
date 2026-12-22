@@ -1,20 +1,21 @@
 #include "mouse_parser.h"
 #include <string.h>
 
-#define MAX_USAGES  16
-#define MAX_REPORTS 8
+#define MAX_USAGES  32
+#define MAX_REPORTS 12
 
 typedef struct { uint32_t page, report_size, report_count; uint8_t report_id; } globals_t;
 
 static bool complete(const mouse_layout_t *m) { return m->x.size && m->y.size; }
+static uint32_t full_usage(uint32_t u, bool ext, uint32_t page) { return ext ? u : ((page << 16) | (u & 0xFFFF)); }
 
 bool mouse_parse_descriptor(const uint8_t *d, size_t len, mouse_layout_t *out)
 {
     globals_t g = {0}, stack[4];
     int sp = 0, depth = 0, mouse_depth = 0;
     uint32_t usages[MAX_USAGES], umin = 0, umax = 0;
+    bool uext[MAX_USAGES] = {0}, min_ext = false, max_ext = false, has_min = false, has_max = false;
     int nu = 0;
-    bool has_range = false;
     struct { uint8_t id; uint32_t bits; } pos[MAX_REPORTS] = {0};   // 每個 Report ID 各自的位元位置
     int npos = 0;
     mouse_layout_t cur = {0};
@@ -41,15 +42,20 @@ bool mouse_parse_descriptor(const uint8_t *d, size_t len, mouse_layout_t *out)
         case 0xB4: if (sp > 0) g = stack[--sp]; break;
 
         case 0x08:
-            if (nu < MAX_USAGES) usages[nu++] = n == 4 ? v : (g.page << 16 | v);
+            if (nu < MAX_USAGES) { usages[nu] = v; uext[nu++] = n == 4; }
             break;
-        case 0x18: umin = n == 4 ? v : (g.page << 16 | v); has_range = true; break;
-        case 0x28: umax = n == 4 ? v : (g.page << 16 | v); has_range = true; break;
+        case 0x18: umin = v; min_ext = n == 4; has_min = true; break;
+        case 0x28: umax = v; max_ext = n == 4; has_max = true; break;
 
-        case 0xA0:                                    // Collection
+        case 0xA0:                                    // Collection（Mouse = 0x00010002，部分接收器／軌跡球用 Pointer = 0x00010001）
             depth++;
-            if (v == 1 && nu > 0 && usages[0] == 0x00010002 && !mouse_depth) mouse_depth = depth;
-            nu = 0; has_range = false; umin = umax = 0;
+            if (v == 1 && !mouse_depth) {
+                for (int k = 0; k < nu; k++) {
+                    uint32_t cu = full_usage(usages[k], uext[k], g.page);
+                    if (cu == 0x00010002 || cu == 0x00010001) { mouse_depth = depth; break; }
+                }
+            }
+            nu = 0; has_min = has_max = min_ext = max_ext = false; umin = umax = 0;
             break;
         case 0xC0:                                    // End Collection
             if (mouse_depth && depth == mouse_depth) {
@@ -57,8 +63,8 @@ bool mouse_parse_descriptor(const uint8_t *d, size_t len, mouse_layout_t *out)
                 memset(&cur, 0, sizeof cur);
                 mouse_depth = 0;
             }
-            depth--;
-            nu = 0; has_range = false; umin = umax = 0;
+            if (depth > 0) depth--;
+            nu = 0; has_min = has_max = min_ext = max_ext = false; umin = umax = 0;
             break;
 
         case 0x80: {                                  // Input
@@ -70,8 +76,11 @@ bool mouse_parse_descriptor(const uint8_t *d, size_t len, mouse_layout_t *out)
             }
             uint32_t base = pos[p].bits;
             bool constant = v & 1, variable = v & 2, relative = v & 4;
+            bool has_range = has_min || has_max;
+            uint32_t lo = full_usage(has_min ? umin : umax, has_min ? min_ext : max_ext, g.page);
+            uint32_t hi = full_usage(has_max ? umax : umin, has_max ? max_ext : min_ext, g.page);
 
-            if (mouse_depth && !constant && variable && g.report_size <= 32) {
+            if (mouse_depth && !constant && variable && g.report_size <= 32 && base < 4096) {
                 // 已有 X/Y 後，其他 Report ID 的欄位不屬於同一份報告
                 if (!complete(&cur) && cur.report_id != g.report_id) {
                     memset(&cur, 0, sizeof cur);
@@ -80,25 +89,35 @@ bool mouse_parse_descriptor(const uint8_t *d, size_t len, mouse_layout_t *out)
                 if (cur.report_id == g.report_id) {
                     for (uint32_t k = 0; k < g.report_count && k < 64; k++) {
                         uint32_t u = 0;
-                        if (has_range) u = umin + k <= umax ? umin + k : umax;
-                        else if (nu) u = usages[(int)k < nu ? (int)k : nu - 1];
+                        if (has_range && hi >= lo) u = k <= hi - lo ? lo + k : hi;
+                        else if (nu) {
+                            int idx = (int)k < nu ? (int)k : nu - 1;
+                            u = full_usage(usages[idx], uext[idx], g.page);
+                        }
                         uint32_t bit = base + k * g.report_size;
                         hid_field_t f = {(uint16_t)bit, (uint8_t)g.report_size};
                         if (u == 0x00090001 && g.report_size == 1 && !cur.buttons.size) {
                             uint32_t c = g.report_count - k;
                             cur.buttons = (hid_field_t){(uint16_t)bit, (uint8_t)(c > 8 ? 8 : c)};
+                        } else if (cur.buttons.size && cur.buttons.size < 8 && g.report_size == 1 &&
+                                   u == 0x00090000u + cur.buttons.size + 1 &&
+                                   bit == (uint32_t)cur.buttons.bit + cur.buttons.size) {
+                            // 部分滑鼠把左中右鍵（1..3）與側鍵（4..5）拆成兩段連續 Input 宣告
+                            uint32_t tot = (uint32_t)cur.buttons.size + (g.report_count - k);
+                            cur.buttons.size = (uint8_t)(tot > 8 ? 8 : tot);
                         } else if (relative && u == 0x00010030 && !cur.x.size) cur.x = f;
                         else if (relative && u == 0x00010031 && !cur.y.size) cur.y = f;
                         else if (relative && u == 0x00010038 && !cur.wheel.size) cur.wheel = f;
                     }
                 }
             }
-            pos[p].bits += g.report_size * g.report_count;
-            nu = 0; has_range = false; umin = umax = 0;
+            uint64_t step = (uint64_t)g.report_size * g.report_count;
+            pos[p].bits = pos[p].bits + step > 65535 ? 65535 : (uint32_t)(pos[p].bits + step);
+            nu = 0; has_min = has_max = min_ext = max_ext = false; umin = umax = 0;
             break;
         }
         case 0x90: case 0xB0:                         // Output / Feature
-            nu = 0; has_range = false; umin = umax = 0;
+            nu = 0; has_min = has_max = min_ext = max_ext = false; umin = umax = 0;
             break;
         default: break;
         }

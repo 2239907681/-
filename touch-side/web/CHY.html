@@ -8,10 +8,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="神映">
-  <title>神映</title>
+<meta name="apple-mobile-web-app-title" content="神映">
+<link rel="icon" href="data:,">
+<title>神映</title>
 <style>
-/* 和 APP 2.5 一樣：素色背景、分組清單、主色 #3291FF；控件（分段選擇、開關、滑桿）是清玻璃，只有對話框和面板用霧白。顏色見 Ui.java */
+/* 和 APP 2.5 一样：素色背景、分组清单、主色 #3291FF；控件（分段选择、开关、滑杆）是清玻璃，只有对话框和面板用雾白。颜色见 Ui.java */
 :root {
   --bg: #F2F2F7; --card: #fff; --cell2: #E9E9EE; --text: #000; --sub: #6C6C70; --ter: #C4C4C7; --line: rgba(60,60,67,.2);
   --fill: #3291FF; --accent: #0066D6; --good: #248A3D; --warn: #8A4200; --danger: #B3261E; --track: #E3E3E8; --press: #D1D1D6;
@@ -34,7 +35,7 @@ button:disabled { opacity: .4; pointer-events: none; }
 input[type=file] { display: none; }
 svg.i { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-/* ---------- 主頁 ---------- */
+/* ---------- 主页 ---------- */
 #home { max-width: 620px; margin: 0 auto; transform-origin: 50% 30%;
         padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 96px) calc(env(safe-area-inset-left) + 16px); }
 .card { background: var(--card); border-radius: 26px; }
@@ -73,7 +74,7 @@ button.row:active, label.row:active { background: var(--press); transition: none
 .chev { width: 16px; height: 16px; color: var(--ter); stroke-width: 2.4; transform: rotate(calc(var(--o, 0) * 90deg)); }
 .field-in { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--cell2); border: 0; outline: 0; border-radius: 12px; padding: 11px 14px; }
 
-/* 預覽：點一下展開成全螢幕編輯器 */
+/* 预览：点一下展开成全萤幕编辑器 */
 .pv { padding: 14px; }
 #pv { position: relative; margin: 0 auto; border-radius: 16px; overflow: hidden; background: #111; cursor: zoom-in; transition: transform .5s var(--spring); }
 #pv:active { transform: scale(.98); }
@@ -87,7 +88,7 @@ button.row:active, label.row:active { background: var(--press); transition: none
 .btn.main { background: var(--fill); color: #fff; font-weight: 700; }
 
 /* ---------- 玻璃控件（liquidglass.onemorethink.dev 的 tabs／switch／slider，和 APP 同一套） ---------- */
-/* --p：按住的程度。0 = 平常（霧白小膠囊），1 = 按住（放大成清玻璃） */
+/* --p：按住的程度。0 = 平常（雾白小胶囊），1 = 按住（放大成清玻璃） */
 .knob { position: absolute; border-radius: 999px; pointer-events: none; }
 .knob::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--kc, #fff); opacity: calc(1 - var(--p, 0));
                 box-shadow: 0 2px 6px rgba(0,0,0,.16), 0 .5px 1.5px rgba(0,0,0,.12); }
@@ -107,12 +108,12 @@ button.row:active, label.row:active { background: var(--press); transition: none
 .sl .rail b { display: block; height: 100%; width: calc(19px + var(--t, 0) * (100% - 38px)); background: var(--fill); }
 .sl .knob { top: 5px; left: calc(var(--t, 0) * (100% - 38px)); width: 38px; height: 24px; transform: scale(calc(1 + .6 * var(--p, 0))); }
 
-/* 摺疊說明：箭頭轉 90°，內文跟著高度淡入 */
+/* 折叠说明：箭头转 90°，内文跟著高度淡入 */
 .acc-b { height: 0; overflow: hidden; opacity: 0; }
 .acc-in { padding: 0 20px 16px; font-size: 15px; color: var(--sub); }
 .acc-in p { margin: 0 0 8px; }
 
-/* ---------- 霧白：對話框、面板、提示 ---------- */
+/* ---------- 雾白：对话框、面板、提示 ---------- */
 .sheet { background: var(--sheet); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); color: var(--text);
          border-radius: 26px; box-shadow: 0 18px 44px rgba(0,0,0,.22), 0 2px 8px rgba(0,0,0,.08), inset 0 0 0 .5px rgba(255,255,255,.35); }
 #toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 14px); z-index: 90; padding: 12px 20px; font-size: 15px; text-align: center;
@@ -131,11 +132,11 @@ button.row:active, label.row:active { background: var(--press); transition: none
 #dlg h3 { margin: 0 0 6px; font-size: 18px; }
 #dlg p { margin: 0 0 18px; font-size: 15px; color: var(--sub); }
 
-/* ---------- 全螢幕編輯器 ---------- */
+/* ---------- 全萤幕编辑器 ---------- */
 #ed { position: fixed; inset: 0; z-index: 50; background: #000; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
 #ed[hidden] { display: none; }
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-/* 浮在截圖上的清玻璃（不加白底）：只有亮邊、一點點飽和度 */
+/* 浮在截图上的清玻璃（不加白底）：只有亮边、一点点饱和度 */
 .gl { color: #fff; text-shadow: 0 .5px 2.5px rgba(0,0,0,.65); background: rgba(255,255,255,.06); border-radius: 999px;
       -webkit-backdrop-filter: blur(3px) saturate(1.7); backdrop-filter: blur(3px) saturate(1.7);
       box-shadow: inset 0 0 0 1px rgba(255,255,255,.26), inset 1.5px 1.5px 1px -1px rgba(255,255,255,.8), inset -1px -1px 1px -1px rgba(255,255,255,.45), 0 10px 28px rgba(0,0,0,.36); }
@@ -176,13 +177,13 @@ button.row:active, label.row:active { background: var(--press); transition: none
 #turn span { font-size: 14px; color: var(--sub); }
 #turn .btn { margin-top: 10px; width: 100%; }
 
-/* 面板：選中項目的設定，放在項目的另一側；直屏時從下面升起 */
+/* 面板：选中项目的设定，放在项目的另一侧；直屏时从下面升起 */
 #panel { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 12px); bottom: calc(env(safe-area-inset-bottom) + 12px); left: calc(env(safe-area-inset-left) + 12px);
          width: min(340px, 46vw); overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 22px; touch-action: pan-y;
          opacity: 0; pointer-events: none; transform: translateX(-28px) scale(.94); transition: opacity .2s, transform .6s var(--spring); }
 #panel.right { left: auto; right: calc(env(safe-area-inset-right) + 12px); transform: translateX(28px) scale(.94); }
 #panel.show { opacity: 1; pointer-events: auto; transform: none; }
-/* 拖動按鍵時：面板淡出、玻璃停掉模糊。拖動每一幀都重畫截圖，面板底下的大範圍模糊跟著重算，手機上會很卡 */
+/* 拖动按键时：面板淡出、玻璃停掉模糊。拖动每一帧都重画截图，面板底下的大范围模糊跟著重算，手机上会很卡 */
 #ed.dragging #panel.show { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .12s, visibility 0s .12s; }
 #ed.dragging .gl { -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (orientation: portrait) {
@@ -213,7 +214,7 @@ button.row:active, label.row:active { background: var(--press); transition: none
 .btn.wide { width: 100%; margin-top: 18px; flex: none; }
 .btn.danger { color: var(--danger); }
 
-/* ---------- 輪盤軌跡：主頁的預覽、全螢幕採樣 ---------- */
+/* ---------- 轮盘轨迹：主页的预览、全萤幕采样 ---------- */
 #hp { position: relative; height: 230px; border-radius: 16px; overflow: hidden; background: #0A0F1C; }
 #hp canvas { display: block; width: 100%; height: 100%; }
 #handSt { margin: 14px 6px 0; font-size: 15px; color: var(--sub); }
@@ -243,117 +244,126 @@ button.row:active, label.row:active { background: var(--press); transition: none
 <body>
 <main id="home">
   <section class="card hero">
-    <div class="st"><i id="dot"></i><h1 id="state">正在連線…</h1></div>
+    <div class="st"><i id="dot"></i><h1 id="state">正在连线…</h1></div>
     <p id="detail"></p>
     <div class="chain" id="chain"></div>
   </section>
 
-  <div class="hdr">鍵位</div>
+  <div class="hdr">键位</div>
   <section class="card pv">
     <div id="pv"><canvas id="pvc"></canvas>
-      <div id="pvEmpty"><b>還沒有遊戲截圖</b>在遊戲裡截一張圖再上傳，按鍵會畫在截圖上</div>
+      <div id="pvEmpty"><b>还没有游戏截图</b>在游戏里截一张图再上传，按键会画在截图上</div>
 </div>
     <div class="btns">
-      <label class="btn"><svg class="i" data-i="image"></svg>上傳截圖<input type="file" id="file" accept="image/*"></label>
-      <button class="btn main" id="openBtn"><svg class="i" data-i="expand"></svg>全螢幕編輯</button>
+      <label class="btn"><svg class="i" data-i="image"></svg>上传截图<input type="file" id="file" accept="image/*"></label>
+      <button class="btn main" id="openBtn"><svg class="i" data-i="expand"></svg>全萤幕编辑</button>
     </div>
   </section>
   <p class="foot" id="sizeNote"></p>
 
-  <div class="hdr">畫面</div>
+  <div class="hdr">画面</div>
   <section class="group">
-    <div class="row col"><div class="top"><span class="tile" style="background:#FF9F0A"><svg class="i" data-i="rotate"></svg></span><span class="t">手機橫放方向</span></div>
+    <div class="row col"><div class="top"><span class="tile" style="background:#FF9F0A"><svg class="i" data-i="rotate"></svg></span><span class="t">手机横放方向</span></div>
       <div id="rot"></div></div>
   </section>
-  <p class="foot">方向選錯時按鍵會點到畫面的另一側，換另一個方向保存即可。開著 APP 時會自動跟隨手機方向。</p>
+  <p class="foot">方向选错时按键会点到画面的另一侧，换另一个方向保存即可。开著 APP 时会自动跟随手机方向。</p>
 
-  <div class="hdr">遊戲游標</div>
+  <div class="hdr">游戏游标</div>
   <section class="group">
-    <div class="row col"><div class="top"><span class="tile" style="background:#3291FF"><svg class="i" data-i="cursor"></svg></span><span class="t">呼出游標</span></div>
+    <div class="row col"><div class="top"><span class="tile" style="background:#3291FF"><svg class="i" data-i="cursor"></svg></span><span class="t">呼出游标</span></div>
       <div id="cur"></div></div>
   </section>
   <p class="foot" id="curNote"></p>
 
-  <div class="hdr">輪盤軌跡</div>
+  <div class="hdr">轮盘轨迹</div>
+  <section class="group" style="margin-bottom:10px">
+    <div class="row col"><div class="top"><span class="tile" style="background:#3291FF"><svg class="i" data-i="joy"></svg></span><span class="t">轮盘拟真风格<small>不规则贝塞尔／摆线、动态变速、斜跑游走与延迟抬手</small></span></div>
+      <div id="joyStyle"></div>
+      <p class="note" id="joyNote"></p>
+      <div id="joyTune"></div></div>
+  </section>
   <section class="card pv">
     <div id="hp"><canvas id="hpc"></canvas></div>
     <div id="handSt"></div>
     <div id="handSp"></div>
     <div class="btns">
-      <button class="btn" id="handDemo"><svg class="i" data-i="play"></svg>試播</button>
-      <button class="btn main" id="handRec"><svg class="i" data-i="joy"></svg><span>開始採樣</span></button>
+      <button class="btn" id="handDemo"><svg class="i" data-i="play"></svg>试播</button>
+      <button class="btn main" id="handRec"><svg class="i" data-i="joy"></svg><span>开始采样</span></button>
     </div>
-    <button class="btn wide danger" id="handClr" style="margin-top:10px">恢復內建輪盤</button>
+    <button class="btn wide danger" id="handClr" style="margin-top:10px">恢复内建轮盘</button>
   </section>
-  <p class="foot">用手指在這支手機上推 30 次（15 次推出、15 次轉向，約 2 分鐘），S3-B 推輪盤時就照你的速度、弧度走。所有遊戲共用，和 APP 錄的是同一份。</p>
+  <p class="foot">用手指在这支手机上推 30 次（15 次推出、15 次转向，约 2 分钟），S3-B 推轮盘时就照你的速度、弧度走。所有游戏共用，和 APP 录的是同一份。</p>
 
   <section id="osSec">
-    <div class="hdr">手機系統</div>
+    <div class="hdr">手机系统</div>
     <section class="group">
       <div class="row col"><div class="top"><span class="tile" style="background:#30D158"><svg class="i" data-i="phone"></svg></span><span class="t">S3-B 接的是</span></div>
         <div id="os"></div></div>
+      <div class="row col" id="retapRow" hidden><div class="top"><span class="tile" style="background:#3291FF"><svg class="i" data-i="eye"></svg></span><span class="t">三指防卡视角<small>开缩放同时按两键以上转视角时的抬手重落档位</small></span></div>
+        <div id="retap"></div>
+        <p class="note" id="retapNote"></p></div>
     </section>
     <p class="foot" id="osNote"></p>
   </section>
 
   <section id="snSec" hidden>
-    <div class="hdr">USB 識別</div>
+    <div class="hdr">USB 识别</div>
     <section class="group"><div class="row col" id="rename"></div><div class="row col" id="sn"></div>
       <div class="row col" id="maker"></div><div class="row col" id="iface"></div>
       <div class="row col" id="revision"></div><div class="row col" id="pair"></div></section>
     <p class="foot" id="snNote"></p>
   </section>
 
-  <div class="hdr">說明</div>
+  <div class="hdr">说明</div>
   <section class="group acc" id="help"></section>
 
   <div class="hdr">Wi-Fi</div>
   <section class="group">
-    <div class="row"><span class="tile" style="background:#0A84FF"><svg class="i" data-i="wifi"></svg></span><span class="t">熱點</span><span class="v" id="ssid">CHY-…</span></div>
-    <div class="row col"><div class="top"><span class="tile" style="background:#8E8E93"><svg class="i" data-i="lock"></svg></span><span class="t">更改密碼<small>改了之後要用新密碼重新連線</small></span></div>
-      <input class="field-in" type="password" id="pass" placeholder="新密碼（8–63 個英文、數字或符號）" autocomplete="new-password">
-      <button class="btn" id="passBtn">更改密碼</button></div>
-    <button class="row danger" id="offBtn"><span class="tile" style="background:#FF453A"><svg class="i" data-i="power"></svg></span><span class="t">關閉 Wi-Fi</span></button>
+    <div class="row"><span class="tile" style="background:#0A84FF"><svg class="i" data-i="wifi"></svg></span><span class="t">热点</span><span class="v" id="ssid">CHY-…</span></div>
+    <div class="row col"><div class="top"><span class="tile" style="background:#8E8E93"><svg class="i" data-i="lock"></svg></span><span class="t">更改密码<small>改了之后要用新密码重新连线</small></span></div>
+      <input class="field-in" type="password" id="pass" placeholder="新密码（8–63 个英文、数字或符号）" autocomplete="new-password">
+      <button class="btn" id="passBtn">更改密码</button></div>
+    <button class="row danger" id="offBtn"><span class="tile" style="background:#FF453A"><svg class="i" data-i="power"></svg></span><span class="t">关闭 Wi-Fi</span></button>
   </section>
-  <p class="foot">網址 http://192.168.4.1/CHY.html。S3-B 開機時熱點是關的：按一下板上的 BOOT 鍵打開，燈會亮藍色；再按一次、按「關閉 Wi-Fi」，或 5 分鐘沒人用這個網頁就會關閉。打遊戲時熱點關著，不影響延遲。</p>
+  <p class="foot">网址 http://192.168.4.1/CHY.html。S3-B 开机时热点是关的：按一下板上的 BOOT 键打开，灯会亮蓝色；再按一次、按「关闭 Wi-Fi」，或 5 分钟没人用这个网页就会关闭。打游戏时热点关著，不影响延迟。苹果设备若连上却打不开网页：网址请加 http://，跳出无网路提示选「继续使用 Wi-Fi」，并暂时关闭 VPN／加速器或行动数据。</p>
   <p class="foot" id="diag" hidden></p>
 
-  <div class="hdr">備份</div>
+  <div class="hdr">备份</div>
   <section class="group">
-    <button class="row act" id="dlBtn"><span class="tile" style="background:#5E5CE6"><svg class="i" data-i="download"></svg></span><span class="t">下載備份</span></button>
-    <label class="row act"><span class="tile" style="background:#5E5CE6"><svg class="i" data-i="upload"></svg></span><span class="t">匯入備份<small>匯入後要按保存才會寫進 S3-B</small></span><input type="file" id="bin" accept=".bin,application/octet-stream"></label>
-    <button class="row act" id="reloadBtn"><span class="tile" style="background:#8E8E93"><svg class="i" data-i="refresh"></svg></span><span class="t">重新讀取 S3-B 上的鍵位</span></button>
+    <button class="row act" id="dlBtn"><span class="tile" style="background:#5E5CE6"><svg class="i" data-i="download"></svg></span><span class="t">下载备份</span></button>
+    <label class="row act"><span class="tile" style="background:#5E5CE6"><svg class="i" data-i="upload"></svg></span><span class="t">汇入备份<small>汇入后要按保存才会写进 S3-B</small></span><input type="file" id="bin" accept=".bin,application/octet-stream"></label>
+    <button class="row act" id="reloadBtn"><span class="tile" style="background:#8E8E93"><svg class="i" data-i="refresh"></svg></span><span class="t">重新读取 S3-B 上的键位</span></button>
   </section>
 </main>
 
 <div id="ed" hidden>
   <canvas id="cv"></canvas>
-  <div id="edEmpty"><b>上傳一張遊戲截圖</b><span>按鍵會畫在截圖上，照著遊戲的按鈕擺</span><label class="btn main"><svg class="i" data-i="image"></svg>上傳截圖<input type="file" id="file2" accept="image/*"></label></div>
+  <div id="edEmpty"><b>上传一张游戏截图</b><span>按键会画在截图上，照著游戏的按钮摆</span><label class="btn main"><svg class="i" data-i="image"></svg>上传截图<input type="file" id="file2" accept="image/*"></label></div>
   <div id="loupe"><canvas id="lc"></canvas></div>
   <button class="gl edui" id="exitBtn" aria-label="退出"><svg class="i" data-i="close"></svg></button>
   <div class="gl edui" id="tools">
-    <button data-add="1"><svg class="i" data-i="plus"></svg>按鍵</button>
-    <button data-add="3"><svg class="i" data-i="swipe"></svg>滑動</button>
+    <button data-add="1"><svg class="i" data-i="plus"></svg>按键</button>
+    <button data-add="3"><svg class="i" data-i="swipe"></svg>滑动</button>
     <button data-add="4"><svg class="i" data-i="menu"></svg>多功能</button>
     <button data-add="5"><svg class="i" data-i="bag"></svg>背包</button>
-    <button id="joyBtn"><svg class="i" data-i="joy"></svg>輪盤</button>
-    <button id="lookBtn"><svg class="i" data-i="eye"></svg>視角</button>
+    <button id="joyBtn"><svg class="i" data-i="joy"></svg>轮盘</button>
+    <button id="lookBtn"><svg class="i" data-i="eye"></svg>视角</button>
     <i class="sep"></i>
-    <button id="undoBtn"><svg class="i" data-i="undo"></svg>復原</button>
-    <button id="testBtn"><svg class="i" data-i="hand"></svg>測試</button>
+    <button id="undoBtn"><svg class="i" data-i="undo"></svg>复原</button>
+    <button id="testBtn"><svg class="i" data-i="hand"></svg>测试</button>
     <button class="main" id="saveBtn"><svg class="i" data-i="check"></svg>保存</button>
   </div>
   <button class="gl" id="zoomChip"><svg class="i" data-i="zoom"></svg><span>1.0×</span></button>
   <section class="sheet" id="panel"></section>
-  <div id="turn" hidden><div class="sheet"><div class="ph"></div><b>請把手機橫過來</b><span>截圖是橫的，橫著編輯按鍵比較大、比較好對準。</span>
-    <button class="btn" id="turnBtn">直接在直屏編輯</button></div></div>
+  <div id="turn" hidden><div class="sheet"><div class="ph"></div><b>请把手机横过来</b><span>截图是横的，横著编辑按键比较大、比较好对准。</span>
+    <button class="btn" id="turnBtn">直接在直屏编辑</button></div></div>
 </div>
 
 <div id="hr" hidden><canvas id="hc"></canvas><section id="hpan"></section></div>
 
-<div id="sync" class="sheet"><span id="syncText">鍵位還沒寫入 S3-B</span><button class="btn" id="readBtn" hidden>讀回</button><button class="btn main" id="syncBtn">寫入</button></div>
+<div id="sync" class="sheet"><span id="syncText">键位还没写入 S3-B</span><button class="btn" id="readBtn" hidden>读回</button><button class="btn main" id="syncBtn">写入</button></div>
 <div id="toast" class="sheet"></div>
-<div id="dlg"><div class="sheet"><h3></h3><p></p><div class="btns"><button class="btn" id="dlgNo">取消</button><button class="btn main" id="dlgYes">確定</button></div></div></div>
+<div id="dlg"><div class="sheet"><h3></h3><p></p><div class="btns"><button class="btn" id="dlgNo">取消</button><button class="btn main" id="dlgYes">确定</button></div></div></div>
 
 <script src="/profile.js"></script>
 <script src="/hand.js"></script>
@@ -362,13 +372,13 @@ button.row:active, label.row:active { background: var(--press); transition: none
 const P = Profile, $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
 const COLORS = { 1: '#ef5350', 2: '#ffa726', 3: '#ab47bc', 4: '#26c6da', 5: '#8d6e63' };
 const JOY = 'joy', LOOK = 'look', CURSOR = 'cursor', DUMMY = 'dummy';
-let iosMode = false, dummy = null;                    // iPhone 模式的墊底手指位置（S3-B 另外存，不在鍵位裡）
+let iosMode = false, dummy = null;                    // iPhone 模式的垫底手指位置（S3-B 另外存，不在键位里）
 
-let rev = -1, saving = false, appChanged = false;     // S3-B 的鍵位版本；APP 在這裡有未保存修改時寫入了新鍵位
+let rev = -1, saving = false, appChanged = false;     // S3-B 的键位版本；APP 在这里有未保存修改时写入了新键位
 let p = P.defaults(), board = '', sel = null, shot = null, flags = -1, since = 0, test = false, capture = null;
 const hist = [];
 
-// ------------------------------------------------------------ 圖示（24 格，和 APP 同一組線條）
+// ------------------------------------------------------------ 图示（24 格，和 APP 同一组线条）
 const ICONS = {
   keyboard: 'M5,6h14a2.5,2.5 0 0 1 2.5,2.5v7a2.5,2.5 0 0 1 -2.5,2.5h-14a2.5,2.5 0 0 1 -2.5,-2.5v-7a2.5,2.5 0 0 1 2.5,-2.5zM6.5,10h.01M9.8,10h.01M13.2,10h.01M16.5,10h.01M8,14h8',
   chip: 'M8.5,6h7a2.5,2.5 0 0 1 2.5,2.5v7a2.5,2.5 0 0 1 -2.5,2.5h-7a2.5,2.5 0 0 1 -2.5,-2.5v-7a2.5,2.5 0 0 1 2.5,-2.5zM9.5,3v3M14.5,3v3M9.5,18v3M14.5,18v3M3,9.5h3M3,14.5h3M18,9.5h3M18,14.5h3',
@@ -401,7 +411,7 @@ const ICONS = {
 const icon = (name, cls) => `<svg class="i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24"><path d="${ICONS[name]}"/></svg>`;
 for (const s of $$('svg[data-i]')) { s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = `<path d="${ICONS[s.dataset.i]}"/>`; }
 
-// ------------------------------------------------------------ 彈簧（和 APP 的 Spring.java 同一組參數：response 秒、dampingRatio）
+// ------------------------------------------------------------ 弹簧（和 APP 的 Spring.java 同一组参数：response 秒、dampingRatio）
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 class Spring {
   constructor(response, damping, cb, eps = .001) {
@@ -428,7 +438,7 @@ class Spring {
     if (this.on) requestAnimationFrame(this.tick); else this.fin();
   }
 }
-// CSS 的轉場也用同一條彈簧曲線（瀏覽器支援 linear() 時）
+// CSS 的转场也用同一条弹簧曲线（浏览器支援 linear() 时）
 (() => {
   const w = 2 * Math.PI / .5, z = .74, wd = w * Math.sqrt(1 - z * z), pts = [];
   for (let i = 0; i <= 48; i++) { const t = i / 48 * .6; pts.push((1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t))).toFixed(3)); }
@@ -447,9 +457,9 @@ function el(tag, attrs, ...kids) {
   for (const c of kids) if (c != null) e.append(c);
   return e;
 }
-function ask(title, msg, ok) {                        // 霧白對話框，取代瀏覽器的 confirm
+function ask(title, msg, ok) {                        // 雾白对话框，取代浏览器的 confirm
   const d = $('#dlg');
-  d.querySelector('h3').textContent = title; d.querySelector('p').textContent = msg; $('#dlgYes').textContent = ok || '確定';
+  d.querySelector('h3').textContent = title; d.querySelector('p').textContent = msg; $('#dlgYes').textContent = ok || '确定';
   d.classList.add('show');
   return new Promise(res => {
     const end = v => { d.classList.remove('show'); $('#dlgYes').onclick = $('#dlgNo').onclick = d.onclick = null; res(v); };
@@ -458,7 +468,7 @@ function ask(title, msg, ok) {                        // 霧白對話框，取�
   });
 }
 function snapshot() { return JSON.stringify(p); }
-function commit() {                                   // 每次改動後記一筆，可以連續復原
+function commit() {                                   // 每次改动后记一笔，可以连续复原
   const s = snapshot();
   if (hist[hist.length - 1] !== s) hist.push(s);
   if (hist.length > 100) hist.shift();
@@ -466,15 +476,16 @@ function commit() {                                   // 每次改動後記一�
   dirty();
   draw();
 }
+const unsaved = () => hex(P.toBytes(p)) !== board;
 function dirty() {
-  $('#sync').classList.toggle('show', (appChanged || hex(P.toBytes(p)) !== board) && flags >= 0 && !(edOpen && sel));
-  $('#syncText').textContent = appChanged ? 'APP 改過 S3-B 的鍵位' : '鍵位還沒寫入 S3-B';
+  $('#sync').classList.toggle('show', (appChanged || unsaved()) && flags >= 0 && !(edOpen && sel));
+  $('#syncText').textContent = appChanged ? 'APP 改过 S3-B 的键位' : '键位还没写入 S3-B';
   $('#readBtn').hidden = !appChanged;
   cursorUI();
 }
 
 // ------------------------------------------------------------ 玻璃控件
-// 分段選擇：按在選中的那格上拖動，玻璃跟著手指；點別格時玻璃滑過去，路上是清玻璃、到了變回霧白
+// 分段选择：按在选中的那格上拖动，玻璃跟著手指；点别格时玻璃滑过去，路上是清玻璃、到了变回雾白
 function tabs(items, on, set) {
   const n = items.length, e = el('div', { className: 'tabs' }), k = el('i', { className: 'knob' });
   k.style.width = `calc((100% - 6px) / ${n})`;
@@ -507,14 +518,14 @@ function tabs(items, on, set) {
     const i = drag.moved ? Math.round(pos.x) : drag.i;
     drag = null;
     if (i !== cur) { cur = i; mark(); pending = i; }
-    pos.to(cur).then(() => { if (pending !== null) { const q = pending; pending = null; set(q); } });   // 玻璃到了才套用（面板可能會重畫）
+    pos.to(cur).then(() => { if (pending !== null) { const q = pending; pending = null; set(q); } });   // 玻璃到了才套用（面板可能会重画）
     if (!pos.on) press.to(0);
   };
   e.addEventListener('pointerup', up);
   e.addEventListener('pointercancel', up);
   return e;
 }
-// 開關：圓鈕按住時放大成清玻璃，可以拖，也可以點
+// 开关：圆钮按住时放大成清玻璃，可以拖，也可以点
 function switcher(on, set) {
   const e = el('div', { className: 'sw', role: 'switch' }), k = el('i', { className: 'knob' });
   e.append(k);
@@ -536,7 +547,7 @@ function switcher(on, set) {
   e.addEventListener('click', ev => ev.stopPropagation());
   return e;
 }
-// 滑桿：按住圓鈕放大成清玻璃；點軌道其他地方時圓鈕彈過去
+// 滑杆：按住圆钮放大成清玻璃；点轨道其他地方时圆钮弹过去
 function sliderEl(t0, input, done) {
   const s = el('div', { className: 'sl' }), k = el('i', { className: 'knob' });
   s.append(el('span', { className: 'rail' }, el('b')), k);
@@ -557,7 +568,7 @@ function sliderEl(t0, input, done) {
   s.addEventListener('pointercancel', up);
   return s;
 }
-// 摺疊列：一次開一個
+// 折叠列：一次开一个
 function accordion(box, items) {
   const all = [];
   items.forEach(([title, body]) => {
@@ -575,9 +586,9 @@ function accordion(box, items) {
   });
 }
 
-// ------------------------------------------------------------ 畫布（編輯器和主頁預覽共用同一個 draw）
+// ------------------------------------------------------------ 画布（编辑器和主页预览共用同一个 draw）
 const cv = $('#cv'), ed = $('#ed'), pvc = $('#pvc'), lc = $('#lc');
-let ctx = cv.getContext('2d'), W = 1, H = 1, OX = 0, OY = 0, CW = 1, CH = 1, dpr = 1;   // 目前畫的目標：截圖區的大小和左上角、畫布大小
+let ctx = cv.getContext('2d'), W = 1, H = 1, OX = 0, OY = 0, CW = 1, CH = 1, dpr = 1;   // 目前画的目标：截图区的大小和左上角、画布大小
 let edOpen = false, fitW = 1, fitH = 1, zoom = 1, panX = 0, panY = 0, vw = 1, vh = 1;
 const X = v => OX + v * W, Y = v => OY + v * H;
 const short = () => Math.min(W, H);
@@ -595,14 +606,14 @@ function layout() {
     view();
     $('#turn').hidden = turnOk || !(vh > vw * 1.15 && a > 1.15);
   }
-  const box = $('#pv'), bw = box.parentElement.clientWidth - 28;   // 預覽：最高 300px
+  const box = $('#pv'), bw = box.parentElement.clientWidth - 28;   // 预览：最高 300px
   let w = bw, h = w / a;
   if (h > 300) { h = 300; w = h * a; }
   box.style.width = Math.floor(w) + 'px'; box.style.height = Math.floor(h) + 'px';
   pvc.width = Math.round(Math.floor(w) * dpr); pvc.height = Math.round(Math.floor(h) * dpr);
   draw(true);
 }
-function view() {                                     // 縮放後截圖不能拖出畫面；比畫面小時置中
+function view() {                                     // 缩放后截图不能拖出画面；比画面小时置中
   W = fitW * zoom; H = fitH * zoom;
   panX = W <= vw ? (vw - W) / 2 : clamp(panX, vw - W, 0);
   panY = H <= vh ? (vh - H) / 2 : clamp(panY, vh - H, 0);
@@ -620,7 +631,7 @@ function zoomAt(z, sx, sy) {
 const zoomSp = new Spring(.42, .9, z => { zoomAt(z, zoomSp.sx, zoomSp.sy); paint(); }, .001);
 function animateZoom(z, sx, sy) { zoomSp.x = zoom; zoomSp.sx = sx; zoomSp.sy = sy; zoomSp.to(z); }
 
-function lens(x, y, r, color) {                       // 清玻璃圓鈕：只提亮一點，看得到底下遊戲的按鈕
+function lens(x, y, r, color) {                       // 清玻璃圆钮：只提亮一点，看得到底下游戏的按钮
   ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
   ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r - 1, 0, 7); ctx.stroke();
   const g = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
@@ -638,7 +649,7 @@ function grip(x, y) {
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill();
   ctx.fillStyle = '#3291FF'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
 }
-// 跑步小人：身體、前臂、後臂、前腿、後腿（相對鈕半徑），和 APP 的 EditorView 相同
+// 跑步小人：身体、前臂、后臂、前腿、后腿（相对钮半径），和 APP 的 EditorView 相同
 const RUNNER = [[.1, -.32, -.08, .1], [.08, -.25, .34, -.08, .5, -.25], [.05, -.25, -.25, -.22, -.38, .02], [-.08, .1, .22, .2, .14, .52], [-.08, .1, -.2, .38, -.52, .42]];
 function sprintButton(x, ringTop, y, b) {
   ctx.strokeStyle = '#ffc04d'; ctx.lineWidth = 2;
@@ -651,7 +662,7 @@ function sprintButton(x, ringTop, y, b) {
 }
 
 let live = { t: [], c: [0, 0, 0] };
-function draw(all) {                                  // 編輯器開著畫編輯器，關著畫預覽
+function draw(all) {                                  // 编辑器开著画编辑器，关著画预览
   if (edOpen) paint();
   if (!edOpen || all) {
     const keep = [ctx, W, H, OX, OY, CW, CH];
@@ -663,7 +674,7 @@ function draw(all) {                                  // 編輯器開著畫編�
   $('#edEmpty').style.display = shot ? 'none' : '';
 }
 function paint() { ctx = cv.getContext('2d'); CW = vw; CH = vh; scene(); if (loupe) drawLoupe(); }
-let paintReq = 0;                                     // 拖動時一幀最多畫一次（觸控事件可能一幀來好幾個）
+let paintReq = 0;                                     // 拖动时一帧最多画一次（触控事件可能一帧来好几个）
 function paintSoon() { if (!paintReq) paintReq = requestAnimationFrame(() => { paintReq = 0; paint(); }); }
 function scene() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -676,10 +687,10 @@ function scene() {
     const l = X(p.lookX), t = Y(p.lookY), w = p.lookW * W, h = p.lookH * H;
     ctx.fillStyle = sel === LOOK ? 'rgba(66,165,245,.4)' : 'rgba(66,165,245,.2)'; ctx.fillRect(l, t, w, h);
     ctx.strokeStyle = '#42a5f5'; ctx.lineWidth = 2; ctx.strokeRect(l, t, w, h);
-    label('視角區域', l + w / 2, t + h / 2, fs);
+    label('视角区域', l + w / 2, t + h / 2, fs);
     grip(l + w, t + h);
   }
-  if (p.joyOn && p.joyRangeOn) {                     // 輪盤中心隨機出現的範圍
+  if (p.joyOn && p.joyRangeOn) {                     // 轮盘中心随机出现的范围
     const l = X(p.joyRangeX), t = Y(p.joyRangeY), w = p.joyRangeW * W, h = p.joyRangeH * H;
     ctx.fillStyle = 'rgba(102,187,106,.08)'; ctx.fillRect(l, t, w, h);
     ctx.strokeStyle = 'rgba(102,187,106,.8)'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.strokeRect(l, t, w, h); ctx.setLineDash([]);
@@ -691,9 +702,9 @@ function scene() {
     ctx.strokeStyle = '#66bb6a'; ctx.lineWidth = 2; ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(x, y, r * .35, 0, 7); ctx.stroke();
     if (p.sprintOn) sprintButton(x, y - r, Y(P.sprintY(p)), sprintR());
-    label('輪盤', x, y, fs);
+    label('轮盘', x, y, fs);
     grip(x + r, y);
-    if (p.sprintOn) grip(x + sprintR(), Y(P.sprintY(p)));   // 奔跑鈕自己的大小
+    if (p.sprintOn) grip(x + sprintR(), Y(P.sprintY(p)));   // 奔跑钮自己的大小
   }
   for (const n of p.nodes) {
     const x = X(n.x), y = Y(n.y), r = radius(n), color = COLORS[n.type];
@@ -701,16 +712,16 @@ function scene() {
       ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(X(n.x2), Y(n.y2)); ctx.stroke();
       grip(X(n.x2), Y(n.y2));
     }
-    if (n.type === P.BAG) {                           // 背包：虛線連到「關」（關閉背包時點的位置）
+    if (n.type === P.BAG) {                           // 背包：虚线连到「关」（关闭背包时点的位置）
       const cx = X(n.x2), cy = Y(n.y2);
       ctx.strokeStyle = color + 'cc'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = color + 'b3'; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, 7); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-      label('關', cx, cy, 12);
-      label('開', x, y + r + 12, 12);
+      label('关', cx, cy, 12);
+      label('开', x, y + r + 12, 12);
     }
-    if (n.type === P.MENU && (n === sel || p.nodes.length < 12)) {   // 長按後手指能拖到的範圍
+    if (n.type === P.MENU && (n === sel || p.nodes.length < 12)) {   // 长按后手指能拖到的范围
       ctx.strokeStyle = color + '99'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
       ctx.beginPath(); ctx.arc(x, y, n.menuR * H, 0, 7); ctx.stroke(); ctx.setLineDash([]);
     }
@@ -718,13 +729,13 @@ function scene() {
     if (n === sel) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 7); ctx.stroke(); }
     const name = n.code ? P.keyName(n.code) : '?';
     label(name, x, y, Math.min(fs, r * 2 * .9 / Math.max(1, name.length * .62)));
-    if (P.uses(p, n.code).length > 1) {               // 同一個鍵還用在別處
+    if (P.uses(p, n.code).length > 1) {               // 同一个键还用在别处
       const k = r * .76;
       ctx.fillStyle = '#ffb867'; ctx.beginPath(); ctx.arc(x + k, y - k, 7, 0, 7); ctx.fill();
       ctx.fillStyle = '#14181d'; ctx.font = '700 11px sans-serif'; ctx.fillText('!', x + k, y - k + .5);
     }
   }
-  // 游標出現的位置：十字準星，可拖動
+  // 游标出现的位置：十字准星，可拖动
   const cx = X(p.cursorX), cy = Y(p.cursorY), k = 13;
   ctx.strokeStyle = sel === CURSOR ? '#fff' : 'rgba(255,255,255,.8)'; ctx.lineWidth = 2;
   ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 3;
@@ -733,15 +744,15 @@ function scene() {
   ctx.moveTo(cx, cy - k); ctx.lineTo(cx, cy - 4); ctx.moveTo(cx, cy + 4); ctx.lineTo(cx, cy + k);
   ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 7); ctx.stroke();
   ctx.shadowColor = 'transparent';
-  label('游標', cx, cy + k + 10, 11);
-  if (iosMode && dummy) {                             // iPhone：墊底手指，菱形
+  label('游标', cx, cy + k + 10, 11);
+  if (iosMode && dummy) {                             // iPhone：垫底手指，菱形
     const dx = X(dummy.x), dy = Y(dummy.y);
     ctx.fillStyle = sel === DUMMY ? '#ffb867' : 'rgba(255,184,103,.8)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(dx, dy - 10); ctx.lineTo(dx + 10, dy); ctx.lineTo(dx, dy + 10); ctx.lineTo(dx - 10, dy); ctx.closePath(); ctx.fill(); ctx.stroke();
-    label('墊底', dx, dy + 20, 11);
+    label('垫底', dx, dy + 20, 11);
   }
   ctx.globalAlpha = 1;
-  if (test && ctx.canvas === cv) {                    // 測試：S3-B 正在按的位置
+  if (test && ctx.canvas === cv) {                    // 测试：S3-B 正在按的位置
     for (const [x, y] of live.t) {
       ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(X(x), Y(y), 9, 0, 7); ctx.fill();
       ctx.strokeStyle = '#3291FF'; ctx.lineWidth = 3; ctx.stroke();
@@ -750,8 +761,8 @@ function scene() {
   }
 }
 
-// ------------------------------------------------------------ 放大鏡：手指拖動時，在手指上方放大顯示底下的位置
-let loupe = null;                                     // { x, y }：要放大的點（畫面座標）
+// ------------------------------------------------------------ 放大镜：手指拖动时，在手指上方放大显示底下的位置
+let loupe = null;                                     // { x, y }：要放大的点（画面座标）
 function drawLoupe() {
   const L = 132, mag = 2.4, d = Math.round(L * dpr), l = $('#loupe');
   if (lc.width !== d) { lc.width = lc.height = d; }
@@ -767,7 +778,7 @@ function drawLoupe() {
 }
 function hideLoupe() { loupe = null; $('#loupe').classList.remove('on'); }
 
-// ------------------------------------------------------------ 拖動、縮放
+// ------------------------------------------------------------ 拖动、缩放
 function pick(x, y) {
   const near = (ax, ay, r) => Math.hypot(x - ax, y - ay) <= r;
   for (let i = p.nodes.length - 1; i >= 0; i--) { const n = p.nodes[i]; if ((n.type === P.SWIPE || n.type === P.BAG) && near(X(n.x2), Y(n.y2), 18)) return { item: n, part: 'end', ax: X(n.x2), ay: Y(n.y2) }; }
@@ -788,7 +799,7 @@ function pick(x, y) {
   return null;
 }
 const pts = new Map();
-let g = null, lastTap = 0, lastTapX = 0, lastTapY = 0;  // g：目前的手勢 item／pan／pinch／none
+let g = null, lastTap = 0, lastTapX = 0, lastTapY = 0;  // g：目前的手势 item／pan／pinch／none
 const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
 function moveItem(it, part, dx, dy) {
   if (it === LOOK) {
@@ -799,7 +810,7 @@ function moveItem(it, part, dx, dy) {
     else if (part === 'range') { p.joyRangeX = clamp(p.joyRangeX + dx, 0, 1 - p.joyRangeW); p.joyRangeY = clamp(p.joyRangeY + dy, 0, 1 - p.joyRangeH); }
     else if (part === 'size') P.setJoyR(p, clamp(p.joyR + dx * W / H, .03, .5));
     else if (part === 'sprintSize') p.sprintSize = clamp(P.sprintR(p) + dx * W / H, .012, .3);
-    else if (part === 'sprint') p.sprintReach = clamp((p.joyY - P.sprintY(p) - dy) / p.joyR, 1.1, 8);   // 只能上下移動
+    else if (part === 'sprint') p.sprintReach = clamp((p.joyY - P.sprintY(p) - dy) / p.joyR, 1.1, 8);   // 只能上下移动
     else { p.joyX = clamp(p.joyX + dx, 0, 1); p.joyY = clamp(p.joyY + dy, 0, 1); }
   } else if (it === CURSOR) { p.cursorX = clamp(p.cursorX + dx, 0, 1); p.cursorY = clamp(p.cursorY + dy, 0, 1); }
   else if (it === DUMMY) { dummy.x = clamp(dummy.x + dx, 0, 1); dummy.y = clamp(dummy.y + dy, 0, 1); }
@@ -820,7 +831,7 @@ cv.addEventListener('pointerdown', e => {
   const q = local(e);
   pts.set(e.pointerId, q);
   cv.setPointerCapture(e.pointerId);
-  if (pts.size === 2) {                               // 第二根手指：改成雙指縮放和移動
+  if (pts.size === 2) {                               // 第二根手指：改成双指缩放和移动
     endItem();
     const m = pinchInfo();
     g = { type: 'pinch', d0: m.d, z0: zoom, u: (m.x - panX) / W, v: (m.y - panY) / H };
@@ -861,7 +872,7 @@ const pointerEnd = e => {
   if (g.type === 'pinch') { if (pts.size < 2) g = { type: 'none' }; return; }
   if (pts.size) return;
   if (g.type === 'item') endItem();
-  else if (g.type === 'pan' && !g.moved && e.type === 'pointerup') {   // 點空白：取消選取；連點兩下：放大／還原
+  else if (g.type === 'pan' && !g.moved && e.type === 'pointerup') {   // 点空白：取消选取；连点两下：放大／还原
     const q = local(e), now = performance.now();
     if (now - lastTap < 320 && Math.hypot(q.x - lastTapX, q.y - lastTapY) < 30) { animateZoom(zoom > 1.3 ? 1 : 2.5, q.x, q.y); lastTap = 0; }
     else { lastTap = now; lastTapX = q.x; lastTapY = q.y; select(null); }
@@ -872,21 +883,21 @@ cv.addEventListener('pointerup', pointerEnd);
 cv.addEventListener('pointercancel', pointerEnd);
 cv.addEventListener('wheel', e => { e.preventDefault(); const q = local(e); zoomAt(zoom * Math.exp(-e.deltaY * .0025), q.x, q.y); paintSoon(); }, { passive: false });
 $('#zoomChip').onclick = () => animateZoom(1, vw / 2, vh / 2);
-async function saveDummy() {                          // 墊底位置直接存到 S3-B，不用按保存
+async function saveDummy() {                          // 垫底位置直接存到 S3-B，不用按保存
   try {
     const r = await (await fetch('/api/dummy', { method: 'POST', body: dummy.x.toFixed(4) + ',' + dummy.y.toFixed(4) })).json();
-    toast(r.ok ? '墊底位置已存到 S3-B' : '墊底位置存檔失敗');
-  } catch (e) { toast('墊底位置存檔失敗，請確認已連上 S3-B 的 Wi-Fi'); }
+    toast(r.ok ? '垫底位置已存到 S3-B' : '垫底位置存档失败');
+  } catch (e) { toast('垫底位置存档失败，请确认已连上 S3-B 的 Wi-Fi'); }
 }
 
-// ------------------------------------------------------------ 面板（和 APP 懸浮編輯器的面板相同）
+// ------------------------------------------------------------ 面板（和 APP 悬浮编辑器的面板相同）
 function select(item) {
   sel = item;
   if (capture) stopCapture();
   panel();
   draw();
 }
-function side() {                                     // 面板放在選中項目的另一側
+function side() {                                     // 面板放在选中项目的另一侧
   const x = sel && sel.x !== undefined ? sel.x : sel === JOY ? p.joyX : sel === CURSOR ? p.cursorX : sel === DUMMY ? dummy.x : p.lookX + p.lookW / 2;
   $('#panel').classList.toggle('right', (OX + x * W) < vw / 2);
 }
@@ -898,7 +909,7 @@ function field(to, name, value, input) {
 }
 function note(to, s, strong) { to.append(el('p', { className: 'note' + (strong ? ' strong' : '') }, s)); }
 function segments(to, name, items, on, set) { field(to, name, null, tabs(items, on, set)); }
-// 對數滑桿用在靈敏度：0.05 和 10 之間每一段都好調
+// 对数滑杆用在灵敏度：0.05 和 10 之间每一段都好调
 function slider(to, name, fmt, value, lo, hi, log, set) {
   const toPos = v => log ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo);
   const fromPos = t => log ? lo * Math.pow(hi / lo, t) : lo + t * (hi - lo);
@@ -909,29 +920,29 @@ function toggle(to, name, on, set) {
   const s = switcher(on, set);
   to.append(el('div', { className: 'swrow', on: { click: () => s.toggle() } }, el('span', {}, name), s));
 }
-function keyField(to, name, code, set, ok) {               // ok：只收這些鍵（不給就全部都收）
+function keyField(to, name, code, set, ok) {               // ok：只收这些键（不给就全部都收）
   const b = el('button', { className: 'key' }, el('span', {}, name), el('b', {}, P.keyName(code)));
   const grid = el('div', { className: 'grid', style: 'display:none' });
   const done = c => {
-    if (ok && !ok(c)) { toast(`「${P.keyName(c)}」不能用在這裡，換一個鍵`); return; }
+    if (ok && !ok(c)) { toast(`「${P.keyName(c)}」不能用在这里，换一个键`); return; }
     set(c); stopCapture(); commit(); panel();
   };
   b.onclick = () => {
     if (capture && capture.button === b) { stopCapture(); return; }
     if (capture) stopCapture();
     capture = { button: b, grid, done };
-    b.classList.add('wait'); b.lastChild.textContent = '請按要綁定的鍵…';
+    b.classList.add('wait'); b.lastChild.textContent = '请按要绑定的键…';
     grid.style.display = '';
     if (!grid.childElementCount) for (const [gname, codes] of P.GROUPS) {
       const use = ok ? codes.filter(ok) : codes;
       if (use.length) grid.append(el('h4', {}, gname));
       for (const c of use) grid.append(el('button', { textContent: P.keyName(c), on: { click: () => done(c) } }));
     }
-    poll();                                           // 馬上進入編輯模式，S3-A 上按的鍵才收得到
+    poll();                                           // 马上进入编辑模式，S3-A 上按的键才收得到
   };
   to.append(b, grid);
   const u = P.uses(p, code);
-  if (u.length > 1) to.append(el('div', { className: 'warn' }, '⚠ 同一個鍵同時用於：' + u.join('、')));
+  if (u.length > 1) to.append(el('div', { className: 'warn' }, '⚠ 同一个键同时用于：' + u.join('、')));
   return b;
 }
 function stopCapture() {
@@ -942,33 +953,33 @@ function stopCapture() {
   poll();
 }
 function removeButton(to, name, run) {
-  to.append(el('button', { className: 'btn wide danger', textContent: name, on: { click: () => { run(); sel = null; commit(); panel(); toast('已移除，按「復原」可以找回'); } } }));
+  to.append(el('button', { className: 'btn wide danger', textContent: name, on: { click: () => { run(); sel = null; commit(); panel(); toast('已移除，按「复原」可以找回'); } } }));
 }
 
-// 左鍵要用來點畫面、滾輪沒有按住狀態，不能當游標鍵（和 APP 的 toggleAllowed 相同）
+// 左键要用来点画面、滚轮没有按住状态，不能当游标键（和 APP 的 toggleAllowed 相同）
 const cursorKeyOk = c => c !== 0 && c !== 0xF0 && c < 0xF5;
 function cursorFields(box) {
-  keyField(box, '呼出按鍵', p.toggleCode, c => p.toggleCode = c, cursorKeyOk);
-  segments(box, '呼出方式', ['按一下切換', '按住顯示'], p.cursorHold ? 1 : 0, k => { p.cursorHold = k === 1; commit(); panel(); });
+  keyField(box, '呼出按键', p.toggleCode, c => p.toggleCode = c, cursorKeyOk);
+  segments(box, '呼出方式', ['按一下切换', '按住显示'], p.cursorHold ? 1 : 0, k => { p.cursorHold = k === 1; commit(); panel(); });
 }
-/** 主頁的「遊戲游標」：沒有 APP（iPhone）也能看到、更改呼出的按鍵 */
+/** 主页的「游戏游标」：没有 APP（iPhone）也能看到、更改呼出的按键 */
 function cursorUI() {
   const box = $('#cur');
-  if (capture && box.contains(capture.button)) return;        // 正在等按鍵，別重畫掉
+  if (capture && box.contains(capture.button)) return;        // 正在等按键，别重画掉
   const s = [p.toggleCode, p.cursorHold, P.uses(p, p.toggleCode), iosMode].join();
   if (box.dataset.s === s) return;
   box.dataset.s = s;
   box.replaceChildren();
   cursorFields(box);
-  $('#curNote').textContent = iosMode ? 'iPhone 要先打開「設定 → 輔助使用 → 觸控 → AssistiveTouch」，不然按了也看不到游標。游標出現後，移動鼠標、按左鍵點擊。'
-    : 'Android 要裝 APP，並打開懸浮球，游標才會出現。有裝 APP 時，APP「設定」裡的按鍵和呼出方式會蓋過這裡。';
+  $('#curNote').textContent = iosMode ? 'iPhone 要先打开「设定 → 辅助使用 → 触控 → AssistiveTouch」（iPad 接上即有圆点）。游标每次从画面上的十字位置出现，移动鼠标、按左键点击。'
+    : 'Android 要装 APP，并打开悬浮球，游标才会出现。有装 APP 时，APP「设定」里的按键和呼出方式会盖过这里。';
 }
 
 const MODE_NOTES = [                                  // 和 APP 的 OverlayService 相同
-  '按鍵按下時手指按住，放開就抬起。',
-  '按下先點一下，再按住到放開。適合要點兩下並按住的按鈕。',
-  '按住期間一直點，放開就停。',
-  '按住時不動作，放開按鍵時才點一下。',
+  '按键按下时手指按住，放开就抬起。',
+  '按下先点一下，再按住到放开。适合要点两下并按住的按钮。',
+  '按住期间一直点，放开就停。',
+  '按住时不动作，放开按键时才点一下。',
 ];
 function panel() {
   const box = $('#panel'), scroll = box.scrollTop, same = box.dataset.sel === String(p.nodes.indexOf(sel)) + (typeof sel === 'string' ? sel : '');
@@ -979,88 +990,99 @@ function panel() {
   if (!sel) { box.dataset.sel = ''; return; }
   box.dataset.sel = String(p.nodes.indexOf(sel)) + (typeof sel === 'string' ? sel : '');
   side();
-  const title = sel === JOY ? '移動輪盤' : sel === LOOK ? '視角' : sel === CURSOR ? '游標' : sel === DUMMY ? '墊底手指' : '按鍵';
+  const title = sel === JOY ? '移动轮盘' : sel === LOOK ? '视角' : sel === CURSOR ? '游标' : sel === DUMMY ? '垫底手指' : '按键';
   box.append(el('div', { className: 'ptitle' }, el('h2', {}, title), el('button', { className: 'btn main', textContent: '完成', on: { click: () => select(null) } })));
   const px = v => Math.round(v) + ' px';
   if (sel === JOY) {
     ['上', '左', '下', '右'].forEach((s, i) => keyField(box, s, p.joyCodes[i], c => p.joyCodes[i] = c));
-    slider(box, '輪盤大小', px, p.joyR * p.screenH * 2, 60, 1000, false, v => P.setJoyR(p, clamp(v / 2 / p.screenH, .03, .5)));
+    slider(box, '轮盘大小', px, p.joyR * p.screenH * 2, 60, 1000, false, v => P.setJoyR(p, clamp(v / 2 / p.screenH, .03, .5)));
     toggle(box, 'Shift 奔跑', p.sprintOn, v => { p.sprintOn = v; commit(); panel(); });
-    note(box, '先把綠圈對準遊戲輪盤，再上下拖動奔跑鈕對準遊戲的奔跑圖示。' + (p.sprintToggle ? '按一下 Shift 開啟奔跑，之後往前（含左前、右前）都會跑，停下來再走也一樣；再按一下 Shift 關閉。' : '按住 Shift 和前進鍵奔跑。'));
+    note(box, '先把绿圈对准游戏轮盘，再上下拖动奔跑钮对准游戏的奔跑图示。' + (p.sprintToggle ? '按一下 Shift 开启奔跑，之后往前（含左前、右前）都会跑，停下来再走也一样；再按一下 Shift 关闭。' : '按住 Shift 和前进键奔跑。'));
     if (p.sprintOn) {
-      segments(box, '奔跑方式', ['按住 Shift', '按一下切換'], p.sprintToggle ? 1 : 0, k => { p.sprintToggle = k === 1; commit(); panel(); });
+      segments(box, '奔跑方式', ['按住 Shift', '按一下切换'], p.sprintToggle ? 1 : 0, k => { p.sprintToggle = k === 1; commit(); panel(); });
       if (p.sprintToggle) note(box, P.stopRunNote(p));
-      slider(box, '奔跑鈕大小', px, P.sprintR(p) * p.screenH * 2, 30, 500, false, v => p.sprintSize = clamp(v / 2 / p.screenH, .012, .3));
-      note(box, '輪盤和奔跑鈕分開調大小，也可以拖兩個圓右邊的藍點。只用來對準遊戲圖示，奔跑時手指一樣推到奔跑鈕中心。');
-      slider(box, '奔跑時斜向角度', v => Math.round(v) + '°', p.sprintAngle, 0, 80, false, v => p.sprintAngle = Math.round(v));
-      note(box, '奔跑中按左或右鍵，手指繞輪盤中心往側邊轉這個角度。斜跑時停下來，就調小一點。');
+      slider(box, '奔跑钮大小', px, P.sprintR(p) * p.screenH * 2, 30, 500, false, v => p.sprintSize = clamp(v / 2 / p.screenH, .012, .3));
+      note(box, '轮盘和奔跑钮分开调大小，也可以拖两个圆右边的蓝点。只用来对准游戏图示，奔跑时手指一样推到奔跑钮中心。');
+      slider(box, '奔跑时斜向角度', v => Math.round(v) + '°', p.sprintAngle, 0, 80, false, v => p.sprintAngle = Math.round(v));
+      note(box, '奔跑中按左或右键，手指绕轮盘中心往侧边转这个角度。斜跑时停下来，就调小一点。');
+      renderSprintJitter(box);
     }
-    toggle(box, '輪盤位置隨機', p.joyRangeOn, v => { p.joyRangeOn = v; if (v) P.fitRange(p); commit(); panel(); });
-    note(box, p.joyRangeOn ? '每次按下方向鍵，輪盤中心在虛線框內隨機。拖動虛線框移動，拖右下角的點改大小。框比輪盤小時，輪盤固定在框的中心。'
-      : '給浮動輪盤的遊戲用：每次按下方向鍵，輪盤中心在框內隨機。固定輪盤的遊戲不要開，按到圈外會沒反應。');
-    removeButton(box, '移除移動輪盤', () => p.joyOn = false);
+    segments(box, '轮盘拟真风格', JOY_LABELS, joyStyle, k => applyJoyPreset(k));
+    note(box, JOY_NOTES[joyStyle]);
+    renderJoySliders(box);
+    renderJoyHold(box);
+    toggle(box, '轮盘位置随机', p.joyRangeOn, v => { p.joyRangeOn = v; if (v) P.fitRange(p); commit(); panel(); });
+    note(box, p.joyRangeOn ? '每次按下方向键，轮盘中心在虚线框内随机。拖动虚线框移动，拖右下角的点改大小。框比轮盘小时，轮盘固定在框的中心。'
+      : '给浮动轮盘的游戏用：每次按下方向键，轮盘中心在框内随机。固定轮盘的游戏不要开，按到圈外会没反应。');
+    removeButton(box, '移除移动轮盘', () => p.joyOn = false);
   } else if (sel === LOOK) {
-    slider(box, '水平靈敏度', v => v.toFixed(2), p.sensX, .05, 10, true, v => p.sensX = v);
-    slider(box, '垂直靈敏度', v => v.toFixed(2), p.sensY, .05, 10, true, v => p.sensY = v);
-    note(box, '快速轉向會卡時，先調高遊戲內的視角靈敏度，再調低這裡。手指滑的距離變短，換手就少。');
-    segments(box, '手指滑到視角區邊緣時', ['單指', '雙指接力', '單指穩定'], p.lookMode, k => { p.lookMode = k; commit(); panel(); });
-    note(box, '單指最通用。雙指接力最順，但部分遊戲不支援。視角偶爾不動時用單指穩定。');
+    slider(box, '水平灵敏度', v => v.toFixed(2), p.sensX, .05, 10, true, v => p.sensX = v);
+    slider(box, '垂直灵敏度', v => v.toFixed(2), p.sensY, .05, 10, true, v => p.sensY = v);
+    note(box, '快速转向会卡时，先调高游戏内的视角灵敏度，再调低这里。手指滑的距离变短，换手就少。');
+    segments(box, '手指滑到视角区边缘时', ['单指', '双指接力', '单指稳定'], p.lookMode, k => { p.lookMode = k; commit(); panel(); });
+    note(box, iosMode ? 'iOS 预设双指接力，可减少换手停顿。游戏不支援时可试单指或单指稳定。' : 'Android 预设单指，转视角时少用一根手指。双指接力可减少换手停顿，视角偶尔不动时可试单指稳定。');
     const ms = [0, 2, 4, 8];
-    segments(box, '觸控回報率（次／秒）', ['1000', '500', '250', '125'], Math.max(0, ms.indexOf(p.touchMs)), k => { p.touchMs = ms[k]; commit(); panel(); });
-    note(box, '轉視角會卡、換手方式都試過時，調低試試。按下和放開不受影響。');
-    removeButton(box, '移除視角區域', () => p.lookOn = false);
+    segments(box, '触控回报率（次／秒）', ['1000', '500', '250', '125'], Math.max(0, ms.indexOf(p.touchMs)), k => { p.touchMs = ms[k]; commit(); panel(); });
+    note(box, '转视角会卡、换手方式都试过时，调低试试。按下和放开不受影响。');
+    if (iosMode) {
+      segments(box, '三指防卡视角', RETAP_LABELS, retapIdx(), k => saveRetap(RETAP_MS[k]));
+      note(box, RETAP_NOTE);
+    }
+    removeButton(box, '移除视角区域', () => p.lookOn = false);
   } else if (sel === DUMMY) {
-    note(box, 'iPhone 開了縮放後，畫面上剛好 3 根手指會被縮放當成三指手勢攔下來（卡住、之後重播）。S3-B 在剛好 3 根手指時，會在這裡多按一根手指，湊成 4 根。', true);
-    note(box, '拖到遊戲裡沒有按鈕、也不會轉視角的地方，例如截圖上空白的邊角。放在視角範圍裡，轉視角會變黏。拖完自動存到 S3-B，不用按保存。');
-    box.append(el('button', { className: 'btn wide', textContent: '放回正上方', on: { click: () => { dummy.x = .5; dummy.y = .01; saveDummy(); draw(); } } }));
+    note(box, 'iPhone 开了缩放后，画面上刚好 3 根手指会被缩放当成三指手势拦下来（卡住、之后重播）。S3-B 在刚好 3 根手指时，会在这里多按一根手指，凑成 4 根。', true);
+    note(box, '拖到游戏里没有按钮、也不会转视角的地方，例如截图上空白的边角。放在视角范围里，转视角会变黏。拖完自动存到 S3-B，不用按保存。');
+    segments(box, '三指防卡视角', RETAP_LABELS, retapIdx(), k => saveRetap(RETAP_MS[k]));
+    note(box, RETAP_NOTE);
+    box.append(el('button', { className: 'btn wide', textContent: '放回预设上方', on: { click: () => { dummy.x = .35; dummy.y = .01; saveDummy(); draw(); } } }));
   } else if (sel === CURSOR) {
-    note(box, (p.cursorHold ? `按住「${P.keyName(p.toggleCode)}」顯示遊戲游標，放開就隱藏。` : `按「${P.keyName(p.toggleCode)}」顯示遊戲游標，再按一次隱藏。`)
-      + (iosMode ? '用的是 iPhone 系統的圓形指標，要先打開 AssistiveTouch。它從原本的位置出現，不看這個十字。'
-        : '游標每次都從這個十字出現，拖動十字可以改位置。網頁版看不到箭頭，要裝 APP 才會顯示。'), true);
+    note(box, (p.cursorHold ? `按住「${P.keyName(p.toggleCode)}」显示游戏游标，放开就隐藏。` : `按「${P.keyName(p.toggleCode)}」显示游戏游标，再按一次隐藏。`)
+      + (iosMode ? '游标每次都从这个十字出现，拖动十字可以改位置（iPhone 要先打开 AssistiveTouch）。'
+        : '游标每次都从这个十字出现，拖动十字可以改位置。网页版看不到箭头，要装 APP 才会显示。'), true);
     cursorFields(box);
-    slider(box, '游標靈敏度', v => P.snapCursorSens(v).toFixed(2), p.cursorSens, .3, 3.5, true, v => p.cursorSens = P.snapCursorSens(v));
-    note(box, '1.00 = 滑鼠移動多少，游標就在手機畫面上走多少像素。每個遊戲分開設定。');
-    if (!iosMode) note(box, '有裝 APP 時，APP「設定」裡的呼出按鍵和方式會蓋過這裡（APP 的設定所有遊戲共用）。');
-    box.append(el('button', { className: 'btn wide', textContent: '放回畫面中心', on: { click: () => { p.cursorX = p.cursorY = .5; commit(); } } }));
+    slider(box, '游标灵敏度', v => P.snapCursorSens(v).toFixed(2), p.cursorSens, .3, 3.5, true, v => p.cursorSens = P.snapCursorSens(v));
+    note(box, '1.00 = 滑鼠移动多少，游标就在手机画面上走多少像素。每个游戏分开设定。');
+    if (!iosMode) note(box, '有装 APP 时，APP「设定」里的呼出按键和方式会盖过这里（APP 的设定所有游戏共用）。');
+    box.append(el('button', { className: 'btn wide', textContent: '放回画面中心', on: { click: () => { p.cursorX = p.cursorY = .5; commit(); } } }));
   } else {
     const n = sel, sh = Math.min(p.screenW, p.screenH);
-    const key = keyField(box, '按鍵', n.code, c => n.code = c);
-    segments(box, '觸發方式', ['按住', '切換', '滑動', '多功能', '背包'], n.type - 1, k => { n.type = k + 1; commit(); panel(); });
-    note(box, n.type === P.MENU ? '短按：點一下這個位置。長按：手指按住不放，用鼠標拖向要選的東西（像武器輪盤），放開按鍵就選取。'
-      : n.type === P.BAG ? (n.bagHold ? '按住按鍵：點「開」打開背包，同時叫出遊戲游標。放開按鍵：點「關」關閉背包，游標一起收起。' : '按一下：點「開」打開背包，同時叫出遊戲游標。再按一下：點「關」關閉背包，游標一起收起。')
-        + '把「開」對準遊戲的背包按鈕，拖動「關」對準背包畫面裡的關閉按鈕。'
-      : '按住：跟著按鍵按下和放開。切換：按一下按住，再按一下放開。滑動：從按鍵滑到藍色圓點。多功能：短按點擊，長按用鼠標選擇。');
-    if (n.type === P.BAG) segments(box, '打開方式', ['按一下切換', '按住打開'], n.bagHold ? 1 : 0, k => { n.bagHold = k === 1; commit(); panel(); });
+    const key = keyField(box, '按键', n.code, c => n.code = c);
+    segments(box, '触发方式', ['按住', '切换', '滑动', '多功能', '背包'], n.type - 1, k => { n.type = k + 1; commit(); panel(); });
+    note(box, n.type === P.MENU ? '短按：点一下这个位置。长按：手指按住不放，用鼠标拖向要选的东西（像武器轮盘），放开按键就选取。'
+      : n.type === P.BAG ? (n.bagHold ? '按住按键：点「开」打开背包，同时叫出游戏游标。放开按键：点「关」关闭背包，游标一起收起。' : '按一下：点「开」打开背包，同时叫出游戏游标。再按一下：点「关」关闭背包，游标一起收起。')
+        + '把「开」对准游戏的背包按钮，拖动「关」对准背包画面里的关闭按钮。'
+      : '按住：跟著按键按下和放开。切换：按一下按住，再按一下放开。滑动：从按键滑到蓝色圆点。多功能：短按点击，长按用鼠标选择。');
+    if (n.type === P.BAG) segments(box, '打开方式', ['按一下切换', '按住打开'], n.bagHold ? 1 : 0, k => { n.bagHold = k === 1; commit(); panel(); });
     if (n.type === P.HOLD && n.code !== 0xF5 && n.code !== 0xF6) {
-      segments(box, '按下後', ['按住', '點後按住', '連點', '放開才點'], n.mode, k => { n.mode = k; commit(); panel(); });
+      segments(box, '按下后', ['按住', '点后按住', '连点', '放开才点'], n.mode, k => { n.mode = k; commit(); panel(); });
       note(box, MODE_NOTES[n.mode]);
       if (n.mode === P.MODE_REPEAT)
-        slider(box, '連點間隔', v => Math.round(v) + ' ms', n.repeatMs, P.REPEAT_MIN, 1000, true, v => n.repeatMs = Math.round(v));
+        slider(box, '连点间隔', v => Math.round(v) + ' ms', n.repeatMs, P.REPEAT_MIN, 1000, true, v => n.repeatMs = Math.round(v));
       if (n.mode !== P.MODE_TAP_RELEASE) {
         slider(box, '按住多久才生效', v => Math.round(v / 10) * 10 + ' ms', n.holdMs, 0, 1000, false, v => n.holdMs = Math.round(v / 10) * 10);
-        note(box, '按住超過這個時間才開始動作，提早放開就不算。0 = 立刻。');
+        note(box, '按住超过这个时间才开始动作，提早放开就不算。0 = 立刻。');
       }
     }
     if (p.joyOn && p.sprintOn && p.sprintToggle) {
-      toggle(box, '按下時取消奔跑', n.stopRun, v => { n.stopRun = v; commit(); });
-      note(box, '蹲下、趴下、開鏡這類會讓遊戲停止奔跑的按鍵打開它。按了這個鍵之後，再按一下 Shift 就會重新奔跑。');
+      toggle(box, '按下时取消奔跑', n.stopRun, v => { n.stopRun = v; commit(); });
+      note(box, '蹲下、趴下、开镜这类会让游戏停止奔跑的按键打开它。按了这个键之后，再按一下 Shift 就会重新奔跑。');
     }
-    slider(box, '按鍵大小', px, n.size * sh * 2, 30, 400, false, v => n.size = v / 2 / sh);
+    slider(box, '按键大小', px, n.size * sh * 2, 30, 400, false, v => n.size = v / 2 / sh);
     if (n.type === P.MENU) {
-      slider(box, '選單半徑', px, n.menuR * p.screenH, 60, 1000, false, v => n.menuR = v / p.screenH);
-      slider(box, '選單靈敏度', v => v.toFixed(2), n.menuSens, .2, 5, true, v => n.menuSens = v);
-      note(box, '虛線圓是長按後手指能移動的範圍，手指不會超出這個圓。');
+      slider(box, '选单半径', px, n.menuR * p.screenH, 60, 1000, false, v => n.menuR = v / p.screenH);
+      slider(box, '选单灵敏度', v => v.toFixed(2), n.menuSens, .2, 5, true, v => n.menuSens = v);
+      note(box, '虚线圆是长按后手指能移动的范围，手指不会超出这个圆。');
     }
-    note(box, '大小只用來對準截圖上的按鈕，以遊戲畫面像素計算，不影響手指按下的位置。');
-    slider(box, '落點隨機範圍', px, n.radius, 1, 30, false, v => n.radius = Math.round(v));
-    note(box, '每次按下的位置在按鍵中心這個半徑內隨機，以遊戲畫面像素計算。預設 5。');
-    removeButton(box, '刪除這個按鍵', () => p.nodes.splice(p.nodes.indexOf(n), 1));
-    if (!n.code) key.click();                         // 新按鍵直接等待綁定
+    note(box, '大小只用来对准截图上的按钮，以游戏画面像素计算，不影响手指按下的位置。');
+    slider(box, '落点随机范围', px, n.radius, 1, 30, false, v => n.radius = Math.round(v));
+    note(box, '每次按下的位置在按键中心这个半径内随机，以游戏画面像素计算。预设 5。');
+    removeButton(box, '删除这个按键', () => p.nodes.splice(p.nodes.indexOf(n), 1));
+    if (!n.code) key.click();                         // 新按键直接等待绑定
   }
-  if (same) box.scrollTop = scroll;                   // 同一個項目重畫：捲動位置不跳
+  if (same) box.scrollTop = scroll;                   // 同一个项目重画：卷动位置不跳
 }
 
-// 電腦鍵盤也能綁定（S3-A 上的鍵經 /api/poll 傳來）
+// 电脑键盘也能绑定（S3-A 上的键经 /api/poll 传来）
 addEventListener('keydown', e => {
   if (!capture || e.target.tagName === 'INPUT') return;
   const c = P.CODES[e.code];
@@ -1075,8 +1097,8 @@ addEventListener('keydown', e => {
 
 // ------------------------------------------------------------ 工具列
 $$('[data-add]').forEach(b => b.onclick = () => {
-  if (p.nodes.length >= P.MAX_NODES) { toast('最多 ' + P.MAX_NODES + ' 個按鍵'); return; }
-  const cx = clamp((vw / 2 - OX) / W, .1, .9), cy = clamp((vh / 2 - OY) / H, .1, .9);   // 放在目前看得到的中間
+  if (p.nodes.length >= P.MAX_NODES) { toast('最多 ' + P.MAX_NODES + ' 个按键'); return; }
+  const cx = clamp((vw / 2 - OX) / W, .1, .9), cy = clamp((vh / 2 - OY) / H, .1, .9);   // 放在目前看得到的中间
   const n = P.node(+b.dataset.add, 0, cx + (Math.random() - .5) * .06, cy + (Math.random() - .5) * .06);
   p.nodes.push(n); commit(); select(n);
 });
@@ -1091,21 +1113,30 @@ function undo() {
   $('#undoBtn').disabled = hist.length < 2;
 }
 $('#undoBtn').onclick = undo;
-$('#testBtn').onclick = () => { test = !test; $('#testBtn').classList.toggle('on', test); if (test) { toast('按鍵盤和鼠標，截圖上會顯示手指的位置'); poll(); } draw(); };
+$('#testBtn').onclick = () => {
+  test = !test; $('#testBtn').classList.toggle('on', test);
+  if (test) {
+    toast(unsaved() ? '有修改还没点「保存」，目前预览的是上次保存的键位'
+      : phoneOk !== 1 ? '网页预览中（手机还没连上 S3-B 的 USB 口，进游戏不会有反应）'
+      : '按键盘和鼠标，截图上会显示手指的位置');
+    poll();
+  }
+  draw();
+};
 $('#saveBtn').onclick = $('#syncBtn').onclick = save;
 
-// ------------------------------------------------------------ 全螢幕編輯器：從預覽圖展開
+// ------------------------------------------------------------ 全萤幕编辑器：从预览图展开
 let from = null, turnOk = false, pushed = false;
 const openSp = new Spring(.5, .86, t => {
   const r = from, k = 1 - clamp(t, 0, 1.2);
   ed.style.clipPath = r ? `inset(${r.top * k}px ${(innerWidth - r.right) * k}px ${(innerHeight - r.bottom) * k}px ${r.left * k}px round ${16 * k}px)` : '';
   $('#home').style.transform = `scale(${1 - .06 * clamp(t, 0, 1)})`;
-  for (const u of $$('.edui')) u.style.opacity = t >= .999 ? '' : clamp(t * 1.6 - .6, 0, 1);   // 到了就交還給樣式（面板打開時要收起工具列）
+  for (const u of $$('.edui')) u.style.opacity = t >= .999 ? '' : clamp(t * 1.6 - .6, 0, 1);   // 到了就交还给样式（面板打开时要收起工具列）
 }, .001);
 const isIOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function openEditor() {
   if (edOpen) return;
-  const de = document.documentElement;                // 要在點擊當下呼叫，瀏覽器才肯全螢幕
+  const de = document.documentElement;                // 要在点击当下呼叫，浏览器才肯全萤幕
   if (de.requestFullscreen) de.requestFullscreen({ navigationUI: 'hide' }).then(() => {
     if (screen.orientation && screen.orientation.lock) screen.orientation.lock(p.screenW >= p.screenH ? 'landscape' : 'portrait').catch(() => {});
   }).catch(() => {});
@@ -1117,12 +1148,12 @@ function openEditor() {
   openSp.to(1);
   if (isIOS && !navigator.standalone && !document.fullscreenElement && !localStorage.getItem('iosTip')) {
     localStorage.setItem('iosTip', 1);
-    setTimeout(() => toast('iPhone 的 Safari 不能隱藏網址列：分享 →「加入主畫面」，從主畫面打開就是全螢幕'), 700);
+    setTimeout(() => toast('iPhone 的 Safari 不能隐藏网址列：分享 →「加入主画面」，从主画面打开就是全萤幕'), 700);
   }
 }
 function closeEditor(fromHistory) {
   if (!edOpen) return;
-  if (pushed && !fromHistory) { pushed = false; history.back(); return; }   // 讓返回鍵和 ✕ 走同一條路
+  if (pushed && !fromHistory) { pushed = false; history.back(); return; }   // 让返回键和 ✕ 走同一条路
   pushed = false;
   if (capture) stopCapture();
   sel = null; panel(); hideLoupe();
@@ -1137,7 +1168,7 @@ $('#turnBtn').onclick = () => { turnOk = true; $('#turn').hidden = true; };
 addEventListener('resize', () => { layout(); drawHand(); });
 document.addEventListener('fullscreenchange', () => setTimeout(layout, 50));
 
-// ------------------------------------------------------------ 截圖
+// ------------------------------------------------------------ 截图
 function loadShot(url, fromFile) {
   const img = new Image();
   img.onload = () => {
@@ -1145,12 +1176,12 @@ function loadShot(url, fromFile) {
     if (fromFile) {
       const w = img.naturalWidth, h = img.naturalHeight;
       if (w !== p.screenW || h !== p.screenH) { p.screenW = w; p.screenH = h; if ((w > h) !== (p.rotation % 2 === 1)) p.rotation = w > h ? 1 : 0; commit(); rotation(); }
-      // 縮小後存在瀏覽器，下次打開還在
+      // 缩小后存在浏览器，下次打开还在
       const k = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement('canvas');
       c.width = Math.round(w * k); c.height = Math.round(h * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       try { localStorage.setItem('shot', c.toDataURL('image/jpeg', .82)); } catch (e) {}
-      toast(`截圖 ${w}×${h}，保存時會用這個尺寸`);
+      toast(`截图 ${w}×${h}，保存时会用这个尺寸`);
     }
     zoom = 1;
     layout();
@@ -1158,15 +1189,15 @@ function loadShot(url, fromFile) {
   img.src = url;
 }
 for (const id of ['#file', '#file2']) $(id).onchange = e => { const f = e.target.files[0]; if (f) loadShot(URL.createObjectURL(f), true); e.target.value = ''; };
-const rotTabs = tabs(['頂部朝左', '頂部朝右', '直屏'], 0, k => { p.rotation = [1, 3, 0][k]; rotation(); commit(); });
+const rotTabs = tabs(['顶部朝左', '顶部朝右', '直屏'], 0, k => { p.rotation = [1, 3, 0][k]; rotation(); commit(); });
 $('#rot').append(rotTabs);
 function rotation() {
   rotTabs.select(Math.max(0, [1, 3, 0].indexOf(p.rotation)));
-  $('#sizeNote').textContent = `遊戲畫面 ${p.screenW}×${p.screenH}。換手機或解析度時重新上傳截圖。`;
+  $('#sizeNote').textContent = `游戏画面 ${p.screenW}×${p.screenH}。换手机或解析度时重新上传截图。`;
 }
 
 // ------------------------------------------------------------ S3-B
-async function load(quiet) {
+async function load(quiet, initial = false) {
   try {
     const r = await fetch('/api/profile', { cache: 'no-store' });
     const b = new Uint8Array(await r.arrayBuffer());
@@ -1175,10 +1206,11 @@ async function load(quiet) {
     board = q ? hex(b) : '';
     appChanged = false;
     if (q) p = q;
-    else if (!quiet) toast('S3-B 上還沒有鍵位，已放入預設按鍵');
+    else if (initial && !b.length) p.lookMode = P.defaultLook(r.headers.get('X-Look-Mode') === '1');
+    else if (!quiet) toast('S3-B 上还没有键位，已放入预设按键');
     hist.length = 0; sel = null; commit(); panel(); rotation(); layout();
-    if (q && !quiet) toast('已讀取 S3-B 上的鍵位');
-  } catch (e) { toast('連不到 S3-B，請確認已連上它的 Wi-Fi'); }
+    if (q && !quiet) toast('已读取 S3-B 上的键位');
+  } catch (e) { toast('连不到 S3-B，请确认已连上它的 Wi-Fi'); }
 }
 async function save() {
   try {
@@ -1186,9 +1218,9 @@ async function save() {
     saving = true;
     const r = await (await fetch('/api/profile', { method: 'POST', body: b, headers: { 'Content-Type': 'application/octet-stream' } })).json();
     if (r.r !== undefined) rev = r.r;
-    if (r.result === 1 || r.result === 2) { board = hex(b); appChanged = false; dirty(); toast(r.result === 1 ? '已寫入 S3-B' : '已套用，但 S3-B 存檔失敗，斷電後會丟失'); }
-    else toast('S3-B 拒絕了這份鍵位');
-  } catch (e) { toast('寫入失敗，請確認已連上 S3-B 的 Wi-Fi'); }
+    if (r.result === 1 || r.result === 2) { board = hex(b); appChanged = false; dirty(); toast(r.result === 1 ? '已写入 S3-B' : '已套用，但 S3-B 存档失败，断电后会丢失'); }
+    else toast('S3-B 拒绝了这份键位');
+  } catch (e) { toast('写入失败，请确认已连上 S3-B 的 Wi-Fi'); }
   saving = false;
 }
 let polling = false, pollTimer;
@@ -1197,46 +1229,70 @@ async function poll() {
   if (polling) { pollTimer = setTimeout(poll, 50); return; }
   polling = true;
   try {
-    const r = await (await fetch(`/api/poll?since=${since}&edit=${capture ? 1 : 0}`, { cache: 'no-store' })).json();
+    const r = await (await fetch(`/api/poll?since=${since}&edit=${capture && !document.hidden ? 1 : 0}`, { cache: 'no-store' })).json();
     if (flags < 0) dirty();
     since = r.s;
-    if (r.r !== undefined && rev >= 0 && r.r !== rev && !saving) {      // 別人（APP）寫入了新的鍵位
+    if (r.r !== undefined && rev >= 0 && r.r !== rev && !saving) {      // 别人（APP）写入了新的键位
       rev = r.r;
-      if (hex(P.toBytes(p)) === board) { await load(true); toast('APP 寫入了新的鍵位，已更新'); }
-      else { appChanged = true; dirty(); }                               // 這裡有沒保存的修改：讓使用者選
+      if (hex(P.toBytes(p)) === board) { await load(true); toast('APP 写入了新的键位，已更新'); }
+      else { appChanged = true; dirty(); }                               // 这里有没保存的修改：让使用者选
     }
     for (const [code, down] of r.k) if (down && capture) { capture.done(code); break; }
     if (r.h !== undefined && r.h !== handSeen && !handBusy && !hrOn) loadHand();
-    status(r.f, r.a || 0);
+    if (r.i !== undefined && !!r.i !== iosMode) { iosMode = !!r.i; showOs(iosMode); cursorUI(); draw(true); }
+    count = r.n; cuts = r.q || 0;
+    status(r.f, r.a || 0, r.p === undefined ? 1 : r.p);
     if (test && edOpen) { live = { t: r.t, c: r.c }; paint(); }
   } catch (e) { status(-1); }
   polling = false;
-  pollTimer = setTimeout(poll, document.hidden ? 2000 : capture || test ? 100 : 400);
+  if (!document.hidden) pollTimer = setTimeout(poll, capture || test ? 100 : 400);
 }
-// 沒偵測到鍵鼠的原因，順序同 kmlink.h 的 KMLINK_D_*，和 APP 的 UsbLink.WHY 一起改
-const WHY = ['沒偵測到鍵盤和鼠標。鍵盤燈不亮就檢查供電和轉接頭；燈亮就先插好鍵鼠，再把 S3-A 斷電重插。', 'S3-A 的 USB 口沒有偵測到任何設備。鍵盤燈不亮就是沒有電，檢查擴展塢的充電器和 S3-A 的供電；燈亮就換一個轉接頭或線。',
-  '正在識別鍵鼠，請等幾秒。', '插上了設備但識別失敗，正在自動重試。換一個轉接頭或線，或先只插一個有線鍵盤。', '只偵測到 Hub，上面沒有認到鍵鼠。把鍵鼠插緊，三模鍵鼠撥到有線，帶供電口的擴展塢要插充電器。',
-  '插上的設備不是鍵盤或鼠標。三模鍵鼠要撥到有線，或換一套鍵鼠試試。', '插的設備太多，S3-A 接不下。換成簡單的 USB 2.0 Hub，只接鍵盤和鼠標。', '鍵鼠耗電太大，S3-A 已限流。拔掉多餘的設備，或用帶電源的 Hub。'];
-let why = 0;
-function status(f, d = 0) {
-  const changed = f !== flags || d !== why;
-  flags = f; why = d;
-  if (!changed && $('#chain').childElementCount) return;
-  const on = f >= 0, a = on && f & 1, kb = on && f & 2, ms = on && f & 4, edit = on && f & 8, game = on && f & 16;
-  $('#state').textContent = !on ? '連不到 S3-B' : edit ? '編輯中，觸控暫停' : !a ? '找不到 S3-A' : game ? '映射中' : '沒有鍵位';
-  $('#detail').textContent = !on ? '連上 S3-B 的 Wi-Fi 後重新整理。' : !a ? '檢查兩塊板之間的連線和 S3-A 的電源。' : !(kb || ms) ? WHY[d] || WHY[0]
-    : edit ? '綁定按鍵時手機上的觸控會暫停，綁好自動恢復。' : '鍵盤滑鼠的操作正在送到手機。';
-  $('#dot').style.background = !on || !a || !(kb || ms) ? 'var(--warn)' : 'var(--good)';
+// 没侦测到键鼠的原因，顺序同 kmlink.h 的 KMLINK_D_*，和 APP 的 UsbLink.WHY 一起改
+const WHY = ['S3-A 的固件太旧，很多键鼠认不到。用电脑打开烧录网页，更新 S3-A。', 'S3-A 的 USB 口没有侦测到任何设备。键盘灯不亮就是没有电，检查扩展坞的充电器和 S3-A 的供电；灯亮就换一个转接头或线。',
+  '正在识别键鼠，请等几秒。', '插上了设备但识别失败，正在自动重试。换一个转接头或线，或先只插一个有线键盘。', '只侦测到 Hub，上面没有认到键鼠。把键鼠插紧，三模键鼠拨到有线，带供电口的扩展坞要插充电器。',
+  '插上的设备不是键盘或鼠标。三模键鼠要拨到有线，或换一套键鼠试试。', '插的设备太多，S3-A 接不下。换成简单的 USB 2.0 Hub，只接键盘和鼠标。', '键鼠耗电太大，S3-A 已限流。拔掉多余的设备，或用带电源的 Hub。'];
+let why = 0, phoneOk = 1, lastIos = null, count, cuts = 0, detail = '';   // count：手机收走几笔触控；cuts：自动重接几次
+/** 说明文字后面接上手机实际收到几笔：按键盘时数字会增加，代表板子到手机这一段是通的 */
+function showDetail() {
+  const num = count === undefined ? '' : (phoneOk ? ` 手机已收到 ${count} 次触控${cuts ? `，自动重连 ${cuts} 次` : ''}。` : cuts ? ` 已自动重连 ${cuts} 次。` : '');
+  const t = detail + (flags >= 0 ? num : '');
+  if ($('#detail').textContent !== t) $('#detail').textContent = t;
+}
+function status(f, d = 0, phone = 1) {
+  const pOk = phone === 1, changed = f !== flags || d !== why || phone !== phoneOk || iosMode !== lastIos;
+  flags = f; why = d; phoneOk = phone; lastIos = iosMode;
+  if (!changed && $('#chain').childElementCount) { showDetail(); return; }
+  const on = f >= 0, a = on && f & 1, kb = on && f & 2, ms = on && f & 4, edit = on && f & 8, game = on && f & 16, km = kb || ms;
+  const modeName = iosMode ? 'iPhone／iPad' : 'Android';
+  $('#state').textContent = !on ? '连不到 S3-B' : edit ? '编辑中，触控暂停' : !a ? '找不到 S3-A' : !km ? '没侦测到键鼠'
+    : !game ? '还没有保存键位' : phone === 2 ? '手机没有动静' : !pOk ? '手机还没连上 S3-B' : `映射中 · ${modeName}`;
+  detail = !on ? '连上 S3-B 的 Wi-Fi 后重新整理。'
+    : !a ? '检查两块板之间的连线和 S3-A 的电源。'
+    : !km ? WHY[d] || WHY[0]
+    : edit ? '绑定按键时手机上的触控会暂停，绑好自动恢复。'
+    : !game ? '摆好按键后点「保存」写入 S3-B，游戏里才会有触控。'
+    : phone === 2 ? '手机可能锁屏了，或 USB 线被拔掉。解锁手机，或重插一次。'
+    : !pOk ? (iosMode ? '目前为 iPhone／iPad 模式：确认手机接在 S3-B 的 USB 口（非 COM 口），且使用的是可传资料的数据线。'
+      : '目前为 Android 模式：确认手机已开「OTG 连接」、接在 S3-B 的 USB 口（非 COM 口）且非纯充电线。')
+    : iosMode ? '正在送到手机（iPhone／iPad 系统设定需开启「辅助使用 → 缩放」并保持 1 倍）。'
+      : '键盘滑鼠的操作正在送到手机' + (isIOS ? '（若接游戏的也是苹果设备，请在下方切为 iPhone／iPad）' : '') + '。';
+  showDetail();
+  $('#dot').style.background = on && a && km && !edit && game && pOk ? 'var(--good)' : 'var(--warn)';
   const node = (name, ic, lit) => { const n = el('div', { className: 'n' + (lit ? ' on' : '') }); n.innerHTML = `<b>${icon(ic)}</b>`; n.append(name); return n; };
   const seg = s => el('div', { className: 's' + (s === 1 ? ' ok' : s === 2 ? ' bad' : '') }, el('i'));
-  const s0 = !on ? 0 : kb || ms ? 1 : 2, s1 = !on ? 0 : a ? 1 : 2, s2 = on ? 1 : 2;
-  $('#chain').replaceChildren(node(kb && !ms ? '鍵盤' : ms && !kb ? '鼠標' : '鍵鼠', 'keyboard', s0 === 1), seg(s0), node('S3-A', 'chip', s1 === 1), seg(s1),
-    node('S3-B', 'chip', on), seg(s2), node('網頁', 'globe', on));
+  const s0 = !on ? 0 : km ? 1 : 2, s1 = !on ? 0 : a ? 1 : 2, s2 = !on ? 0 : pOk ? 1 : 2;
+  $('#chain').replaceChildren(node(kb && !ms ? '键盘' : ms && !kb ? '鼠标' : '键鼠', 'keyboard', s0 === 1), seg(s0), node('S3-A', 'chip', s1 === 1), seg(s1),
+    node('S3-B', 'chip', on), seg(s2), node(iosMode ? '苹果' : '安卓', 'phone', on && pOk));
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    clearTimeout(pollTimer);
+    if (capture) fetch(`/api/poll?since=${since}&edit=0`, { cache: 'no-store' }).catch(() => {});
+  } else poll();
+});
 
-// ------------------------------------------------------------ 輪盤軌跡（計算在 hand.js；採樣流程和 APP 的 HandActivity 相同）
-let hand = null, handSeen = -1, handBusy = false, handWait = null;   // handWait：錄好但還沒寫進 S3-B 的（斷線時）
+// ------------------------------------------------------------ 轮盘轨迹（计算在 hand.js；采样流程和 APP 的 HandActivity 相同）
+let hand = null, handSeen = -1, handBusy = false, handWait = null;   // handWait：录好但还没写进 S3-B 的（断线时）
 let hrOn = false, hrPushed = false, demo = null;
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
 const keepPaths = h => store.set('handPaths', JSON.stringify({ id: h.id, v: Hand.paths(h) }));
@@ -1254,15 +1310,15 @@ async function loadHand() {
   handBusy = false;
   handUI();
 }
-async function sendHand(h) {                          // null = 清除。回傳有沒有寫進去
+async function sendHand(h) {                          // null = 清除。回传有没有写进去
   handBusy = true;
   let ok = false;
   if (h) keepPaths(h);
   try {
     const r = await (await fetch('/api/hand', { method: 'POST', body: Hand.toBytes(h), headers: { 'Content-Type': 'application/octet-stream' } })).json();
     ok = r.result === 1 || r.result === 2;
-    if (r.result === 2) toast('已套用，但 S3-B 存檔失敗，斷電後會丟失');
-    if (r.result === 0) toast('S3-B 拒絕了這份軌跡');
+    if (r.result === 2) toast('已套用，但 S3-B 存档失败，断电后会丢失');
+    if (r.result === 0) toast('S3-B 拒绝了这份轨迹');
   } catch (e) {}
   if (ok) { hand = h; handSeen = h ? h.id : 0; handWait = null; } else if (h) handWait = h;
   store.set('handWait', handWait ? JSON.stringify(Array.from(Hand.toBytes(handWait))) : null);
@@ -1273,28 +1329,28 @@ async function sendHand(h) {                          // null = 清除。回傳�
 const avg = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
 function handUI() {
   const h = handWait || hand, st = $('#handSt'), n = t => h.strokes.filter(s => s.type === t).length;
-  st.replaceChildren(el('b', {}, handWait ? '錄好了，還沒寫入 S3-B' : h ? '使用中' : '目前用內建的輪盤動作'),
-    h ? `推出 ${n(Hand.PUSH)} 次、轉向 ${n(Hand.TURN)} 次，推到 ${avg(h.strokes.filter(s => s.type === Hand.PUSH).map(s => s.dist)).toFixed(2)} 倍半徑。` : '還沒採樣。');
+  st.replaceChildren(el('b', {}, handWait ? '录好了，还没写入 S3-B' : h ? '使用中' : '目前用内建的轮盘动作'),
+    h ? `推出 ${n(Hand.PUSH)} 次、转向 ${n(Hand.TURN)} 次，推到 ${avg(h.strokes.filter(s => s.type === Hand.PUSH).map(s => s.dist)).toFixed(2)} 倍半径。` : '还没采样。');
   const box = $('#handSp');
   box.replaceChildren();
   if (h) {
     const out = el('span', {}, h.pushMs + ' ms'), lo = Hand.SPEED_MIN, hi = Hand.SPEED_MAX;
-    field(box, '推出時間（越小越靈敏）', out, sliderEl(clamp((h.pushMs - lo) / (hi - lo), 0, 1),
+    field(box, '推出时间（越小越灵敏）', out, sliderEl(clamp((h.pushMs - lo) / (hi - lo), 0, 1),
       t => { Hand.speed(h, Math.round((lo + t * (hi - lo)) / 5) * 5); out.textContent = h.pushMs + ' ms'; },
-      async () => { const id = h.id; h.id = Hand.newId(id); if (await sendHand(h)) toast('已寫入 S3-B'); else toast('寫入失敗，請確認已連上 S3-B 的 Wi-Fi'); }));
+      async () => { const id = h.id; h.id = Hand.newId(id); if (await sendHand(h)) toast('已写入 S3-B'); else toast('写入失败，请确认已连上 S3-B 的 Wi-Fi'); }));
   }
   $('#handDemo').disabled = !h; $('#handClr').hidden = !h;
   $('#handRec').classList.toggle('main', !handWait);
-  $('#handRec').lastChild.textContent = h ? '重新採樣' : '開始採樣';
+  $('#handRec').lastChild.textContent = h ? '重新采样' : '开始采样';
   let w = $('#handPut');
   if (handWait && !w) {
-    w = el('button', { className: 'btn main', id: 'handPut', textContent: '寫入', on: { click: async () => toast(await sendHand(handWait) ? '已寫入 S3-B' : '寫入失敗，請確認已連上 S3-B 的 Wi-Fi') } });
+    w = el('button', { className: 'btn main', id: 'handPut', textContent: '写入', on: { click: async () => toast(await sendHand(handWait) ? '已写入 S3-B' : '写入失败，请确认已连上 S3-B 的 Wi-Fi') } });
     $('#handRec').after(w);
   } else if (!handWait && w) w.remove();
   drawHand();
 }
 
-// 畫輪盤和軌跡：c 畫布、(cx,cy) 中心、r 半徑
+// 画轮盘和轨迹：c 画布、(cx,cy) 中心、r 半径
 function handRing(c, cx, cy, r) {
   c.lineWidth = 1.5; c.fillStyle = 'rgba(255,255,255,.05)'; c.strokeStyle = 'rgba(255,255,255,.28)';
   c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.stroke();
@@ -1307,7 +1363,7 @@ function line(c, pts, color, w) {
   c.strokeStyle = color; c.lineWidth = w; c.lineCap = c.lineJoin = 'round';
   c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke();
 }
-function fit(cv2) {                                   // 畫布配合實際大小，回傳已設好比例的 ctx
+function fit(cv2) {                                   // 画布配合实际大小，回传已设好比例的 ctx
   const w = cv2.clientWidth, h = cv2.clientHeight, k = devicePixelRatio || 1;
   if (cv2.width !== Math.round(w * k) || cv2.height !== Math.round(h * k)) { cv2.width = Math.round(w * k); cv2.height = Math.round(h * k); }
   const c = cv2.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, w, h);
@@ -1327,7 +1383,7 @@ function drawHand() {
     }
     return;
   }
-  // 試播：照 S3-B 的做法隨機挑兩條混合，速度和實際相同；推出後停一下，再轉 90°
+  // 试播：照 S3-B 的做法随机挑两条混合，速度和实际相同；推出后停一下，再转 90°
   const now = performance.now();
   while (demo.next <= now && demo.left > 0) {
     const pick = t => { const v = h.strokes.filter(s => s.type === t); return v[Math.floor(Math.random() * v.length)]; };
@@ -1349,15 +1405,15 @@ function drawHand() {
 }
 $('#handDemo').onclick = () => { const run = demo; demo = { list: [], dir: null, next: performance.now(), left: 16 }; if (!run) requestAnimationFrame(drawHand); };
 $('#handClr').onclick = async () => {
-  if (!await ask('恢復內建輪盤？', '錄好的軌跡會從 S3-B 刪除，要用就得重新採樣。', '刪除軌跡')) return;
+  if (!await ask('恢复内建轮盘？', '录好的轨迹会从 S3-B 删除，要用就得重新采样。', '删除轨迹')) return;
   handWait = null; demo = null;
-  toast(await sendHand(null) ? '已恢復內建輪盤' : '清除失敗，請確認已連上 S3-B 的 Wi-Fi');
+  toast(await sendHand(null) ? '已恢复内建轮盘' : '清除失败，请确认已连上 S3-B 的 Wi-Fi');
 };
 $('#handRec').onclick = () => openRec();
 
-// ---- 全螢幕採樣
+// ---- 全萤幕采样
 const GOOD = '#30D158', BAD = '#FF6B6B', BLUE = '#3291FF', HOLD_TURN = 450, READY = 320;
-const R = {};                                         // 採樣中的狀態
+const R = {};                                         // 采样中的状态
 function openRec() {
   if (hrOn) return;
   const de = document.documentElement;
@@ -1376,7 +1432,7 @@ function closeRec(fromHistory) {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   handUI();
 }
-async function quitRec() { if (!R.results.length || R.state === 'done' || await ask('放棄這次採樣？', `已經錄了 ${R.results.length} 次，離開就要從頭來。`, '放棄')) closeRec(); }
+async function quitRec() { if (!R.results.length || R.state === 'done' || await ask('放弃这次采样？', `已经录了 ${R.results.length} 次，离开就要从头来。`, '放弃')) closeRec(); }
 function startRec() { Object.assign(R, { state: 'rec', tasks: Hand.plan(), results: [], ghosts: [], cur: null, say: '', near: 0, buzz: 0, switched: false }); recPanel(); }
 const task = () => R.state === 'rec' ? R.tasks[R.results.length] : null;
 function recSay(s, color) { R.say = s; R.sayColor = color; recPanel(); }
@@ -1387,34 +1443,34 @@ function recPanel() {
   const nums = list => el('div', { className: 'nums' }, ...list.map(([v, k]) => el('div', {}, el('b', {}, v), k)));
   box.replaceChildren();
   if (R.state === 'intro') {
-    box.append(el('h2', {}, '錄製你的輪盤軌跡'),
-      el('p', {}, '像玩遊戲一樣，從中心往發光的圓點推，按住到圓點變綠再放開。推出圈外沒關係。'),
-      el('p', {}, `共 ${Hand.TOTAL} 次，前 ${Hand.N_PUSH} 次推出，後面是轉向：先推到第一個圓點按住，等圓點滑走再跟過去。`),
-      el('p', {}, navigator.vibrate ? '推到圓點會輕震，完成會重震。' : '這個瀏覽器不能震動：推到圓點時圓點變大，完成時變綠並打勾。'),
-      el('div', { className: 'btns' }, btn('取消', () => closeRec()), btn('開始', startRec, true)));
+    box.append(el('h2', {}, '录制你的轮盘轨迹'),
+      el('p', {}, '像玩游戏一样，从中心往发光的圆点推，按住到圆点变绿再放开。推出圈外没关系。'),
+      el('p', {}, `共 ${Hand.TOTAL} 次，前 ${Hand.N_PUSH} 次推出，后面是转向：先推到第一个圆点按住，等圆点滑走再跟过去。`),
+      el('p', {}, navigator.vibrate ? '推到圆点会轻震，完成会重震。' : '这个浏览器不能震动：推到圆点时圆点变大，完成时变绿并打勾。'),
+      el('div', { className: 'btns' }, btn('取消', () => closeRec()), btn('开始', startRec, true)));
     return;
   }
   if (R.state === 'done') {
     const push = R.results.filter(r => r.stroke.type === Hand.PUSH), j = avg(R.results.map(r => Math.max(0, r.jitter))), hz = Math.round(avg(R.results.map(hzOf)));
-    box.append(el('h2', {}, '採樣完成'),
-      el('p', { className: 'say', style: 'color:' + (R.sent === undefined ? '#fff' : R.sent ? GOOD : BAD) }, R.sent === undefined ? '正在寫入 S3-B…' : R.sent ? '已寫入 S3-B，馬上生效' : '寫入失敗，軌跡已存在這支手機，連上 Wi-Fi 後再寫入'),
-      nums([[Math.round(avg(push.map(r => r.stroke.ms))) + ' ms', '你的推出時間'], [(avg(push.map(r => Math.abs(Hand.bow(r.stroke)))) * 100).toFixed(1) + '%', '弧度'], [avg(push.map(r => r.stroke.dist)).toFixed(2) + ' 倍', '推出距離']]),
-      nums([[hz + ' 次/秒', '觸點'], ['±' + j.toFixed(1) + ' ms', '抖動，已校正'], [Math.round(avg(R.results.map(r => r.samples))) + ' 個', '每次的觸點']]),
-      el('p', {}, `播放時推出會照「推出時間」${(handWait || hand || {}).pushMs || Hand.PUSH_MS} ms，可以在主頁調。`),
-      el('div', { className: 'btns' }, btn('重錄', startRec), R.sent === false ? btn('再寫入', async () => { R.sent = undefined; recPanel(); R.sent = await sendHand(handWait); recPanel(); }) : null, btn('完成', () => closeRec(), true)));
+    box.append(el('h2', {}, '采样完成'),
+      el('p', { className: 'say', style: 'color:' + (R.sent === undefined ? '#fff' : R.sent ? GOOD : BAD) }, R.sent === undefined ? '正在写入 S3-B…' : R.sent ? '已写入 S3-B，马上生效' : '写入失败，轨迹已存在这支手机，连上 Wi-Fi 后再写入'),
+      nums([[Math.round(avg(push.map(r => r.stroke.ms))) + ' ms', '你的推出时间'], [(avg(push.map(r => Math.abs(Hand.bow(r.stroke)))) * 100).toFixed(1) + '%', '弧度'], [avg(push.map(r => r.stroke.dist)).toFixed(2) + ' 倍', '推出距离']]),
+      nums([[hz + ' 次/秒', '触点'], ['±' + j.toFixed(1) + ' ms', '抖动，已校正'], [Math.round(avg(R.results.map(r => r.samples))) + ' 个', '每次的触点']]),
+      el('p', {}, `播放时推出会照「推出时间」${(handWait || hand || {}).pushMs || Hand.PUSH_MS} ms，可以在主页调。`),
+      el('div', { className: 'btns' }, btn('重录', startRec), R.sent === false ? btn('再写入', async () => { R.sent = undefined; recPanel(); R.sent = await sendHand(handWait); recPanel(); }) : null, btn('完成', () => closeRec(), true)));
     return;
   }
   const t = task(), n = R.results.length, last = R.results[n - 1];
-  box.append(el('h2', {}, t[0] === Hand.PUSH ? '推出' : '轉向', el('span', {}, `${n + 1} / ${R.tasks.length}`)));
+  box.append(el('h2', {}, t[0] === Hand.PUSH ? '推出' : '转向', el('span', {}, `${n + 1} / ${R.tasks.length}`)));
   const bar = el('i'); bar.style.width = n / R.tasks.length * 100 + '%';
   box.append(el('div', { className: 'bar' }, bar),
-    el('p', {}, t[0] === Hand.PUSH ? '從中心往發光的圓點推，按住到變綠再放開。' : '先推到發光的圓點按住，等它滑走再跟過去，變綠再放開。'),
-    el('p', { className: 'say', style: 'color:' + R.sayColor }, R.say || '照平常玩遊戲的速度推就好'));
-  if (last) box.append(nums([[last.stroke.ms + ' ms', '上一次'], [last.samples + ' 個', `觸點，${hzOf(last)}/秒`], [last.jitter < 0 ? '—' : '±' + last.jitter.toFixed(1) + ' ms', '時間抖動']]));
+    el('p', {}, t[0] === Hand.PUSH ? '从中心往发光的圆点推，按住到变绿再放开。' : '先推到发光的圆点按住，等它滑走再跟过去，变绿再放开。'),
+    el('p', { className: 'say', style: 'color:' + R.sayColor }, R.say || '照平常玩游戏的速度推就好'));
+  if (last) box.append(nums([[last.stroke.ms + ' ms', '上一次'], [last.samples + ' 个', `触点，${hzOf(last)}/秒`], [last.jitter < 0 ? '—' : '±' + last.jitter.toFixed(1) + ' ms', '时间抖动']]));
   box.append(el('div', { className: 'btns' }, n ? btn('上一步', () => { R.results.pop(); R.ghosts.pop(); recSay('已撤回上一次', 'rgba(255,255,255,.7)'); }) : null, btn('取消', quitRec)));
 }
 
-function recGeo() {                                   // 輪盤的位置和大小照鍵位；直屏時放在面板下面
+function recGeo() {                                   // 轮盘的位置和大小照键位；直屏时放在面板下面
   const w = $('#hc').clientWidth, h = $('#hc').clientHeight, land = w > h;
   const r = clamp((p.joyOn ? p.joyR : .14) * Math.min(w, h), 56, Math.min(w, h) * .26);
   const jx = p.joyOn ? p.joyX : .17, jy = p.joyOn ? p.joyY : .72;
@@ -1440,7 +1496,7 @@ function recFrame() {
   if (t) {
     const cur = R.cur, q = cur && cur.pts[cur.pts.length - 1], turn = t[0] === Hand.TURN;
     let near = false, ready = false;
-    if (cur && turn && !R.switched) {                 // 在第一個圓點按住一陣子，圓點滑走
+    if (cur && turn && !R.switched) {                 // 在第一个圆点按住一阵子，圆点滑走
       if (nearDir(q, t[1])) {
         near = true;
         if (R.buzz < 1) { R.buzz = 1; buzz(12); }
@@ -1459,13 +1515,13 @@ function recFrame() {
     const deg = !turn ? t[2] : !R.switched ? t[1] : t[1] + (t[2] - t[1]) * ease((now - R.glide) / 280), v = Hand.dirVec(deg), ox = cx + v[0] * r, oy = cy + v[1] * r;
     c.setLineDash([4, 6]); c.lineWidth = 1.5;
     if (!cur) { c.strokeStyle = 'rgba(50,145,255,.35)'; c.beginPath(); c.moveTo(cx, cy); c.lineTo(ox, oy); c.stroke(); }
-    if (turn && !R.switched) {                        // 預告第二個方向
+    if (turn && !R.switched) {                        // 预告第二个方向
       const a = (t[1] - 90) * Math.PI / 180, b = (t[2] - 90) * Math.PI / 180, e = Hand.dirVec(t[2]);
       c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, r, a, b, b < a); c.stroke();
       c.setLineDash([]); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(cx + e[0] * r, cy + e[1] * r, 5, 0, 7); c.fill();
     }
     c.setLineDash([]);
-    // 圓點：推到時變大，完成時再大一點、變綠打勾（iPhone 不能震動，全靠這個提示）
+    // 圆点：推到时变大，完成时再大一点、变绿打勾（iPhone 不能震动，全靠这个提示）
     R.size += ((ready ? 1.75 : near ? 1.35 : 1) - R.size) * .35;
     const col = ready ? '48,209,88' : '50,145,255', base = 13 * R.size, pulse = now % 1300 / 1300;
     c.strokeStyle = `rgba(${col},${.6 * (1 - pulse)})`; c.lineWidth = 2; c.beginPath(); c.arc(ox, oy, base + pulse * 22, 0, 7); c.stroke();
@@ -1474,7 +1530,7 @@ function recFrame() {
     const f = c.createRadialGradient(ox - base * .3, oy - base * .3, 0, ox - base * .3, oy - base * .3, base * 1.3);
     f.addColorStop(0, '#fff'); f.addColorStop(1, `rgb(${col})`); c.fillStyle = f; c.beginPath(); c.arc(ox, oy, base, 0, 7); c.fill();
     if (ready) line(c, [[ox - 7, oy], [ox - 2, oy + 5], [ox + 8, oy - 6]], '#fff', 3);
-    if (cur) {                                        // 手指的軌跡
+    if (cur) {                                        // 手指的轨迹
       const pts = cur.pts.map(at), tip = pts[pts.length - 1];
       line(c, pts, 'rgba(90,216,255,.14)', 14); line(c, pts, 'rgba(90,216,255,.28)', 7); line(c, pts, '#5AD8FF', 2.6);
       c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.arc(tip[0], tip[1], 16, 0, 7); c.fill();
@@ -1486,20 +1542,20 @@ function recFrame() {
   requestAnimationFrame(recFrame);
 }
 
-// 觸點的時間用事件自己的（手指碰到的時間），不用程式收到的時間；少數瀏覽器的時間基準不同，就退回收到的時間
+// 触点的时间用事件自己的（手指碰到的时间），不用程式收到的时间；少数浏览器的时间基准不同，就退回收到的时间
 const evTime = e => { const n = performance.now(); return Math.abs(n - e.timeStamp) < 5000 ? e.timeStamp : n; };
 function recPoint(x, y, t) {
   const g = R.geo, pts = R.cur.pts, q = [t - R.downAt, (x - g.x) / g.r, (y - g.y) / g.r];
   if (!pts.length || q[0] > pts[pts.length - 1][0]) pts.push(q);
 }
 const hc = $('#hc');
-hc.addEventListener('touchstart', e => e.preventDefault(), { passive: false });   // 不擋的話 Android 會吃掉起步那一小段，iPhone 會跳出放大鏡
+hc.addEventListener('touchstart', e => e.preventDefault(), { passive: false });   // 不挡的话 Android 会吃掉起步那一小段，iPhone 会跳出放大镜
 hc.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 hc.addEventListener('contextmenu', e => e.preventDefault());
 hc.addEventListener('pointerdown', e => {
   const t = task();
   if (!t || R.cur) return;
-  if (e.pointerType === 'mouse') { recSay('要用手機，用手指在螢幕上推', BAD); return; }
+  if (e.pointerType === 'mouse') { recSay('要用手机，用手指在萤幕上推', BAD); return; }
   e.preventDefault();
   try { hc.setPointerCapture(e.pointerId); } catch (x) {}
   R.geo = recGeo(); R.downAt = evTime(e); R.pid = e.pointerId;
@@ -1509,44 +1565,44 @@ hc.addEventListener('pointerdown', e => {
 });
 hc.addEventListener('pointermove', e => {
   if (!R.cur || e.pointerId !== R.pid) return;
-  // 瀏覽器肯給的話，把同一幀裡的觸點都拿出來（iOS 18.2 起、Android Chrome；HTTP 網頁不一定有）
+  // 浏览器肯给的话，把同一帧里的触点都拿出来（iOS 18.2 起、Android Chrome；HTTP 网页不一定有）
   const all = e.getCoalescedEvents ? e.getCoalescedEvents() : [], end = evTime(e), last = R.downAt + R.cur.pts[R.cur.pts.length - 1][0];
   const good = all.length > 1 && all.every((q, i) => i ? q.timeStamp > all[i - 1].timeStamp : q.timeStamp > 0);
   if (good) for (const q of all) recPoint(q.clientX, q.clientY, evTime(q));
-  else all.slice(0, -1).forEach((q, i) => recPoint(q.clientX, q.clientY, last + (end - last) * (i + 1) / all.length));   // 沒有各自的時間：平均分開
+  else all.slice(0, -1).forEach((q, i) => recPoint(q.clientX, q.clientY, last + (end - last) * (i + 1) / all.length));   // 没有各自的时间：平均分开
   recPoint(e.clientX, e.clientY, end);
 });
 hc.addEventListener('pointerup', e => {
   if (!R.cur || e.pointerId !== R.pid) return;
   const k = R.cur, l = k.pts[k.pts.length - 1];
-  k.pts.push([Math.max(l[0] + .5, evTime(e) - R.downAt), l[1], l[2]]);   // 放開時手指常滑一下，位置用最後一個觸點的
+  k.pts.push([Math.max(l[0] + .5, evTime(e) - R.downAt), l[1], l[2]]);   // 放开时手指常滑一下，位置用最后一个触点的
   R.cur = null; R.near = 0; R.switched = false; R.buzz = 0;
   const r = Hand.analyze(k);
   if (!r.stroke) { R.shake = performance.now(); buzz([30, 60, 30]); recSay(r.problem, BAD); return; }
   [R.bx, R.by] = Hand.dirVec(k.to); R.burst = performance.now();
   R.results.push(r); R.ghosts.push(k.pts);
-  if (R.results.length < R.tasks.length) { recSay(R.results.length === Hand.N_PUSH ? '推出完成！接下來 15 次是轉向' : '✓ 收到', GOOD); return; }
+  if (R.results.length < R.tasks.length) { recSay(R.results.length === Hand.N_PUSH ? '推出完成！接下来 15 次是转向' : '✓ 收到', GOOD); return; }
   R.state = 'done'; R.sent = undefined;
   const h = Hand.build(R.results, (handWait || hand || {}).pushMs);
   handWait = h; recPanel();
   sendHand(h).then(ok => { R.sent = ok; if (hrOn && R.state === 'done') recPanel(); });
 });
-hc.addEventListener('pointercancel', e => { if (R.cur && e.pointerId === R.pid) { R.cur = null; R.near = 0; R.switched = false; recSay('被系統手勢打斷了，再推一次', BAD); } });
+hc.addEventListener('pointercancel', e => { if (R.cur && e.pointerId === R.pid) { R.cur = null; R.near = 0; R.switched = false; recSay('被系统手势打断了，再推一次', BAD); } });
 
-// ------------------------------------------------------------ 設定
+// ------------------------------------------------------------ 设定
 $('#passBtn').onclick = async () => {
   const s = $('#pass').value;
-  if (!/^[\x20-\x7e]{8,63}$/.test(s)) { toast('密碼要 8 到 63 個英文、數字或符號'); return; }
+  if (!/^[\x20-\x7e]{8,63}$/.test(s)) { toast('密码要 8 到 63 个英文、数字或符号'); return; }
   try {
     const r = await (await fetch('/api/wifi', { method: 'POST', body: s })).json();
-    toast(r.ok ? '已更改，請用新密碼重新連線' : '更改失敗');
+    toast(r.ok ? '已更改，请用新密码重新连线' : '更改失败');
     if (r.ok) $('#pass').value = '';
-  } catch (e) { toast('更改失敗'); }
+  } catch (e) { toast('更改失败'); }
 };
 $('#offBtn').onclick = async () => {
-  if (!await ask('關閉 Wi-Fi？', '這個網頁會斷線。要再調整時，按一下 S3-B 的 BOOT 鍵打開熱點。', '關閉')) return;
+  if (!await ask('关闭 Wi-Fi？', '这个网页会断线。要再调整时，按一下 S3-B 的 BOOT 键打开热点。', '关闭')) return;
   try { await fetch('/api/wifi/off', { method: 'POST' }); } catch (e) {}
-  toast('Wi-Fi 已關閉，要再調整時按一下 S3-B 的 BOOT 鍵');
+  toast('Wi-Fi 已关闭，要再调整时按一下 S3-B 的 BOOT 键');
 };
 $('#dlBtn').onclick = () => {
   const a = el('a', { href: URL.createObjectURL(new Blob([P.toBytes(p)], { type: 'application/octet-stream' })), download: 'keymap.bin' });
@@ -1556,60 +1612,184 @@ $('#bin').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   const q = P.fromBytes(new Uint8Array(await f.arrayBuffer()));
-  if (!q) { toast('這不是鍵位備份檔'); return; }
-  p = q; sel = null; commit(); panel(); rotation(); layout(); toast('已匯入，按保存寫入 S3-B');
+  if (!q) { toast('这不是键位备份档'); return; }
+  p = q; sel = null; commit(); panel(); rotation(); layout(); toast('已汇入，按保存写入 S3-B');
 };
 $('#reloadBtn').onclick = () => load(false);
 $('#readBtn').onclick = () => load(false);
 
 accordion($('#help'), [
-  ['使用方法', '<p>1. 在遊戲裡截一張圖，按「上傳截圖」。</p><p>2. 按「全螢幕編輯」，用上面的工具列新增按鍵、輪盤和視角，拖到截圖上對應的按鈕。點一下按鍵可以改綁定的鍵和其他設定。</p><p>3. 按「保存」寫入 S3-B，馬上生效，斷電也會保留。</p>'],
-  ['對不準時', '<p>兩根手指捏開可以放大截圖，放大後一根手指拖空白處移動畫面；連點兩下空白處放大或還原，左下角的倍數也能點一下還原。</p><p>拖動按鍵時，手指上方會出現放大鏡，十字就是按鍵中心。</p>'],
-  ['全螢幕', '<p>Android 的 Chrome 會真正全螢幕並轉成橫屏。iPhone 的 Safari 不能隱藏網址列：按分享 →「加入主畫面」，以後從主畫面的圖示打開，就沒有網址列（要先連上 S3-B 的 Wi-Fi）。</p><p>按左上角的 ✕ 或返回鍵回到這一頁。</p>'],
-  ['綁定按鍵', '<p>點按鍵欄位後，直接按接在 S3-A 上的鍵盤或鼠標；用電腦打開這個網頁時，也可以按電腦的鍵盤。或從下面的清單選。等待綁定時 S3-B 會暫停觸控，綁好後自動恢復。</p>'],
-  ['測試', '<p>打開「測試」後，按鍵盤、鼠標時截圖上會顯示手指的位置，手機上也會真的點下去。可以用電腦開網頁、手機開遊戲，一邊按一邊對照。</p>'],
-  ['輪盤軌跡', '<p>要用手機打開這個網頁，用手指在螢幕上推，電腦的滑鼠錄不出真人的動作。</p><p>瀏覽器每秒通常只給 60 個觸點，網頁會校正觸點時間並用平滑曲線補上中間。提示「太快」時稍微慢一點推就好，遊戲裡的快慢由「推出時間」決定，錄慢不會讓輪盤變慢。</p><p>APP 2.7.4 以後不會自動蓋掉這裡錄的；更舊的 APP 若也錄過，接上 S3-B 時會寫回它自己那份。</p>'],
-  ['和 APP 一起用', '<p>網頁和 APP 改的是同一份 S3-B 上的鍵位。用網頁改過後，APP 會顯示「鍵位還沒寫入 S3-B」，這時在 APP 按「寫入」會用手機上那份蓋掉網頁的修改。遊戲游標的箭頭只有 APP 能顯示，網頁版沒有。</p>'],
+  ['使用方法', '<p>1. 在游戏里截一张图，按「上传截图」。</p><p>2. 按「全萤幕编辑」，用上面的工具列新增按键、轮盘和视角，拖到截图上对应的按钮。点一下按键可以改绑定的键和其他设定。</p><p>3. 按「保存」写入 S3-B，马上生效，断电也会保留。</p>'],
+  ['对不准时', '<p>两根手指捏开可以放大截图，放大后一根手指拖空白处移动画面；连点两下空白处放大或还原，左下角的倍数也能点一下还原。</p><p>拖动按键时，手指上方会出现放大镜，十字就是按键中心。</p>'],
+  ['全萤幕', '<p>Android 的 Chrome 会真正全萤幕并转成横屏。iPhone 的 Safari 不能隐藏网址列：按分享 →「加入主画面」，以后从主画面的图示打开，就没有网址列（要先连上 S3-B 的 Wi-Fi）。</p><p>按左上角的 ✕ 或返回键回到这一页。</p>'],
+  ['绑定按键', '<p>点按键栏位后，直接按接在 S3-A 上的键盘或鼠标；用电脑打开这个网页时，也可以按电脑的键盘。或从下面的清单选。等待绑定时 S3-B 会暂停触控，绑好后自动恢复。</p>'],
+  ['测试', '<p>打开「测试」后，按键盘、鼠标时截图上会显示手指的位置，手机上也会真的点下去。可以用电脑开网页、手机开游戏，一边按一边对照。</p>'],
+  ['轮盘轨迹', '<p>要用手机打开这个网页，用手指在萤幕上推，电脑的滑鼠录不出真人的动作。</p><p>浏览器每秒通常只给 60 个触点，网页会校正触点时间并用平滑曲线补上中间。提示「太快」时稍微慢一点推就好，游戏里的快慢由「推出时间」决定，录慢不会让轮盘变慢。</p><p>APP 2.7.4 以后不会自动盖掉这里录的；更旧的 APP 若也录过，接上 S3-B 时会写回它自己那份。</p>'],
+  ['和 APP 一起用', '<p>网页和 APP 改的是同一份 S3-B 上的键位。用网页改过后，APP 会显示「键位还没写入 S3-B」，这时在 APP 按「写入」会用手机上那份盖掉网页的修改。游戏游标的箭头只有 APP 能显示，网页版没有。</p>'],
 ]);
 
-// 手機系統：Android 用觸控螢幕；iPhone／iPad 用觸控板，手機要打開「輔助使用 → 縮放」
-const IOS_NOTE = 'iPhone／iPad 要打開「設定 → 輔助使用 → 縮放」，畫面保持 1 倍（被放大時三指點兩下回到 1 倍）。' +
-  '最多同時 6 根手指，截圖上的橙色菱形「墊底」要拖到遊戲裡的空白處。iPhone 不會告訴 S3-B 手機怎麼放，上面的「手機橫放方向」要自己選對。iPhone 上沒有 APP，鍵位都在這個網頁調。' +
-  '遊戲游標用系統的圓形指標：要打開「輔助使用 → 觸控 → AssistiveTouch」，按游標鍵後鼠標移動指標、左鍵點擊，再按一次回到遊戲。';
-const AND_NOTE = '切換後 S3-B 會重新開機，熱點會自動打開，等幾秒再回到這個網頁。';
-let osNow = 0;
+// 手机系统：Android 用触控萤幕；iPhone／iPad 用触控板，手机要打开「辅助使用 → 缩放」
+const IOS_NOTE = 'iPhone／iPad 要打开「设定 → 辅助使用 → 缩放」，画面保持 1 倍（被放大时三指点两下回到 1 倍）。' +
+  '最多同时 6 根手指，截图上的橙色菱形「垫底」要拖到游戏里的空白处。iPhone 不会告诉 S3-B 手机怎么放，上面的「手机横放方向」要自己选对。iPhone 上没有 APP，键位都在这个网页调。' +
+  '游戏游标用系统的圆形指标：要打开「辅助使用 → 触控 → AssistiveTouch」，按游标键后鼠标移动指标、左键点击，再按一次回到游戏。';
+const AND_NOTE = '切换后 S3-B 会重新开机，热点会自动打开，等几秒再回到这个网页。';
+const RETAP_MS = [0, 12, 18, 28, 45];
+const RETAP_LABELS = ['关闭', '12ms', '18ms', '28ms', '45ms'];
+const RETAP_NOTE = '预设「关闭」（一般游戏只用「垫底」键防缩放拦截，无抬手停顿）。《和平精英》等开缩放同时按两键转视角会卡屏的游戏，请开 18ms（仍会卡可调 28ms／45ms，觉得有微顿可试 12ms）。';
+const JOY_LABELS = ['经典', '竞技', '自然', '深度'];
+const CURVE_LABELS = ['生理弧', '贝塞尔', 'S 摆线', '涡旋弧', '混合'];
+const CURVE_NOTES = [
+  '指腹四阶肌肉阻尼单弧，贴近拇指关节自然摆动。',
+  '非对称双控点三阶贝塞尔曲线，每次滑动随机切换前拱、尾钩或微反曲控点。',
+  '三阶贝塞尔叠加非整数频率手搓谐波，滑动途中走出不规则 S 型波浪微摆。',
+  '外甩螺旋膨胀＋末端回旋收钩，模拟快速甩指画圈手感。',
+  '每次起步、换向与延迟抬手滑动时，在四种不规则曲线间随机切换组合。',
+];
+// [游走%(0), 偏角°(1), 不规则度%(2), 跟手速度%(3), 斜跑±°(4), 曲线算法(5->idx6), 速度随机%(6->idx7)]
+const JOY_PRESETS = [[0, 0, 0, 70, 0, 0, 0], [35, 6, 45, 82, 5, 1, 35], [70, 13, 72, 58, 10, 4, 62], [92, 18, 90, 44, 15, 4, 85]];
+const presetToCfg = (pr, sp, hold) => [pr[0], pr[1], pr[2], pr[3], sp, hold, pr[5], pr[6]];
+const JOY_NOTES = [
+  '经典 8 向分段圆弧与微动（旧版手感；下方亦可自由切换贝塞尔／S 摆线、动态变速、斜跑随机与延迟抬手）。',
+  '双控点贝塞尔＋35% 动态变速，起步与急停最俐落（适度游走椭圆、无尖角折返）。',
+  '预设推荐。混合不规则曲线＋62% 滑动动态变速＋游走圆心自由椭圆海（每圈不重叠）＋U 型掉头无尖角，兼具真手轨迹与跟手操控。',
+  '最大跨度游走圆心＋混合不规则手搓曲线＋85% 大幅忽快忽慢动态变速，指针轨迹变化最奔放。',
+];
+let osNow = 0, retapMs = 0, joyStyle = 2, joyCfg = presetToCfg(JOY_PRESETS[2], 10, 0), joyHoldMem = 300;
+const joyTabs = tabs(JOY_LABELS, 2, k => applyJoyPreset(k));
+$('#joyStyle').append(joyTabs);
+$('#joyNote').textContent = JOY_NOTES[joyStyle];
+function joyCustom() {
+  const pr = JOY_PRESETS[joyStyle] || JOY_PRESETS[2];
+  return [0, 1, 2, 3].some(i => joyCfg[i] !== pr[i]) || (joyStyle > 0 && joyCfg[4] !== pr[4]) || joyCfg[6] !== pr[5] || joyCfg[7] !== pr[6];
+}
+function joySlider(to, name, fmt, idx, lo, hi, step = 1) {
+  const snap = v => clamp(Math.round(v / step) * step, lo, hi);
+  const out = el('span', {}, fmt(joyCfg[idx]));
+  field(to, name, out, sliderEl(clamp((joyCfg[idx] - lo) / (hi - lo), 0, 1),
+    t => { const v = snap(lo + t * (hi - lo)); joyCfg[idx] = v; out.textContent = fmt(v); },
+    () => saveJoyCfg()));
+}
+function renderJoySliders(to) {
+  segments(to, '滑动曲线算法', CURVE_LABELS, joyCfg[6], c => {
+    joyCfg[6] = c;
+    if (c > 0 && !joyCfg[2]) joyCfg[2] = 55;
+    saveJoyCfg();
+  });
+  note(to, CURVE_NOTES[joyCfg[6]] || CURVE_NOTES[4]);
+  if (joyStyle > 0) {
+    joySlider(to, '圈幅与圆心游走', v => v + '%', 0, 0, 100, 1);
+    joySlider(to, '方向随机偏角', v => v + '°', 1, 0, 25, 1);
+  }
+  if (joyStyle > 0 || joyCfg[6] > 0) {
+    joySlider(to, '曲线弯曲与不规则度', v => v + '%', 2, 0, 100, 1);
+  }
+  if (joyStyle > 0) {
+    joySlider(to, '整体跟手速度', v => v + '%', 3, 10, 100, 1);
+  }
+  joySlider(to, '滑动速度随机变化', v => v ? v + '%' : '固定', 7, 0, 100, 1);
+  note(to, '控制单次滑动过程中的忽快忽慢程度（起手爆发、中途微顿与次段加速）以及每笔快慢差异，拒绝固定等速滑动；不规则度控制贝塞尔控点歪斜与摆线波幅。');
+  if (joyCustom()) to.append(el('button', { className: 'btn wide', style: 'margin-top:12px', textContent: '恢复此档预设参数', on: { click: () => applyJoyPreset(joyStyle) } }));
+}
+function renderSprintJitter(to) {
+  joySlider(to, '斜向奔跑随机范围', v => v ? '±' + v + '°' : '关闭', 4, 0, 30, 1);
+  note(to, '单次按住斜向奔跑（Shift＋左前／右前）期间，角度在此范围内持续平滑往复游走，而非只在按下时抽一次；0° 为固定角度。');
+}
+function renderJoyHold(to) {
+  toggle(to, '轮盘延迟抬手', joyCfg[5] > 0, on => {
+    if (on) joyCfg[5] = joyHoldMem || 300;
+    else { if (joyCfg[5] > 0) joyHoldMem = joyCfg[5]; joyCfg[5] = 0; }
+    saveJoyCfg();
+  });
+  if (joyCfg[5] > 0) joySlider(to, '延迟抬手时间', v => v + ' ms', 5, 40, 2000, 20);
+  note(to, '模拟真手拇指不频繁离屏：放开方向键后先滑回轮盘中心停住（角色立即停步），在延迟时间内按其他方向键会直接滑过去而不重新抬手按下；超过时间未按键才抬起手指。');
+}
+function refreshJoyUI() {
+  joyTabs.select(joyStyle);
+  $('#joyNote').textContent = JOY_NOTES[joyStyle];
+  const box = $('#joyTune');
+  box.replaceChildren();
+  renderJoySliders(box);
+  renderSprintJitter(box);
+  renderJoyHold(box);
+  if (sel === JOY) panel();
+}
+refreshJoyUI();
+function applyJoyPreset(k) {
+  const pr = JOY_PRESETS[k] || JOY_PRESETS[2];
+  const keepHold = joyCfg[5], keepSp = k === 0 ? joyCfg[4] : pr[4];
+  joyStyle = k;
+  joyCfg = presetToCfg(pr, keepSp, keepHold);
+  saveJoyCfg();
+}
+let joySaved = [joyStyle, ...joyCfg];
+async function saveJoyCfg() {
+  const prev = joySaved;
+  refreshJoyUI();
+  const cur = [joyStyle, ...joyCfg];
+  try {
+    const r = await (await fetch('/api/joy', { method: 'POST', body: cur.join(',') })).json();
+    if (!r.ok) throw Error();
+    joySaved = cur;
+    toast('已存好，马上生效');
+  } catch (e) {
+    joyStyle = prev[0];
+    joyCfg = prev.slice(1);
+    refreshJoyUI();
+    toast('没有存好，请再试一次');
+  }
+}
+const retapIdx = () => { const k = RETAP_MS.indexOf(retapMs); return k < 0 ? 0 : k; };
+const retapTabs = tabs(RETAP_LABELS, 0, k => saveRetap(RETAP_MS[k]));
+$('#retap').append(retapTabs);
+$('#retapNote').textContent = RETAP_NOTE;
+async function saveRetap(ms) {
+  const prev = retapMs;
+  retapMs = ms;
+  retapTabs.select(retapIdx());
+  if (sel === LOOK || sel === DUMMY) panel();
+  try {
+    const r = await (await fetch('/api/retap', { method: 'POST', body: String(ms) })).json();
+    if (!r.ok) throw Error();
+    toast('已存好，马上生效');
+  } catch (e) {
+    retapMs = prev;
+    retapTabs.select(retapIdx());
+    if (sel === LOOK || sel === DUMMY) panel();
+    toast('没有存好，请再试一次');
+  }
+}
 const osTabs = tabs(['Android', 'iPhone／iPad'], 0, async k => {
   const ios = k === 1;
-  if (!await ask(`改成「${ios ? 'iPhone／iPad' : 'Android'}」？`, 'S3-B 會重新開機，手機要重新接上。鍵位會保留。', '切換')) { osTabs.select(osNow); return; }
+  if (!await ask(`改成「${ios ? 'iPhone／iPad' : 'Android'}」？`, 'S3-B 会重新开机，手机要重新接上。键位会保留。', '切换')) { osTabs.select(osNow); return; }
   try {
     const r = await (await fetch('/api/output', { method: 'POST', body: ios ? '1' : '0' })).json();
-    if (!r.ok) { toast('切換失敗'); osTabs.select(osNow); return; }
+    if (!r.ok) { toast('切换失败'); osTabs.select(osNow); return; }
     showOs(ios);
-    toast('S3-B 重新開機中，約 10 秒後重新整理這個網頁');
+    toast('S3-B 重新开机中，约 10 秒后重新整理这个网页');
     setTimeout(() => location.reload(), 10000);
-  } catch (e) { toast('切換失敗'); osTabs.select(osNow); }
+  } catch (e) { toast('切换失败'); osTabs.select(osNow); }
 });
 $('#os').append(osTabs);
-function showOs(ios) { osNow = ios ? 1 : 0; osTabs.select(osNow); $('#osNote').textContent = ios ? IOS_NOTE : AND_NOTE; }
+function showOs(ios) { osNow = ios ? 1 : 0; osTabs.select(osNow); $('#retapRow').hidden = !ios; $('#osNote').textContent = ios ? IOS_NOTE : AND_NOTE; }
 showOs(false);
 
-const snWait = 'S3-B 重新開機中，約 10 秒後重新整理這個網頁';
+const snWait = 'S3-B 重新开机中，约 10 秒后重新整理这个网页';
 function showSn(i) {
   $('#snSec').hidden = i.fresh === undefined;
   if (i.fresh === undefined) return;
-  $('#snNote').textContent = (i.product ? '產品名 ' + i.product + '。' : '') +
-    (i.fresh ? '序號 ' + i.sn + '。' : '使用原廠序號。') +
+  $('#snNote').textContent = (i.product ? '产品名 ' + i.product + '。' : '') +
+    (i.fresh ? '序号 ' + i.sn + '。' : '使用原厂序号。') +
     [i.manufacturer, i.interface, i.bcd].filter(Boolean).join(' · ') +
-    '。斷電重接後更新，手機可能要求重新授權。' +
-    (i.ids ? 'VID / PID ' + i.ids + (i.pairs > 1 ? '，可用配對 ' + i.pairs + ' 組。' : '，只有一組配對，維持固定。') : '');
-  for (const [key, id, title] of [['rename','#rename','每次插電換產品名（HYA＋四碼）'],['fresh','#sn','每次插電換新序號'],
-      ['maker','#maker','每次插電換製造商尾碼'],['iface','#iface','每次插電換介面名稱（Android）'],
-      ['revision','#revision','每次插電換設備版本末位'],['pair','#pair','上電隨機選用 VID / PID 配對']]) {
+    '。断电重接后更新，手机可能要求重新授权。' +
+    (i.ids ? 'VID / PID ' + i.ids + (i.pairs > 1 ? '，可用配对 ' + i.pairs + ' 组。' : '，只有一组配对，维持固定。') : '');
+  for (const [key, id, title] of [['rename','#rename','每次插电换产品名（HYA＋四码）'],['fresh','#sn','每次插电换新序号'],
+      ['maker','#maker','每次插电换制造商尾码'],['iface','#iface','每次插电换介面名称（Android）'],
+      ['revision','#revision','每次插电换设备版本末位'],['pair','#pair','上电随机选用 VID / PID 配对']]) {
     $(id).replaceChildren();
     $(id).hidden = i[key] === undefined || (key === 'pair' && !(i.pairs > 1));
     if ($(id).hidden) continue;
     toggle($(id), title, !!i[key], async on => {
-      if (!await ask(on ? title + '？' : '關閉「' + title + '」並恢復原值？', 'S3-B 會重新開機，鍵位會保留。', on ? '打開' : '恢復')) return showSn(i);
+      if (!await ask(on ? title + '？' : '关闭「' + title + '」并恢复原值？', 'S3-B 会重新开机，键位会保留。', on ? '打开' : '恢复')) return showSn(i);
       try {
         const r = await (await fetch('/api/' + key, {method:'POST',body:on?'1':'0'})).json();
         if (!r.ok) throw Error();
@@ -1617,7 +1797,7 @@ function showSn(i) {
         $('#snSec').inert = true;
         toast(snWait);
         setTimeout(() => location.reload(), 10000);
-      } catch { toast('沒有存好，請再試一次'); showSn(i); }
+      } catch { toast('没有存好，请再试一次'); showSn(i); }
     });
   }
 }
@@ -1625,22 +1805,35 @@ function showSn(i) {
 fetch('/api/info').then(r => r.json()).then(i => {
   showSn(i);
   $('#ssid').textContent = i.ssid;
-  if (i.ios === undefined) $('#osSec').hidden = true;   // 舊韌體不能切換
+  if (i.ios === undefined) $('#osSec').hidden = true;   // 旧韧体不能切换
   else showOs(i.ios);
   iosMode = !!i.ios;
   cursorUI();
   if (i.dummy) dummy = { x: i.dummy[0], y: i.dummy[1] };
+  if (i.retap !== undefined && RETAP_MS.includes(i.retap)) { retapMs = i.retap; retapTabs.select(retapIdx()); }
+  if (i.joy !== undefined && i.joy >= 0 && i.joy < JOY_LABELS.length) {
+    joyStyle = i.joy;
+    const pr = JOY_PRESETS[joyStyle] || JOY_PRESETS[2];
+    if (Array.isArray(i.joycfg) && i.joycfg.length === 8) {
+      joyCfg = i.joycfg.map(x => Number(x) || 0);
+      if (joyCfg[5] > 0) joyHoldMem = joyCfg[5];
+    } else {
+      joyCfg = presetToCfg(pr, pr[4], 0);
+    }
+    joySaved = [joyStyle, ...joyCfg];
+    refreshJoyUI();
+  }
   draw(true);
-  if (i.up === undefined) return;                       // 舊韌體沒有診斷
+  if (i.up === undefined) return;                       // 旧韧体没有诊断
   const d = $('#diag');
-  d.textContent = `連線診斷（開機 ${Math.round(i.up / 60)} 分鐘）：鍵鼠輸入斷線 ${i.drops} 次` + (i.drops ? `（最長 ${i.longest} ms）` : '') +
-    `，S3-A 重新開機 ${i.aboots} 次，S3-A 讀鍵鼠出錯 ${i.aerr} 次，懸浮窗心跳中斷 ${i.appgaps} 次，傳輸校驗錯誤 ${i.crc} 次。`;
+  d.textContent = `连线诊断（开机 ${Math.round(i.up / 60)} 分钟）：键鼠输入断线 ${i.drops} 次` + (i.drops ? `（最长 ${i.longest} ms）` : '') +
+    `，S3-A 重新开机 ${i.aboots} 次，S3-A 读键鼠出错 ${i.aerr} 次，悬浮窗心跳中断 ${i.appgaps} 次，传输校验错误 ${i.crc} 次。`;
   d.hidden = false;
 }).catch(() => {});
 const saved = localStorage.getItem('shot');
 if (saved) loadShot(saved, false);
 commit(); rotation(); layout(); handUI();
-load(true);
+load(true, true);
 loadHand();
 poll();
 </script>

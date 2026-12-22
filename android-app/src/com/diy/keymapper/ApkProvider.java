@@ -13,7 +13,9 @@ import java.io.FileNotFoundException;
 
 /** 把下载好的更新档（只有这一个档案、只能读）交给系统安装程式。不对外开放，靠 Intent 临时授权。 */
 public class ApkProvider extends ContentProvider {
-    static final String AUTHORITY = "com.diy.keymapper.apk", TYPE = "application/vnd.android.package-archive";
+    /** AndroidManifest 里的 authorities，跟著包名走。 */
+    static String authority(android.content.Context c) { return c.getPackageName() + ".apk"; }
+    static final String TYPE = "application/vnd.android.package-archive";
 
     @Override public boolean onCreate() { return true; }
     @Override public String getType(Uri u) { return TYPE; }

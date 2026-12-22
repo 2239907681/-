@@ -1,11 +1,11 @@
-// 網頁版的輪盤軌跡：觸點校正、分析、存檔格式。判定規則和格式與 android-app 的 Hand.java 一致，格式見 common/mapper/hand.h；
-// 改格式時三處一起改，再跑 tests/run.sh。
+// 网页版的轮盘轨迹：触点校正、分析、存档格式。判定规则和格式与 android-app 的 Hand.java 一致，格式见 common/mapper/hand.h；
+// 改格式时三处一起改，再跑 tests/run.sh。
 //
-// 和 APP 的差別：瀏覽器通常每幀只給一個觸點（約每秒 60 個），快推時一次只有 5–6 個，所以這裡多做兩件事
-//   1. clean()：螢幕是等間隔取樣的，把觸點時間的抖動修掉（時間不準比觸點少更傷，模擬見 tests/web_hand.js）
-//   2. spline()：觸點之間用三次樣條補（加速度連續），不用直線
+// 和 APP 的差别：浏览器通常每帧只给一个触点（约每秒 60 个），快推时一次只有 5–6 个，所以这里多做两件事
+//   1. clean()：萤幕是等间隔取样的，把触点时间的抖动修掉（时间不准比触点少更伤，模拟见 tests/web_hand.js）
+//   2. spline()：触点之间用三次样条补（加速度连续），不用直线
 //
-// 座標：輪盤中心為原點、輪盤半徑為 1，x 向右、y 向下。角度 0 = 正上方，順時針為正。時間是從按下算起的 ms。
+// 座标：轮盘中心为原点、轮盘半径为 1，x 向右、y 向下。角度 0 = 正上方，顺时针为正。时间是从按下算起的 ms。
 (function (root) {
   'use strict';
   const POINTS = 16, MAX = 32, HEADER = 16, STROKE = 35, PUSH = 0, TURN = 1;
@@ -14,9 +14,9 @@
     [0, 135], [0, -135], [90, 180], [-90, -180], [180, 135]];
   const PUSH_MS = 90, TURN_MS = 70, SPEED_MIN = 50, SPEED_MAX = 250;
   const HOLD_MIN_MS = 250, MIN_MS = 40, MAX_MS = 1000;
-  const MIN_SAMPLES = 5;                               // 推的過程至少要有幾個觸點
-  const GAP_MS = 45;                                   // 推的過程中觸點中斷超過這麼久、又走了一大段 = 手機卡了一下，這次不算
-  // 網頁錄的軌跡，編號高 16 位固定是 'WE'：APP 看到就知道不是自己舊的那份，不會自動蓋掉（UsbLink.java）
+  const MIN_SAMPLES = 5;                               // 推的过程至少要有几个触点
+  const GAP_MS = 45;                                   // 推的过程中触点中断超过这么久、又走了一大段 = 手机卡了一下，这次不算
+  // 网页录的轨迹，编号高 16 位固定是 'WE'：APP 看到就知道不是自己旧的那份，不会自动盖掉（UsbLink.java）
   const WEB_TAG = 0x5745;
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -28,15 +28,15 @@
     return n % 2 ? s[n >> 1] : (s[(n >> 1) - 1] + s[n >> 1]) / 2;
   }
 
-  // ------------------------------------------------------------ 觸點校正
+  // ------------------------------------------------------------ 触点校正
 
-  // pts：[[t, x, y], …]，第一個是按下、最後一個是放開。回傳 { pts, real, period, jitter }：
-  // pts 補好、校正好的觸點；real 真正收到的觸點時間；period 取樣間隔 ms；jitter 時間抖動（校正掉的量，RMS ms，-1 = 看不出規律）
+  // pts：[[t, x, y], …]，第一个是按下、最后一个是放开。回传 { pts, real, period, jitter }：
+  // pts 补好、校正好的触点；real 真正收到的触点时间；period 取样间隔 ms；jitter 时间抖动（校正掉的量，RMS ms，-1 = 看不出规律）
   function clean(raw) {
     const p = [];
     for (const q of raw) if (!p.length || q[0] > p[p.length - 1][0]) p.push(q.slice()); else if (q === raw[raw.length - 1]) p[p.length - 1] = [p[p.length - 1][0], q[1], q[2]];
     const n = p.length, step = i => Math.hypot(p[i][1] - p[i - 1][1], p[i][2] - p[i - 1][2]);
-    // 取樣間隔：手指停著（瀏覽器不送觸點）或手機卡住只會讓間隔變長，所以從偏短的那端找，再取附近的平均
+    // 取样间隔：手指停著（浏览器不送触点）或手机卡住只会让间隔变长，所以从偏短的那端找，再取附近的平均
     const dts = [];
     for (let i = 2; i < n - 1; i++) dts.push(p[i][0] - p[i - 1][0]);
     dts.sort((a, b) => a - b);
@@ -44,14 +44,14 @@
     if (dts.length >= 3) {
       period = dts[Math.floor(dts.length * .3)];
       for (let i = 0; i < 2; i++) { const near = dts.filter(d => d > period * .6 && d < period * 1.5); period = near.reduce((a, b) => a + b, 0) / near.length; }
-      // 按下和放開是當下就送來的，不在取樣格子上，所以只校正中間的
+      // 按下和放开是当下就送来的，不在取样格子上，所以只校正中间的
       let sum = 0, cnt = 0;
       for (let a = 1; a < n - 1;) {
         const k = [0];
         let b = a;
         while (b + 1 < n - 1 && p[b + 1][0] - p[b][0] < period * 10) { k.push(k[k.length - 1] + Math.max(1, Math.round((p[b + 1][0] - p[b][0]) / period))); b++; }
         const c = k.length;
-        if (c >= 5) {                                  // 最小平方找等間隔的格子
+        if (c >= 5) {                                  // 最小平方找等间隔的格子
           let sk = 0, st = 0, skk = 0, skt = 0;
           for (let i = 0; i < c; i++) { const t = p[a + i][0]; sk += k[i]; st += t; skk += k[i] * k[i]; skt += k[i] * t; }
           const s = (c * skt - sk * st) / (c * skk - sk * sk), o = (st - s * sk) / c;
@@ -59,15 +59,15 @@
           for (let i = 0; i < c; i++) e += (o + s * k[i] - p[a + i][0]) ** 2;
           const rms = Math.sqrt(e / c);
           sum += e; cnt += c;
-          if (rms < period * .35) for (let i = 0; i < c; i++) p[a + i][0] = o + s * k[i];   // 差太多表示不是等間隔，照原樣
+          if (rms < period * .35) for (let i = 0; i < c; i++) p[a + i][0] = o + s * k[i];   // 差太多表示不是等间隔，照原样
         }
         a = b + 1;
       }
       if (cnt) jitter = Math.sqrt(sum / cnt);
       for (let i = 1; i < n; i++) if (p[i][0] <= p[i - 1][0]) p[i][0] = p[i - 1][0] + .5;
     }
-    // 手指停著時瀏覽器不送觸點：補上停住的點，否則樣條會在空白處晃。
-    // 例外是手機卡住：空檔裡走了一大段，而且空檔前還在快速移動、或空檔後的第一步大得不像起步，留給 analyze 擋下
+    // 手指停著时浏览器不送触点：补上停住的点，否则样条会在空白处晃。
+    // 例外是手机卡住：空档里走了一大段，而且空档前还在快速移动、或空档后的第一步大得不像起步，留给 analyze 挡下
     const pace = i => i < 1 ? 0 : step(i) / Math.max(1, (p[i][0] - p[i - 1][0]) / period);
     const out = [p[0]], real = [p[0][0]];
     for (let i = 1; i < n; i++) {
@@ -80,7 +80,7 @@
     return { pts: out, real, period, jitter };
   }
 
-  // 起點靜止、終點自然的三次樣條，穿過每個觸點。回傳 t → [x, y]
+  // 起点静止、终点自然的三次样条，穿过每个触点。回传 t → [x, y]
   function spline(p) {
     const n = p.length;
     if (n < 3) return t => { const i = n > 1 && t >= p[1][0] ? 1 : 0; return [p[i][1], p[i][2]]; };
@@ -108,13 +108,13 @@
     };
   }
 
-  // ------------------------------------------------------------ 分析一次採樣
+  // ------------------------------------------------------------ 分析一次采样
 
-  // take：{ type, from, to, switchMs（轉向時圓點移動的時間，推出 -1）, pts }
-  // 回傳 { stroke, driftR, driftMs, period, jitter, samples }，不合格時 { problem }
+  // take：{ type, from, to, switchMs（转向时圆点移动的时间，推出 -1）, pts }
+  // 回传 { stroke, driftR, driftMs, period, jitter, samples }，不合格时 { problem }
   function analyze(k) {
     const bad = problem => ({ problem });
-    if (k.pts.length < 4) return bad('太快了，從中心推出去，按住一下再放開');
+    if (k.pts.length < 4) return bad('太快了，从中心推出去，按住一下再放开');
     const c = clean(k.pts), pts = c.pts, at = spline(pts), release = pts[pts.length - 1][0];
     const mean = (a, b) => {
       let x = 0, y = 0, n = 0;
@@ -125,25 +125,25 @@
     let pStart, t0;
     if (k.type === PUSH) {
       pStart = [pts[0][1], pts[0][2]]; t0 = pts[0][0];
-      if (Math.hypot(...pStart) > .6) return bad('從輪盤中心附近開始推');
+      if (Math.hypot(...pStart) > .6) return bad('从轮盘中心附近开始推');
     } else {
-      if (k.switchMs < 0 || k.switchMs > release) return bad('先推到第一個圓點，等它移動後再滑過去');
+      if (k.switchMs < 0 || k.switchMs > release) return bad('先推到第一个圆点，等它移动后再滑过去');
       pStart = mean(k.switchMs - 150, k.switchMs); t0 = k.switchMs;
-      if (Math.hypot(...pStart) < .6 || angle(pStart, dirVec(k.from)) > 30) return bad('第一個方向要推到底再等圓點移動');
+      if (Math.hypot(...pStart) < .6 || angle(pStart, dirVec(k.from)) > 30) return bad('第一个方向要推到底再等圆点移动');
     }
     const ex = pEnd[0] - pStart[0], ey = pEnd[1] - pStart[1], d = Math.hypot(ex, ey);
-    if (k.type === PUSH && d < .6) return bad('要推到輪盤邊緣');
-    if (k.type === TURN && d < .3) return bad('要滑到新的圓點');
-    if (angle(pEnd, dirVec(k.to)) > 30) return bad('方向偏了，朝發光的圓點推');
-    // 找開始和結束：和 Hand.java 相同（每 4 ms 一格，從最快處往兩邊找速度掉到 3% 的地方）
+    if (k.type === PUSH && d < .6) return bad('要推到轮盘边缘');
+    if (k.type === TURN && d < .3) return bad('要滑到新的圆点');
+    if (angle(pEnd, dirVec(k.to)) > 30) return bad('方向偏了，朝发光的圆点推');
+    // 找开始和结束：和 Hand.java 相同（每 4 ms 一格，从最快处往两边找速度掉到 3% 的地方）
     const m = Math.floor((release - t0) / 4) + 1;
-    if (m < 6) return bad('太快了，從中心推出去，按住一下再放開');
+    if (m < 6) return bad('太快了，从中心推出去，按住一下再放开');
     const g = [], raw = [0], v = [0];
     for (let i = 0; i < m; i++) g.push(at(t0 + i * 4));
     for (let i = 1; i < m; i++) raw.push(Math.hypot(g[i][0] - g[i - 1][0], g[i][1] - g[i - 1][1]));
     let top = 0;
     for (let i = 1; i < m; i++) { v.push((raw[i - 1] + raw[i] + raw[Math.min(m - 1, i + 1)]) / 3); if (v[i] > v[top]) top = i; }
-    if (v[top] <= 0) return bad('沒有推動，再來一次');
+    if (v[top] <= 0) return bad('没有推动，再来一次');
     const slow = v[top] * .03;
     let a0 = top, settled = top;
     while (a0 > 0 && v[a0] > slow) a0--;
@@ -151,21 +151,21 @@
     let a1 = settled;
     while (a1 < m - 1 && v[a1] > slow) a1++;
     const tStart = t0 + a0 * 4, tEnd = t0 + a1 * 4, ms = tEnd - tStart;
-    if (release - tEnd < HOLD_MIN_MS) return bad('推到底後按住一下再放開');
-    if (ms < MIN_MS) return bad('太快了，照平常玩遊戲的速度推');
-    if (ms > MAX_MS) return bad('推得太慢，照平常玩遊戲的速度推');
+    if (release - tEnd < HOLD_MIN_MS) return bad('推到底后按住一下再放开');
+    if (ms < MIN_MS) return bad('太快了，照平常玩游戏的速度推');
+    if (ms > MAX_MS) return bad('推得太慢，照平常玩游戏的速度推');
     const inside = c.real.filter(t => t > tStart - c.period * .5 && t < tEnd + c.period * .5);
-    if (inside.length < MIN_SAMPLES) return bad(`太快了，只抓到 ${inside.length} 個觸點，稍微慢一點再推一次`);
+    if (inside.length < MIN_SAMPLES) return bad(`太快了，只抓到 ${inside.length} 个触点，稍微慢一点再推一次`);
     for (let i = 1; i < pts.length; i++) {
       if (pts[i][0] <= tStart || pts[i - 1][0] >= tEnd) continue;
       const gap = pts[i][0] - pts[i - 1][0], far = Math.hypot(pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]) / d;
-      // 觸點太少時 period 會被空檔本身拉大，所以一個空檔走掉四成以上的路，不管 period 多少都不算
-      if (gap > GAP_MS && (far > .4 || far > .1 && gap > c.period * 2.6)) return bad('手機剛才卡了一下，再推一次');
+      // 触点太少时 period 会被空档本身拉大，所以一个空档走掉四成以上的路，不管 period 多少都不算
+      if (gap > GAP_MS && (far > .4 || far > .1 && gap > c.period * 2.6)) return bad('手机刚才卡了一下，再推一次');
     }
 
     const s = { type: k.type, ms: Math.round(ms), dist: d, dir: Math.atan2(ex, -ey), from: 0, to: 0, along: [], side: [] };
     if (k.type === TURN) { s.from = k.from; s.to = k.to; }
-    const sign = k.type === TURN && -ey * (pStart[0] + pEnd[0]) + ex * (pStart[1] + pEnd[1]) < 0 ? -1 : 1;   // 轉向：遠離中心為正
+    const sign = k.type === TURN && -ey * (pStart[0] + pEnd[0]) + ex * (pStart[1] + pEnd[1]) < 0 ? -1 : 1;   // 转向：远离中心为正
     for (let q = 1; q <= POINTS; q++) {
       const a = at(tStart + ms * q / POINTS), px = a[0] - pStart[0], py = a[1] - pStart[1];
       s.along.push((px * ex + py * ey) / (d * d));
@@ -199,10 +199,10 @@
     const ok = results.filter(r => r.stroke), dr = ok.filter(r => r.driftR >= 0);
     const h = { id: newId(0), driftR: Math.min(.04, median(dr.map(r => r.driftR))), driftMs: dr.length ? clamp(Math.round(median(dr.map(r => r.driftMs))), 80, 3000) : 0,
       pushMs: PUSH_MS, turnMs: TURN_MS, strokes: ok.map(r => r.stroke) };
-    if (h.driftR < .002) h.driftR = 0;                 // 小於約 0.3 px：當作不動
+    if (h.driftR < .002) h.driftR = 0;                 // 小于约 0.3 px：当作不动
     if (pushMs) speed(h, pushMs);
     h.strokes.sort((a, b) => a.type - b.type);
-    const q = fromBytes(toBytes(h));                   // 量化成板子收到的樣子，畫面看到的就是板子會播的
+    const q = fromBytes(toBytes(h));                   // 量化成板子收到的样子，画面看到的就是板子会播的
     h.strokes.forEach((s, i) => { const o = q.strokes[i]; o.dir = s.dir; o.from = s.from; o.to = s.to; });
     return q;
   }
@@ -223,7 +223,7 @@
     return b;
   }
 
-  function fromBytes(b) {                              // 不合法或沒有軌跡時回傳 null
+  function fromBytes(b) {                              // 不合法或没有轨迹时回传 null
     if (!b || b.length < HEADER || b[0] !== 0x48 || b[1] !== 0x44 || b[2] !== 2) return null;
     const n = b[3], u16 = o => b[o] | b[o + 1] << 8;
     if (!n || n > MAX || b.length !== HEADER + n * STROKE) return null;
@@ -237,7 +237,7 @@
     return h;
   }
 
-  // 每條的方向只用來畫圖，不在板子的格式裡，另存在瀏覽器：推出「45」、轉向「0:90」。對不上時用猜的（和 Hand.java 相同）
+  // 每条的方向只用来画图，不在板子的格式里，另存在浏览器：推出「45」、转向「0:90」。对不上时用猜的（和 Hand.java 相同）
   const paths = h => h.strokes.map(s => s.type === PUSH ? '' + Math.round(s.dir * 180 / Math.PI) : s.from + ':' + s.to).join(',');
   function setPaths(h, v) {
     const a = v ? v.split(',') : [];
@@ -254,16 +254,16 @@
     return h;
   }
 
-  // ------------------------------------------------------------ 畫圖和試播
+  // ------------------------------------------------------------ 画图和试播
 
-  // 起點、終點、側向正負（輪盤半徑為 1）
+  // 起点、终点、侧向正负（轮盘半径为 1）
   function ends(s) {
     if (s.type === PUSH) { const r = clamp(s.dist, 1, 1.6); return [0, 0, Math.sin(s.dir) * r, -Math.cos(s.dir) * r, 1]; }
     const f = dirVec(s.from), g = dirVec(s.to);
     return [...f, ...g, -(g[1] - f[1]) * (f[0] + g[0]) + (g[0] - f[0]) * (f[1] + g[1]) >= 0 ? 1 : -1];
   }
   const lerp = (v, u) => { const f = clamp(u, 0, 1) * POINTS, i = Math.min(POINTS - 1, Math.floor(f)), a = i ? v[i - 1] : 0; return a + (v[i] - a) * (f - i); };
-  // 和 B 一樣：兩條 a、b 按比例 w 混合，從 e 的起點走到終點，時間 u（0..1）的位置
+  // 和 B 一样：两条 a、b 按比例 w 混合，从 e 的起点走到终点，时间 u（0..1）的位置
   function play(a, b, w, e, u) {
     const al = lerp(a.along, u) * (1 - w) + lerp(b.along, u) * w, sd = (lerp(a.side, u) * (1 - w) + lerp(b.side, u) * w) * e[4];
     const ex = e[2] - e[0], ey = e[3] - e[1];
@@ -271,7 +271,7 @@
   }
   const bow = s => s.side.reduce((a, b) => Math.abs(b) > Math.abs(a) ? b : a, 0);
 
-  // 採樣順序：推出 15 次（8 個方向各一次，再隨機 7 個，同方向不連續），再 15 次轉向，都打亂
+  // 采样顺序：推出 15 次（8 个方向各一次，再随机 7 个，同方向不连续），再 15 次转向，都打乱
   function plan() {
     const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const all = [0, 45, 90, 135, 180, 225, 270, 315], dirs = all.concat(mix([...all]).slice(0, N_PUSH - 8));

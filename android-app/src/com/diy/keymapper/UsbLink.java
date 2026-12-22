@@ -19,7 +19,7 @@ final class UsbLink {
     /** S3-B 在 iPhone 模式时的 PID（没有给 APP 的通道）。APP 看到它就送厂商请求把板子切回 Android，板子会重新开机。 */
     static final int PID_IOS = 0x4015, REQ_SET_MODE = 0x4D, REQ_DOWNLOAD = 0x44;
     static final int SET_PROFILE = 1, GET_PROFILE = 2, SET_EDIT = 3, PING = 4, SET_ROTATION = 5, CURSOR_ENABLE = 6, CURSOR_RATE = 7, SET_HAND = 8, GET_HAND = 9,
-            SET_PANEL = 10, PROBE = 11;
+            SET_PANEL = 10, PROBE = 11, SET_JOY_CFG = 0x10, GET_JOY_CFG = 0x11;
     private static final String PERMISSION = "com.diy.keymapper.USB_PERMISSION";
 
     interface Listener {
@@ -28,6 +28,8 @@ final class UsbLink {
         default void onKey(int code, boolean down) {}
         default void onProfileResult(int result) {}
         default void onHandResult(int result) {}
+        default void onJoyCfg(byte[] data) {}
+        default void onJoyResult(int result) {}
     }
 
     private static UsbLink instance;
@@ -48,6 +50,9 @@ final class UsbLink {
     private byte[] handPending;
     private int rev = -1, lastWriter;                    // S3-B 的键位版本（每写入一次加一）、最后是谁写的：1 APP、2 网页
     private byte[] board, pending;                       // S3-B 上的键位（null = 还不知道）、正在写入的键位
+    private int joyRev = -1;                             // 板上的轮盘曲线参数版本
+    private byte[] boardJoy, joyPending;                 // 板上的 10 字节轮盘曲线参数与正在写入的参数
+    private boolean joySynced;
 
     private static final class Session {
         UsbDevice device;
@@ -129,6 +134,7 @@ final class UsbLink {
     }
 
     boolean present() { return find() != null; }
+    String name() { return "S3-B"; }
 
     private UsbDevice findIos() {
         for (UsbDevice d : devices()) if (candidate(d) == 1) return d;
@@ -262,6 +268,7 @@ final class UsbLink {
         flags = diag = 0;
         rev = -1; lastWriter = 0;
         proto = -1; fw = -1; handId = -1; handSynced = false; handPending = null;
+        joyRev = -1; boardJoy = joyPending = null; joySynced = false;
         board = pending = null;
         if (s != null) s.closed = true;             // 读取执行绪负责释放
         status();
@@ -283,6 +290,13 @@ final class UsbLink {
 
     boolean handSupported() { return proto >= 2; }
     boolean panelSupported() { return proto >= 3; }
+    boolean joySupported() { return fw >= JoyConfig.MIN_FW; }
+    boolean joyKnown() { return session != null && boardJoy != null; }
+    boolean joyOnBoard(JoyConfig c) { return joyKnown() && java.util.Arrays.equals(boardJoy, c.toBytes()); }
+    void sendJoyCfg(JoyConfig c) {
+        joyPending = c.toBytes();
+        send(SET_JOY_CFG, joyPending);
+    }
     /** 每次重新连上都不同的物件，没连线时是 null。 */
     Object sessionId() { return session; }
 
@@ -371,6 +385,36 @@ final class UsbLink {
                 lastWriter = d[3] & 0xFF;
                 int r = d[2] & 0xFF;
                 if (r != rev) { rev = r; if (pending == null) send(GET_PROFILE); }   // 别人（网页）写过，重新读取
+            }
+            if (joySupported()) {
+                int jr = d.length >= 10 ? (d[9] & 0xFF) : 0;
+                if (jr != joyRev || boardJoy == null) {
+                    joyRev = jr;
+                    if (joyPending == null) {
+                        if (!joySynced && JoyConfig.isDirty(ctx)) { joySynced = true; sendJoyCfg(JoyConfig.load(ctx)); }
+                        else send(GET_JOY_CFG);
+                    }
+                }
+            }
+            for (Listener l : listeners) l.onStatus();
+        }
+        else if (cmd == 0x92 && d.length >= 1) {
+            if (d[0] != 0 && joyPending != null) {
+                boardJoy = joyPending;
+                JoyConfig.clearDirty(ctx);
+            }
+            joyPending = null;
+            for (Listener l : listeners) l.onJoyResult(d[0]);
+            for (Listener l : listeners) l.onStatus();
+        }
+        else if (cmd == 0x93 && d.length >= JoyConfig.WIRE_LEN) {
+            boardJoy = java.util.Arrays.copyOf(d, JoyConfig.WIRE_LEN);
+            if (!JoyConfig.isDirty(ctx)) {
+                JoyConfig c = JoyConfig.load(ctx);
+                if (c.applyBytes(boardJoy)) {
+                    c.save(ctx, false);
+                    for (Listener l : listeners) l.onJoyCfg(boardJoy);
+                }
             }
             for (Listener l : listeners) l.onStatus();
         }

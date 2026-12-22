@@ -9,6 +9,7 @@
 - 更新清单和 APK 改用本分支自己的签名密钥。
 - 新增 `.github/workflows/release.yml`，由 GitHub Actions 构建三端并生成发布文件。
 - 更新工具 `tools/update_sign.py` 改为纯 Python 的 ECDSA P-256 实现，不再依赖 openssl。
+- 2026-12-22 同步上游 Windows 1.3.5 / Android 3.0.9 / 固件 2026122002：本分支版本为 Windows 1.5.3（10503）、Android 3.3.0（61）。保留本分支包名 `com.diy.keymapper`、神映品牌和 GitHub 更新渠道；没有采用上游换包到 `com.hyc.computer` 的 Move/HAY 迁移。Windows 烧录与上游一样一律从 0x0 写入完整固件。
 
 ## 第一次发布前
 

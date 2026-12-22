@@ -26,8 +26,8 @@ public class MainActivity extends Activity implements UsbLink.Listener {
     private FrameLayout root, stage;                     // stage = 玻璃底下的内容：背景和分页
     private View dim, coverBack;              // 返回键浮在 stage 外面，才能折射底下卷动的内容
     private Ui.Pill pill;
-    private static final int TABS = 4;                  // 控制、轨迹、烧录、设定；游戏改成从控制页点名称打开
-    private static final int T_CONTROL = 0, T_HAND = 1, T_FLASH = 2, T_SETTINGS = 3;
+    private static final int TABS = 5;                  // 控制、曲线、轨迹、烧录、设定；游戏改成从控制页点名称打开
+    private static final int T_CONTROL = 0, T_CURVE = 1, T_HAND = 2, T_FLASH = 3, T_SETTINGS = 4;
     private static final int REQ_PICK_SHOT = 4302;
     private final ScrollView[] pages = new ScrollView[TABS];
     private final FrameLayout[] roots = new FrameLayout[TABS];   // 每个分页一层，推入的页面也放在这里
@@ -53,7 +53,13 @@ public class MainActivity extends Activity implements UsbLink.Listener {
     private final View[] navBars = new View[TABS];        // 卷过大标题后浮现的小标题列
     private float stageCorner;
     private static final int BLUE = 0xFF0A84FF, ORANGE = 0xFFFF9F0A, GREEN = 0xFF30D158, INDIGO = 0xFF5E5CE6, GRAY = 0xFF8E8E93, PINK = 0xFFFF375F, PURPLE = 0xFFBF5AF2;
-    private static final String[] TITLES = {"", "轨迹采样", "烧录", "设定"};   // 控制页卷动时只出现半透明底，不放字
+    private static final String[] TITLES = {"", "轮盘曲线", "轨迹采样", "烧录", "设定"};   // 控制页卷动时只出现半透明底，不放字
+    // 曲线页
+    private JoyConfig joyCfg;
+    private View curveDot, curveResetGroup;
+    private TextView curveState, curveHint, curveCardTitle, curveCardSub;
+    private JoyCurveView curvePreview;
+    private boolean curveDragging;
     // 轨迹页
     private View handDot;
     private TextView handState, handHint;
@@ -274,9 +280,9 @@ public class MainActivity extends Activity implements UsbLink.Listener {
     // ------------------------------------------------------------ 标签列：按住会浮起一片透镜，可以左右拖到其他分页
 
     private View tabBar() {
-        // 四格要放得进窄手机；横屏时左边还要留位置给「写入」提示
+        // 五格要放得进窄手机；横屏时左边还要留位置给「写入」提示
         int pad = ui.px(5), room = getResources().getDisplayMetrics().widthPixels - ui.px(land ? 400 : 40) - 2 * pad;
-        int tw = Math.max(ui.px(56), Math.min(ui.px(92), room / TABS));
+        int tw = Math.max(ui.px(land ? 52 : 56), Math.min(ui.px(92), room / TABS));
         tabFrame = new DragFrame(this);
         tabFrame.setClipChildren(false);
         bar = new GlassView(ui, stage, -1, ui.glassTop).floating();
@@ -288,8 +294,8 @@ public class MainActivity extends Activity implements UsbLink.Listener {
         pill = new Ui.Pill(TABS, ui.dark ? 0x2EFFFFFF : 0x1A000000, pad, 0);   // 平常的选取底色
         track.setBackground(pill);
         items = ui.line();
-        int[] icons = {R.drawable.ic_game, R.drawable.ic_trace, R.drawable.ic_bolt, R.drawable.ic_tune};
-        String[] names = {"控制", "轨迹", "烧录", "设定"};
+        int[] icons = {R.drawable.ic_game, R.drawable.ic_stick, R.drawable.ic_trace, R.drawable.ic_bolt, R.drawable.ic_tune};
+        String[] names = {"控制", "曲线", "轨迹", "烧录", "设定"};
         for (int i = 0; i < TABS; i++) {
             int k = i;
             tabs[i] = ui.iconButton(icons[i], names[i], ui.text, () -> show(k));   // 只给无障碍服务用，触控由 tabFrame 处理
@@ -441,6 +447,7 @@ public class MainActivity extends Activity implements UsbLink.Listener {
 
     private void build() {
         buildControl();
+        buildCurve();
         buildHand();
         buildFlash();
         buildSettings();
@@ -909,6 +916,203 @@ public class MainActivity extends Activity implements UsbLink.Listener {
 
     @Override public void onKey(int code, boolean down) {
         if (keyWait != null && down && toggleAllowed(code)) keyWait.accept(code);
+    }
+
+    // ------------------------------------------------------------ 轮盘曲线调节（与网页 CHY.html 1:1 同步）
+
+    private void buildCurve() {
+        joyCfg = JoyConfig.load(this);
+        LinearLayout l = page(T_CURVE);
+        title(l, "轮盘曲线", null);
+
+        // 顶部连线与同步状态卡
+        LinearLayout box = ui.column(), top = ui.line();
+        curveDot = new View(this);
+        curveDot.setBackground(ui.round(ui.sub, 999));
+        LinearLayout.LayoutParams dp = Ui.lp(ui.px(10), ui.px(10), 0);
+        dp.rightMargin = ui.px(10);
+        top.addView(curveDot, dp);
+        curveState = ui.text("", 20, ui.text, true);
+        top.addView(curveState, Ui.lp(0, -2, 1));
+        box.addView(top);
+        curveHint = ui.text("", 15, ui.sub, false);
+        curveHint.setPadding(ui.px(20), ui.px(3), 0, 0);
+        box.addView(curveHint);
+        FrameLayout hero = tile(box);
+        hero.setOnClickListener(v -> {
+            if (!usb.replying() || usb.fw < 0) return;
+            if (!usb.joySupported()) show(T_FLASH);
+            else if (!usb.joyOnBoard(joyCfg)) commitJoy(false);
+        });
+        l.addView(hero, Ui.lp(-1, -2, 0));
+
+        // 深色玻璃轨迹即时预览卡片（呈现不规则贝塞尔／S 摆线／涡旋弧、游走椭圆、斜跑扇区与动态变速白点疏密）
+        int high = land ? 196 : 228;
+        FrameLayout card = new FrameLayout(this);
+        card.setBackground(ui.round(0xFF050810, 26));
+        card.setClipToOutline(true);
+        HandSky sky = new HandSky(ui).center(.50f, .58f, Math.min(ui.px(320), ui.px(high)) * .28f);
+        curvePreview = new JoyCurveView(ui);
+        curvePreview.update(joyCfg);
+        Ui glass = new Ui(this, true, true);
+        glass.wall = sky;
+        LinearLayout head = ui.column();
+        head.setPadding(ui.px(18), ui.px(14), ui.px(104), 0);
+        curveCardTitle = glass.text(joyCfg.summaryTitle(), 17, 0xFFFFFFFF, true);
+        curveCardSub = glass.text(joyCfg.summaryDetail(), 12, 0xB8FFFFFF, false);
+        curveCardSub.setPadding(0, ui.px(2), 0, 0);
+        head.addView(curveCardTitle);
+        head.addView(curveCardSub);
+        Button reroll = glass.pane("换一组", false, () -> { if (curvePreview != null) curvePreview.nextSeed(); });
+        FrameLayout.LayoutParams rp = new FrameLayout.LayoutParams(ui.px(78), ui.px(36), Gravity.TOP | Gravity.RIGHT);
+        rp.topMargin = ui.px(13);
+        rp.rightMargin = ui.px(14);
+        card.addView(sky, new FrameLayout.LayoutParams(-1, ui.px(high)));
+        card.addView(curvePreview, new FrameLayout.LayoutParams(-1, ui.px(high)));
+        card.addView(head, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+        card.addView(reroll, rp);
+        card.setOnClickListener(v -> { if (curvePreview != null) curvePreview.nextSeed(); });
+        LinearLayout.LayoutParams cp = Ui.lp(-1, -2, 0);
+        cp.topMargin = ui.px(14);
+        l.addView(card, cp);
+        ui.footer(l, "点一下预览图或「换一组」可抽样下一笔随机轨迹；白点间距疏密代表单次滑动过程中的忽快忽慢速度变化，橙色扇区为斜向奔跑持续游走范围。");
+
+        // 1. 拟真风格与滑动曲线算法
+        Ui.Group gStyle = ui.group(l, "拟真风格与曲线算法");
+        ui.segments(gStyle, "轮盘拟真风格", JoyConfig.STYLE_LABELS, joyCfg.style, k -> {
+            joyCfg.applyPreset(k);
+            commitJoy(true);
+        });
+        ui.segments(gStyle, "滑动曲线算法", JoyConfig.CURVE_LABELS, joyCfg.curveAlgo, c -> {
+            boolean needRebuild = (joyCfg.style == JoyConfig.JOY_CLASSIC) && ((joyCfg.curveAlgo == 0) != (c == 0));
+            joyCfg.curveAlgo = c;
+            if (c > 0 && joyCfg.arcPct == 0) joyCfg.arcPct = 55;
+            commitJoy(needRebuild);
+        });
+        ui.footer(l, JoyConfig.STYLE_NOTES[joyCfg.style] + "\n• 当前曲线：" + JoyConfig.CURVE_NOTES[joyCfg.curveAlgo]);
+
+        // 2. 轨迹细节与动态变速
+        Ui.Group gTune = ui.group(l, "轨迹与动态变速微调");
+        if (joyCfg.style > 0) {
+            curveSlider(gTune, R.drawable.ic_stick, BLUE, "圈幅与圆心游走", 0, 100, 1, joyCfg.roamPct,
+                    v -> v + "%", v -> { joyCfg.roamPct = v; refreshCurvePreview(); });
+            curveSlider(gTune, R.drawable.ic_flip, GREEN, "方向随机偏角", 0, 25, 1, joyCfg.angleDeg,
+                    v -> v + "°", v -> { joyCfg.angleDeg = v; refreshCurvePreview(); });
+        }
+        if (joyCfg.style > 0 || joyCfg.curveAlgo > 0) {
+            curveSlider(gTune, R.drawable.ic_wave, PURPLE, "曲线弯曲与不规则度", 0, 100, 1, joyCfg.arcPct,
+                    v -> v + "%", v -> { joyCfg.arcPct = v; refreshCurvePreview(); });
+        }
+        if (joyCfg.style > 0) {
+            curveSlider(gTune, R.drawable.ic_bolt, ORANGE, "整体跟手速度", 10, 100, 1, joyCfg.speedPct,
+                    v -> v + "%", v -> { joyCfg.speedPct = v; refreshCurvePreview(); });
+        }
+        curveSlider(gTune, R.drawable.ic_swipe, INDIGO, "滑动速度随机变化", 0, 100, 1, joyCfg.speedVar,
+                v -> v == 0 ? "固定" : v + "%", v -> { joyCfg.speedVar = v; refreshCurvePreview(); });
+        ui.footer(l, "控制单次滑动过程中的忽快忽慢程度（起手爆发、中途微顿与次段加速）以及每笔快慢差异，拒绝固定等速滑动；不规则度控制贝塞尔双控点歪斜与 S 摆线波幅；卡门缝需要极高直线精准度时可调小方向偏角。");
+
+        // 3. 斜向奔跑持续游走与延迟抬手开关
+        Ui.Group gRun = ui.group(l, "斜向奔跑与延迟抬手");
+        curveSlider(gRun, R.drawable.ic_run, GREEN, "斜向奔跑随机范围", 0, 30, 1, joyCfg.sprintJitter,
+                v -> v == 0 ? "关闭" : "±" + v + "°", v -> { joyCfg.sprintJitter = v; refreshCurvePreview(); });
+        ui.toggle(gRun, R.drawable.ic_dot, BLUE, "轮盘延迟抬手", "放开键盘后暂不抬指，期内按新键直接滑过去", joyCfg.holdMs > 0, on -> {
+            if (on) joyCfg.holdMs = joyCfg.holdMem > 0 ? joyCfg.holdMem : 300;
+            else { if (joyCfg.holdMs > 0) joyCfg.holdMem = joyCfg.holdMs; joyCfg.holdMs = 0; }
+            commitJoy(true);
+        });
+        if (joyCfg.holdMs > 0) {
+            curveSlider(gRun, -1, 0, "延迟抬手时间", 40, 2000, 20, joyCfg.holdMs,
+                    v -> v + " ms", v -> { joyCfg.holdMs = v; joyCfg.holdMem = v; refreshCurvePreview(); });
+        }
+        ui.footer(l, "• 斜向奔跑：单次按住 Shift＋左前／右前期间，角度在设定范围内持续平滑往复游走，而非只在按下瞬间抽一次；0° 为固定角度。\n"
+                + "• 延迟抬手：模拟真手拇指不频繁离屏，放开方向键后先滑回轮盘中心死区（角色立即停步），在延迟时间内按其他方向键会直接沿不规则曲线滑过去而不重新抬手按下；逾时未按键才抬起手指。");
+
+        // 4. 恢复预设参数按钮
+        Ui.Group gReset = ui.group(l, null);
+        ((LinearLayout.LayoutParams) gReset.getLayoutParams()).topMargin = ui.px(22);
+        ui.link(gReset, R.drawable.ic_undo, GRAY, "恢复此档预设参数", null, () -> {
+            joyCfg.applyPreset(joyCfg.style);
+            commitJoy(true);
+        });
+        curveResetGroup = gReset;
+        curveResetGroup.setVisibility(joyCfg.isCustom() ? View.VISIBLE : View.GONE);
+        updateCurve();
+    }
+
+    private void curveSlider(Ui.Group to, int icon, int color, String name, int lo, int hi, int step, int value,
+                             java.util.function.IntFunction<String> fmt, java.util.function.IntConsumer live) {
+        int steps = (hi - lo) / step;
+        int at = Math.max(0, Math.min(steps, Math.round((value - lo) / (float) step)));
+        TextView[] shown = new TextView[1];
+        LinearLayout col = ui.stackRow(to, icon, color, name, shown);
+        shown[0].setText(fmt.apply(lo + at * step));
+        LiquidSlider s = new LiquidSlider(ui, steps, at, k -> {
+            curveDragging = true;
+            int v = lo + k * step;
+            shown[0].setText(fmt.apply(v));
+            live.accept(v);
+        }, () -> {
+            curveDragging = false;
+            commitJoy(false);
+        });
+        s.setContentDescription(name);
+        LinearLayout.LayoutParams sp = Ui.lp(-1, -2, 0);
+        sp.topMargin = -ui.px(4);
+        sp.bottomMargin = -ui.px(6);
+        sp.leftMargin = sp.rightMargin = -ui.px(20);
+        col.addView(s, sp);
+    }
+
+    private void refreshCurvePreview() {
+        if (curvePreview != null) curvePreview.update(joyCfg);
+        if (curveCardTitle != null) curveCardTitle.setText(joyCfg.summaryTitle());
+        if (curveCardSub != null) curveCardSub.setText(joyCfg.summaryDetail());
+        if (curveResetGroup != null) curveResetGroup.setVisibility(joyCfg.isCustom() ? View.VISIBLE : View.GONE);
+    }
+
+    private void commitJoy(boolean rebuild) {
+        boolean sendNow = usb.replying() && usb.joySupported();
+        joyCfg.save(this, !sendNow);
+        if (sendNow) usb.sendJoyCfg(joyCfg);
+        if (rebuild) buildCurve();
+        else { refreshCurvePreview(); updateCurve(); }
+    }
+
+    private void updateCurve() {
+        if (curveState == null || joyCfg == null) return;
+        boolean link = usb.replying() && usb.fw >= 0;
+        String s, t;
+        int col = ui.sub;
+        if (link && !usb.joySupported()) {
+            s = usb.name() + " 要更新固件";
+            t = "板子固件较旧，还不支援 APP 即时调曲线，点这里到「烧录」更新。";
+            col = ui.warn;
+        } else if (!link) {
+            s = "已暂存 · " + JoyConfig.STYLE_LABELS[joyCfg.style];
+            t = "未接上板子；目前设定已存在手机，接上板子后会自动同步套用。";
+        } else if (usb.joyOnBoard(joyCfg)) {
+            s = "即时生效中 · " + JoyConfig.STYLE_LABELS[joyCfg.style];
+            t = usb.name() + " 已同步此页曲线参数，所有游戏共用，与网页设定双向互通。";
+            col = ui.good;
+        } else {
+            s = "正在同步到 " + usb.name() + "…";
+            t = "若未自动完成，点这里立即重新写入。";
+            col = ui.warn;
+        }
+        if (!s.contentEquals(curveState.getText())) curveState.setText(s);
+        if (!t.contentEquals(curveHint.getText())) curveHint.setText(t);
+        ((android.graphics.drawable.GradientDrawable) curveDot.getBackground()).setColor(col);
+    }
+
+    @Override public void onJoyCfg(byte[] d) {
+        if (curveDragging) return;
+        buildCurve();
+    }
+
+    @Override public void onJoyResult(int r) {
+        if (r == 0) toast(usb.name() + " 拒收了轮盘曲线设定");
+        else if (r == 2) toast("已即时生效，但 " + usb.name() + " 存档失败，断电后会还原");
+        updateCurve();
     }
 
     // ------------------------------------------------------------ 轨迹采样
@@ -1809,6 +2013,7 @@ public class MainActivity extends Activity implements UsbLink.Listener {
 
     @Override public void onStatus() {
         if (state == null) return;
+        updateCurve();
         updateHand();
         updateFw();
         String title, sub;

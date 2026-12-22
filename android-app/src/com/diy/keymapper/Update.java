@@ -259,7 +259,7 @@ final class Update {
         try { ok = Fetch.sha(file(ctx)).equals(sha()); } catch (IOException e) { ok = false; }
         if (!ok) { state = IDLE; download(() -> install(a)); return; }
         try {
-            a.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://" + ApkProvider.AUTHORITY + "/update.apk"), ApkProvider.TYPE)
+            a.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://" + ApkProvider.authority(a) + "/update.apk"), ApkProvider.TYPE)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
         } catch (android.content.ActivityNotFoundException e) {
             state = FAILED;

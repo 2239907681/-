@@ -13,8 +13,8 @@
 #include <string>
 #include <vector>
 
-#define APP_VERSION L"1.5.2"
-#define APP_BUILD 10502             // 主×10000＋次×100＋修，和伺服器 update.json 的 code、min 比
+#define APP_VERSION L"1.5.3"
+#define APP_BUILD 10503             // 主×10000＋次×100＋修，和伺服器 update.json 的 code、min 比
 #define NEED_FW 2026121402          // 这版程式需要的 S3-B 固件（touch-side/main/version.h 的 FW_BUILD）
 #define APP_NOTICE L"本软件仅供学习"
 
@@ -76,7 +76,6 @@ uint8_t hid_code(unsigned vk, unsigned scan, bool extended);   // Windows 键 �
 
 namespace flash {
 enum { IDLE, RUNNING, DONE, FAILED };
-enum { AUTO, UPDATE, FULL };        // 自动判断、只更新程式（保留键位）、全量（清空）
 const int STEPS = 6;
 extern const wchar_t *STEP_NAMES[STEPS];
 
@@ -98,8 +97,8 @@ void load_list(HWND notify, bool force);    // 背景下载 manifest.json
 bool loading();
 std::wstring list_error();
 bool firmware(bool board_b, Firmware *out);
-// port = 要烧的 COM 口；rom_port = 那是已经在下载模式的 USB 口（303A:1001）
-void start(HWND notify, const Firmware &fw, bool target_b, int mode, const std::wstring &port, bool rom_port);
+// 一律从 0x0 整片写入（键位和设定会清空）。port = 要烧的 COM 口；rom_port = 那是已经在下载模式的 USB 口（303A:1001）
+void start(HWND notify, const Firmware &fw, bool target_b, const std::wstring &port, bool rom_port);
 State state();
 float overall(const State &s);              // 0–1，各步骤加权
 void reset();                               // 完成／失败后回到平常

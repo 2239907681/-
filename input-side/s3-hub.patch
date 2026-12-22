@@ -1,0 +1,1328 @@
+--- a/ext_port.c
++++ b/ext_port.c
+@@ -17,13 +17,14 @@
+ #include "usbh.h"
+ #include "ext_port.h"
+ #include "usb/usb_helpers.h"
++#include "s3_hub.h"
++#include <stdatomic.h>
+
+ // Amount of attempts to reset the port with a device in case of a failure
+-#if (CONFIG_USB_HOST_EXT_PORT_RESET_ATTEMPTS)
+-#define EXT_PORT_RESET_ATTEMPTS     CONFIG_USB_HOST_EXT_PORT_RESET_ATTEMPTS
+-#else
+-#define EXT_PORT_RESET_ATTEMPTS     1
+-#endif
++#define EXT_PORT_RESET_ATTEMPTS     3   // 5.5.1 的隱藏 Kconfig 固定為 1
++#define EXT_PORT_ENUM_ATTEMPTS      3   // EP0 或枚舉失敗，先單獨重試這一口
++#define EXT_PORT_CTRL_ATTEMPTS      3   // 同一個 Hub 控制傳輸，含首次
++#define EXT_PORT_CHANGE_LIMIT       8   // 5 種變化逐一清除，容許插拔時又有新變化
+ // Delay in ms after sending the SetFeature() class specific request
+ #define EXT_PORT_RESET_RECOVERY_DELAY_MS       CONFIG_USB_HOST_EXT_PORT_RESET_RECOVERY_DELAY_MS
+ #define EXT_PORT_POWER_ON_CUSTOM_DELAY         CONFIG_USB_HOST_EXT_PORT_CUSTOM_POWER_ON_DELAY_ENABLE
+@@ -38,6 +39,8 @@
+     PORT_ACTION_RECYCLE         = (1 << 2),     /**< Recycle port */
+     PORT_ACTION_RESET           = (1 << 3),     /**< Reset port */
+     PORT_ACTION_GET_STATUS      = (1 << 4),     /**< Get status request */
++    PORT_ACTION_RETRY_CTRL      = (1 << 5),     /**< Retry a failed parent request */
++    PORT_ACTION_ISOLATED        = (1 << 6),     /**< Hub confirmed PORT_ENABLE was cleared */
+ } port_action_t;
+
+ /**
+@@ -63,7 +66,14 @@
+             uint32_t has_enum_device: 1;    /**< Port has an enumerated device */
+             uint32_t waiting_recycle: 1;    /**< Port is waiting to be recycled */
+             uint32_t waiting_free: 1;       /**< Port is waiting to be freed */
+-            uint32_t reserved25: 25;        /**< Reserved */
++            uint32_t skipped: 1;
++            uint32_t failed: 1;
++            uint32_t retry_enum: 1;
++            uint32_t disabling: 1;          /**< Clearing PORT_ENABLE, before a new interrupt */
++            uint32_t isolating: 1;
++            uint32_t over_current: 1;
++            uint32_t hub_over_current: 1;
++            uint32_t reserved18: 18;
+         };
+         uint32_t val;                       /**< Ports' flags value */
+     } flags;                                /**< Ports' flags */
+@@ -72,6 +82,9 @@
+     usb_port_status_t status;               /**< Ports' status data */
+     port_dev_state_t dev_state;             /**< Ports' device state */
+     uint8_t dev_reset_attempts;             /**< Ports' device reset failure */
++    uint8_t reset_polls;
++    uint8_t enum_attempts;
++    uint8_t ctrl_errors, retry_request, retry_feature, change_count;
+
+     struct {
+         // Ports' parent info for optimisation and better debug output
+@@ -111,6 +124,52 @@
+
+ const char *EXT_PORT_TAG = "EXT_PORT";
+
++// 只有 USB 主機任務會動到連接埠。其他任務只取數量，不保存 Hub 或 port 指標。
++static atomic_uint failed_ports, pending_ports, overcurrent_ports;
++unsigned s3_failed_ports(void) { return atomic_load(&failed_ports); }
++unsigned s3_pending_ports(void) { return atomic_load(&pending_ports); }
++bool s3_hub_overcurrent(void) { return atomic_load(&overcurrent_ports) != 0; }
++
++static void port_overcurrent(ext_port_t *p, bool over)
++{
++    if (p->flags.over_current == over) return;
++    p->flags.over_current = over;
++    if (over) atomic_fetch_add(&overcurrent_ports, 1);
++    else atomic_fetch_sub(&overcurrent_ports, 1);
++    if (!p->flags.is_gone) {
++        ESP_LOGW(EXT_PORT_TAG, "[%u:%u] 埠過流%s", p->constant.parent_dev_addr, p->constant.port_num,
++                 over ? "，暫停辨識" : "已解除");
++    }
++}
++
++void s3_port_hub_overcurrent(void *port, bool over)
++{
++    ext_port_t *p = port;
++    p->flags.hub_over_current = over;
++    // 解除時等個別埠的 GET_STATUS，不能把仍然過流的口當成已恢復。
++    if (over) port_overcurrent(p, true);
++}
++
++static void port_failed(ext_port_t *p, bool failed)
++{
++    if (p->flags.failed == failed) return;
++    p->flags.failed = failed;
++    if (failed) atomic_fetch_add(&failed_ports, 1);
++    else atomic_fetch_sub(&failed_ports, 1);
++}
++
++bool s3_skip_port(const void *parent, uint8_t port)
++{
++    ext_port_t *p;
++    TAILQ_FOREACH(p, &p_ext_port_driver->single_thread.pending_tailq, tailq_entry) {
++        if (p->constant.parent_dev_hdl == parent && p->constant.port_num == port) {
++            p->flags.skipped = 1;
++            return true;
++        }
++    }
++    return false;
++}
++
+ // -----------------------------------------------------------------------------
+ // --------------------------- Helpers & Macros --------------------------------
+ // -----------------------------------------------------------------------------
+@@ -288,6 +347,7 @@
+         vTaskDelay(pdMS_TO_TICKS(ext_port->constant.power_on_delay_ms));
+         break;
+     case USB_FEATURE_PORT_RESET:
++        ext_port->reset_polls = 0;
+         // Port has reset, give the port some time to recover
+         vTaskDelay(pdMS_TO_TICKS(EXT_PORT_RESET_RECOVERY_DELAY_MS));
+         break;
+@@ -356,6 +416,7 @@
+         // Add port to pending list
+         ext_port->flags.in_pending_list = 1;
+         TAILQ_INSERT_TAIL(&p_ext_port_driver->single_thread.pending_tailq, ext_port, tailq_entry);
++        atomic_fetch_add(&pending_ports, 1);
+     }
+
+     ext_port->action_flags |= action_flags;
+@@ -385,6 +446,7 @@
+         // Add port to pending list
+         ext_port->flags.in_pending_list = 0;
+         TAILQ_REMOVE(&p_ext_port_driver->single_thread.pending_tailq, ext_port, tailq_entry);
++        atomic_fetch_sub(&pending_ports, 1);
+     }
+     if (ext_port->action_flags) {
+         // Port should be freed but has actions
+@@ -487,7 +549,8 @@
+     ext_port->constant.context = context;
+     ext_port->constant.port_num = parent_port_num;
+ #if (EXT_PORT_POWER_ON_CUSTOM_DELAY)
+-    ext_port->constant.power_on_delay_ms = EXT_PORT_POWER_ON_CUSTOM_DELAY_MS;
++    ext_port->constant.power_on_delay_ms = port_delay_ms > EXT_PORT_POWER_ON_CUSTOM_DELAY_MS
++                                          ? port_delay_ms : EXT_PORT_POWER_ON_CUSTOM_DELAY_MS;
+ #else
+     // We don't need any additional delay in case port_delay_ms == 0, because this usually means
+     // that parent Hub device has no power switches
+@@ -497,7 +560,7 @@
+     ext_port->state = USB_PORT_STATE_NOT_CONFIGURED;
+     ext_port->dev_state = PORT_DEV_NOT_PRESENT;
+
+-    ESP_LOGD(EXT_PORT_TAG, "[%d:%d] Port has been added (PwrOn2PwrGood=%d ms)",
++    ESP_LOGI(EXT_PORT_TAG, "[%d:%d] Port has been added (PwrOn2PwrGood=%d ms)",
+              ext_port->constant.parent_dev_addr,
+              ext_port->constant.port_num,
+              ext_port->constant.power_on_delay_ms);
+@@ -537,6 +600,7 @@
+     assert(ext_port->flags.waiting_recycle == 0);   // Port should not await to be recycled
+     assert(ext_port->flags.in_pending_list == 1);   // Port should be in pending list
+
++    ext_port->flags.disabling = 0;
+     // Remove port from it
+     port_stop_handling(ext_port);
+
+@@ -568,9 +632,13 @@
+             .type = EXT_PORT_PARENT_REQ_PROC_COMPLETED,
+         };
+
+-        ESP_ERROR_CHECK(p_ext_port_driver->constant.hub_request_cb((ext_port_hdl_t)ext_port,
+-                                                                   &data,
+-                                                                   p_ext_port_driver->constant.hub_request_cb_arg));
++        esp_err_t ret = p_ext_port_driver->constant.hub_request_cb((ext_port_hdl_t)ext_port, &data,
++                                                                  p_ext_port_driver->constant.hub_request_cb_arg);
++        // 重新提交 EP1 的前一刻可能整座拔出，Hub 驅動會啟動釋放流程。
++        if (ret != ESP_OK) {
++            ESP_LOGW(EXT_PORT_TAG, "[%u:%u] Hub 中斷重啟失敗 (%d)", ext_port->constant.parent_dev_addr,
++                     ext_port->constant.port_num, ret);
++        }
+     }
+
+     if (has_pending_ports) {
+@@ -592,7 +660,9 @@
+ static bool handle_port_status(ext_port_t *ext_port)
+ {
+     bool need_processing = false;
+-    if (port_is_in_reset(ext_port)) {
++    if (port_is_in_reset(ext_port) && ext_port->reset_polls < 40) {
++        ext_port->reset_polls++;
++        vTaskDelay(pdMS_TO_TICKS(10));
+         ESP_LOGD(EXT_PORT_TAG, "[%d:%d] Port still in reset, wait and repeat get status...",
+                  ext_port->constant.parent_dev_addr,
+                  ext_port->constant.port_num);
+@@ -611,16 +681,27 @@
+ static void handle_port_connection(ext_port_t *ext_port)
+ {
+     bool has_device = false;
++    // CLEAR_FEATURE(PORT_ENABLE) 期間若仍然連接，清掉重複的 C_CONNECTION 就好。
++    // 若每次都當作新插入，故障設備或讀卡器會無限重試，擋住後面的口。
++    if (ext_port->flags.disabling && port_has_connection(ext_port)) return;
++    ext_port->flags.disabling = 0;
++    port_failed(ext_port, false);
++    ext_port->flags.skipped = 0;
++    if (!port_has_connection(ext_port) || ext_port->state == USB_PORT_STATE_DISABLED) {
++        ext_port->enum_attempts = 0;
++        ext_port->flags.retry_enum = 0;
++    }
+
+     switch (ext_port->state) {
+     case USB_PORT_STATE_POWERED_OFF:
+-        if (!port_is_powered(ext_port)) {
+-            ext_port->state = USB_PORT_STATE_DISCONNECTED;
+-            port_set_feature(ext_port, USB_FEATURE_PORT_POWER);
+-        }
++        // 先清 C_CONNECTION，下一輪再上電。Hub 各口共用一個控制傳輸，不能同時送兩次。
+         break;
+     case USB_PORT_STATE_DISCONNECTED:
+     case USB_PORT_STATE_DISABLED:
++        if (ext_port->flags.waiting_recycle) {
++            ext_port->state = USB_PORT_STATE_DISCONNECTED;
++            break;
++        }
+         if (port_has_connection(ext_port)) {
+             if (ext_port->dev_state == PORT_DEV_PRESENT) {
+                 ESP_LOGE(EXT_PORT_TAG, "[%d:%d] Mismatch port state and device status",
+@@ -649,9 +730,10 @@
+         }
+         break;
+     case USB_PORT_STATE_ENABLED:
+-        // TODO: IDF-10071 Port debounce mechanism
+         if (ext_port->dev_state == PORT_DEV_PRESENT) {
+-            ext_port->flags.waiting_recycle = 1;
++            // 極快拔插時讀到的已是新設備（連接位甚至啟用位仍為 1），先回收舊 EP0。
++            has_device = true;
++            ext_port->state = USB_PORT_STATE_DISCONNECTED;
+         }
+         break;
+
+@@ -668,6 +750,21 @@
+     }
+ }
+
++// 下一口枚舉也會用到位址 0。先等 Hub 確認已關口，避免尚未完成枚舉的設備干擾下一口。
++static void request_isolation(ext_port_t *p)
++{
++    p->flags.status_outdated = 1;
++    if (p->flags.disabling) {
++        // 關口已經成功，問題出在之後的狀態查詢。
++        port_set_actions(p, PORT_ACTION_ISOLATED);
++        return;
++    }
++    p->flags.isolating = 1;
++    p->retry_request = USB_B_REQUEST_HUB_CLEAR_FEATURE;
++    p->retry_feature = USB_FEATURE_PORT_ENABLE;
++    port_set_actions(p, PORT_ACTION_RETRY_CTRL);
++}
++
+ /**
+  * @brief Handles port changes
+  *
+@@ -679,7 +776,19 @@
+ static bool handle_port_changes(ext_port_t *ext_port)
+ {
+     bool need_processing = false;
+-    if (port_has_changed_connection(ext_port)) {
++    if (ext_port->change_count > EXT_PORT_CHANGE_LIMIT) {
++        ESP_LOGW(EXT_PORT_TAG, "[%u:%u] 埠變化未清除 0x%04x",
++                 ext_port->constant.parent_dev_addr, ext_port->constant.port_num, ext_port->status.wPortChange.val);
++        request_isolation(ext_port);
++        return true;
++    }
++    if (ext_port->status.wPortChange.C_PORT_OVER_CURRENT) {
++        port_clear_feature(ext_port, USB_FEATURE_C_PORT_OVER_CURRENT);
++        need_processing = true;
++    } else if (ext_port->status.wPortChange.C_PORT_SUSPEND) {
++        port_clear_feature(ext_port, USB_FEATURE_C_PORT_SUSPEND);
++        need_processing = true;
++    } else if (port_has_changed_connection(ext_port)) {
+         handle_port_connection(ext_port);
+         port_clear_feature(ext_port, USB_FEATURE_C_PORT_CONNECTION);
+         need_processing = true;
+@@ -693,14 +802,31 @@
+         port_clear_feature(ext_port, USB_FEATURE_C_PORT_ENABLE);
+         need_processing = true;
+     } else if (port_has_finished_reset(ext_port)) {
+-        if (port_has_connection(ext_port)) {
++        if (ext_port->state == USB_PORT_STATE_RESETTING && ext_port->dev_reset_attempts &&
++                port_has_connection(ext_port) && port_is_enabled(ext_port) && !port_is_in_reset(ext_port)) {
+             ext_port->state = USB_PORT_STATE_ENABLED;
++            vTaskDelay(pdMS_TO_TICKS(10));  // 從實際完成重置起算
+         }
+         port_clear_feature(ext_port, USB_FEATURE_C_PORT_RESET);
+         need_processing = true;
+     }
+
+     return need_processing;
++}
++
++// 控制傳輸已完成，若有舊設備也已收到回收通知，才可重新開始。
++static bool retry_enum(ext_port_t *p)
++{
++    if (!p->flags.retry_enum || p->flags.waiting_recycle || !port_has_connection(p)) return false;
++    // 讓出時間給其他介面釋放通道，錯開常見的低速輪詢週期。不停掉正在用的鍵鼠。
++    p->flags.retry_enum = 0;
++    p->flags.disabling = 0;
++    ESP_LOGW(EXT_PORT_TAG, "[%u:%u] 單口重新枚舉 %u/%u，通道 %u/8", p->constant.parent_dev_addr,
++             p->constant.port_num, p->enum_attempts + 1, EXT_PORT_ENUM_ATTEMPTS, s3_channels());
++    vTaskDelay(pdMS_TO_TICKS(p->enum_attempts == 1 ? 103 : 157));
++    p->state = USB_PORT_STATE_DISCONNECTED;
++    port_set_actions(p, PORT_ACTION_GET_STATUS);
++    return true;
+ }
+
+ /**
+@@ -723,55 +849,65 @@
+     case USB_PORT_STATE_POWERED_OFF:
+         // Port power state depends on the wHubCharacteristics.power_switching
+         new_state = USB_PORT_STATE_DISCONNECTED;
+-        port_set_feature(ext_port, USB_FEATURE_PORT_POWER);
++        if (port_is_powered(ext_port)) {
++            // 共用電源或無開關的 Hub，避免對已通電的口重送 SET_FEATURE。
++            vTaskDelay(pdMS_TO_TICKS(ext_port->constant.power_on_delay_ms));
++            port_request_status(ext_port);
++        } else {
++            port_set_feature(ext_port, USB_FEATURE_PORT_POWER);
++        }
+         need_handling = true;
+         break;
+     case USB_PORT_STATE_DISCONNECTED:
+-        if (port_has_connection(ext_port)) {
+-            if (ext_port->dev_reset_attempts < EXT_PORT_RESET_ATTEMPTS) {
+-                // Available, it EXT_PORT_RESET_ATTEMPTS > 1
+-                ext_port->dev_reset_attempts++;
+-                port_set_feature(ext_port, USB_FEATURE_PORT_RESET);
+-                need_handling = true;
+-            } else {
+-                ESP_LOGE(EXT_PORT_TAG, "[%d:%d] Unable to reset the device",
+-                         ext_port->constant.parent_dev_addr,
+-                         ext_port->constant.port_num);
+-            }
+-        }
+-        break;
+-    case USB_PORT_STATE_DISABLED:
+-        if (port_has_connection(ext_port)) {
+-            // This logic does depend on the moment, when we propagate the EXT_PORT_DISCONNECTED event
+-            // during the port disable.
+-            if (!ext_port->flags.has_enum_device && ext_port->flags.waiting_recycle) {
+-                // Port was disabled before enumeration, so the USBH device object was not created.
+-                // Clean the recycle flag and complete port handling with device attached.
+-                ext_port->flags.waiting_recycle = 0;
+-            }
+-        }
+-        break;
++        if (ext_port->flags.waiting_recycle) break;
++        if (!port_has_connection(ext_port)) {
++            ESP_LOGI(EXT_PORT_TAG, "[%u:%u] 無連接，供電位=%u", ext_port->constant.parent_dev_addr,
++                     ext_port->constant.port_num, port_is_powered(ext_port));
++            break;
++        }
++        // 整組上電的後續埠可能早已連接，未必再出現 C_CONNECTION。
++        ext_port->flags.has_enum_device = 0;
++        ext_port->dev_reset_attempts = 0;
++        __attribute__((fallthrough));
+     case USB_PORT_STATE_RESETTING:
+-        if (port_has_connection(ext_port)) {
+-            // Port in resetting state and has connection
+-            if (ext_port->dev_state == PORT_DEV_NOT_PRESENT) {
+-                assert(ext_port->dev_reset_attempts == 0); // First reset, attempts always should be 0
+-                ext_port->dev_reset_attempts++;
+-                port_set_feature(ext_port, USB_FEATURE_PORT_RESET);
+-            } else {
+-                assert(port_is_enabled(ext_port)); // Port should be enabled
+-                port_event(ext_port, EXT_PORT_RESET_COMPLETED);
+-                new_state = USB_PORT_STATE_ENABLED;
+-            }
++        if (!port_has_connection(ext_port)) {
++            new_state = USB_PORT_STATE_DISCONNECTED;
++        } else if (ext_port->dev_reset_attempts && !port_is_in_reset(ext_port) && port_is_enabled(ext_port)) {
++            // 少數 Hub 沒送 C_RESET；只在真的發過重置且口已啟用時接受。
++            vTaskDelay(pdMS_TO_TICKS(10));
++            new_state = USB_PORT_STATE_ENABLED;
++            port_set_actions(ext_port, PORT_ACTION_HANDLE);
++            need_handling = true;
++        } else if (ext_port->dev_reset_attempts < EXT_PORT_RESET_ATTEMPTS) {
++            new_state = USB_PORT_STATE_RESETTING;
++            ext_port->dev_reset_attempts++;
++            ESP_LOGI(EXT_PORT_TAG, "[%u:%u] %s Reset %u/%u，通道 %u/8", ext_port->constant.parent_dev_addr,
++                     ext_port->constant.port_num, ext_port->status.wPortStatus.PORT_LOW_SPEED ? "LS" : "FS",
++                     ext_port->dev_reset_attempts, EXT_PORT_RESET_ATTEMPTS, s3_channels());
++            port_set_feature(ext_port, USB_FEATURE_PORT_RESET);
+             need_handling = true;
+         } else {
+-            // Port in resetting state and doesn't have connection
+-            // Error case, could be, when device was removed during port reset
+-            ESP_LOGE(EXT_PORT_TAG, "[%d:%d] Device gone during port reset, recover port",
+-                     ext_port->constant.parent_dev_addr,
+-                     ext_port->constant.port_num);
+-            new_state = USB_PORT_STATE_DISCONNECTED;
+-        }
++            port_failed(ext_port, true);
++            ESP_LOGE(EXT_PORT_TAG, "[%u:%u] Unable to reset the device (status=0x%04x, %u/8)",
++                     ext_port->constant.parent_dev_addr, ext_port->constant.port_num,
++                     ext_port->status.wPortStatus.val, s3_channels());
++            if (port_is_in_reset(ext_port)) {
++                request_isolation(ext_port);
++                return;
++            }
++            new_state = USB_PORT_STATE_DISABLED;
++        }
++        if (!need_handling && ext_port->dev_state == PORT_DEV_PRESENT) {
++            // 第二次重置失敗，取消正在跑的枚舉，等 USBH 歸還 EP0。
++            ext_port->dev_state = PORT_DEV_NOT_PRESENT;
++            ext_port->flags.waiting_recycle = 1;
++            port_event(ext_port, EXT_PORT_DISCONNECTED);
++        }
++        break;
++    case USB_PORT_STATE_DISABLED:
++        // 枚舉未完成仍可能已配置 EP0。若 USBH 還沒歸還就繼續等回呼。
++        if (!port_has_connection(ext_port)) port_failed(ext_port, false);
++        need_handling = retry_enum(ext_port);
+         break;
+     case USB_PORT_STATE_ENABLED:
+         if (port_is_enabled(ext_port)) {
+@@ -783,13 +919,20 @@
+                                     ? USB_SPEED_HIGH
+                                     : USB_SPEED_FULL;
+                     }
+-                    ESP_LOGD(EXT_PORT_TAG, "Device speed %s", (char *[]) {
++                    ESP_LOGI(EXT_PORT_TAG, "[%u:%u] Device speed %s", ext_port->constant.parent_dev_addr,
++                             ext_port->constant.port_num, (char *[]) {
+                         "Low", "Full", "High"
+                     }[dev_speed]);
+                     ext_port->dev_state = PORT_DEV_PRESENT;
+                     port_event(ext_port, EXT_PORT_CONNECTED);
++                    // IDF 5.5.1 hub.c 在建立下游設備失敗時同步要求 disable。
++                    // 此時沒有 USBH 物件，不會收到 DEV_FREE，不可等待 recycle。
++                    if (ext_port->action_flags & PORT_ACTION_DISABLE) {
++                        ext_port->dev_state = PORT_DEV_NOT_PRESENT;
++                    }
+                 } else {
+                     // Port enabled, device present, reset completed
++                    if (ext_port->flags.has_enum_device) break;
+                     ext_port->dev_reset_attempts = 0;
+                     port_event(ext_port, EXT_PORT_RESET_COMPLETED);
+                 }
+@@ -854,6 +997,9 @@
+
+     if (handle_port_changes(ext_port)) {
+         return;
++    } else if (ext_port->flags.over_current) {
++        request_isolation(ext_port);
++        return;
+     } else if (handle_port_status(ext_port)) {
+         return;
+     }
+@@ -882,7 +1028,7 @@
+
+     ext_port->flags.waiting_recycle = 0;
+
+-    if (ext_port->flags.status_lock) {
++    if (ext_port->flags.status_lock || ext_port->flags.status_outdated) {
+         // Port is awaiting the status
+         return;
+     }
+@@ -891,10 +1037,8 @@
+     assert(ext_port->status.wPortChange.val == 0);
+     switch (ext_port->state) {
+     case USB_PORT_STATE_DISABLED:
+-        // We don't need to do anything, as port will be handled after completing USB_FEATURE_PORT_ENABLE
+-        if (ext_port->flags.is_gone) {
+-            handle_complete(ext_port);
+-        }
++        // 先完成 CLEAR_FEATURE 再歸還 EP0，或第二次 Reset 超時而沒有待處理的控制傳輸。
++        if (!retry_enum(ext_port)) handle_complete(ext_port);
+         break;
+     default:
+         ext_port->state = USB_PORT_STATE_DISCONNECTED;
+@@ -926,10 +1070,20 @@
+
+     if (ext_port->state == USB_PORT_STATE_ENABLED) {
+         if (port_has_connection(ext_port)) {
+-            ESP_LOGE(EXT_PORT_TAG, "[%d:%d] Port disabled, reset attempts=%d",
+-                     ext_port->constant.parent_dev_addr,
+-                     ext_port->constant.port_num,
+-                     ext_port->dev_reset_attempts);
++            if (ext_port->flags.skipped) {
++                ESP_LOGI(EXT_PORT_TAG, "[%u:%u] 略過非鍵鼠，釋放 EP0", ext_port->constant.parent_dev_addr,
++                         ext_port->constant.port_num);
++            } else {
++                port_failed(ext_port, true);
++                ext_port->flags.retry_enum = ++ext_port->enum_attempts < EXT_PORT_ENUM_ATTEMPTS;
++                const unsigned used = s3_channels();
++                ESP_LOGW(EXT_PORT_TAG, "Hub %u 第 %u 口的設備識別失敗，%s，%s，通道 %u/8",
++                         ext_port->constant.parent_dev_addr, ext_port->constant.port_num,
++                         ext_port->status.wPortStatus.PORT_LOW_SPEED ? "LS" : "FS",
++                         ext_port->dev_state == PORT_DEV_PRESENT ? "枚舉中止，查 ENUM 階段" :
++                         used >= S3_USB_CHANNELS ? "EP0 通道滿" : "建立下游設備失敗，查 HCD", used);
++            }
++            ext_port->flags.skipped = 0;
+
+             // Do not try to reset port anymore
+             ext_port->dev_reset_attempts = EXT_PORT_RESET_ATTEMPTS;
+@@ -947,8 +1101,50 @@
+
+     if (!ext_port->flags.is_gone) {
+         // Port not gone, disable port
++        ext_port->flags.disabling = 1;
+         port_clear_feature(ext_port, USB_FEATURE_PORT_ENABLE);
+     }
++}
++
++// 只接管埠控制請求，Hub 本身的錯誤和拔線仍由 IDF 處理。重送時沿用原本的等待時序。
++bool s3_port_control_error(void *port, uint8_t request, uint8_t feature)
++{
++    ext_port_t *p = port;
++    if (!p || p != get_port_from_pending_list() || p->flags.is_gone) return false;
++    if (request != USB_B_REQUEST_HUB_GET_PORT_STATUS && request != USB_B_REQUEST_HUB_SET_PORT_FEATURE &&
++            request != USB_B_REQUEST_HUB_CLEAR_FEATURE) return false;
++    if (++p->ctrl_errors >= EXT_PORT_CTRL_ATTEMPTS) {
++        p->ctrl_errors = 0;
++        if (request == USB_B_REQUEST_HUB_CLEAR_FEATURE && feature == USB_FEATURE_PORT_ENABLE) {
++            // 裝置可能仍在位址 0，不能冒險讓下一口也進入枚舉。
++            port_failed(p, true);
++            ESP_LOGE(EXT_PORT_TAG, "[%u:%u] 無法確認關口，交由 Hub 恢復", p->constant.parent_dev_addr, p->constant.port_num);
++            return false;
++        }
++        request_isolation(p);
++        return true;
++    }
++    p->retry_request = request;
++    p->retry_feature = feature;
++    port_set_actions(p, PORT_ACTION_RETRY_CTRL);
++    return true;
++}
++
++static void handle_isolated(ext_port_t *p)
++{
++    ESP_LOGW(EXT_PORT_TAG, "[%u:%u] 已停用該口，通道 %u/8",
++             p->constant.parent_dev_addr, p->constant.port_num, s3_channels());
++    port_failed(p, true);
++    p->change_count = 0;
++    p->flags.status_lock = p->flags.status_outdated = p->flags.retry_enum = p->flags.isolating = 0;
++    p->status = (usb_port_status_t){0};
++    p->state = USB_PORT_STATE_DISABLED;
++    if (p->dev_state == PORT_DEV_PRESENT) {
++        p->dev_state = PORT_DEV_NOT_PRESENT;
++        p->flags.waiting_recycle = 1;
++        port_event(p, EXT_PORT_DISCONNECTED);
++    }
++    if (!p->flags.waiting_recycle) handle_complete(p);
+ }
+
+ // -----------------------------------------------------------------------------
+@@ -1113,6 +1309,9 @@
+              ext_port->constant.port_num);
+
+     ext_port->flags.has_enum_device = 1;
++    ext_port->enum_attempts = 0;
++    ext_port->flags.retry_enum = 0;
++    port_failed(ext_port, false);
+
+     return handle_complete(ext_port);
+ }
+@@ -1169,6 +1368,7 @@
+              ext_port->constant.parent_dev_addr,
+              ext_port->constant.port_num);
+
++    port_failed(ext_port, false);
+     heap_caps_free(ext_port);
+
+     return ESP_OK;
+@@ -1198,9 +1398,14 @@
+              ext_port->state,
+              ext_port->dev_state);
+
+-    bool has_device = false;
+-
++    // 拔掉子裝置時已通知 USBH，但 DEV_FREE 可能比整座 Hub 的釋放更晚。
++    // 保留埠給第二次 gone（DEV_FREE 和 Hub 釋放各一次，先後皆可）。
++    // 若 RECYCLE 已排入佇列，則 USBH 已歸還 EP0，不能再等另一次通知。
++    bool has_device = ext_port->flags.waiting_recycle && !ext_port->flags.is_gone &&
++                      !(ext_port->action_flags & PORT_ACTION_RECYCLE);
++    port_failed(ext_port, false);
+     ext_port->flags.is_gone = 1;
++    port_overcurrent(ext_port, false);
+     ext_port->flags.waiting_free = 1;
+
+     switch (ext_port->state) {
+@@ -1230,7 +1435,12 @@
+
+     // If the port is in handling list, stop it
+     if (ext_port->flags.in_pending_list) {
++        bool was_head = get_port_from_pending_list() == ext_port;
+         port_stop_handling(ext_port);
++        // 佇列由所有 Hub 共用。正在等控制傳輸的首埠消失後不會再走 handle_complete。
++        if (was_head && get_port_from_pending_list()) {
++            p_ext_port_driver->constant.proc_req_cb(p_ext_port_driver->constant.proc_req_cb_arg);
++        }
+     }
+
+     return (has_device) ? ESP_ERR_NOT_FINISHED : ESP_OK;
+@@ -1276,8 +1486,18 @@
+     ext_port_t *ext_port = (ext_port_t *)port_hdl;
+
+     // Update status
+-    ext_port->status.wPortChange.val = port_status->wPortChange.val;
++    ext_port->ctrl_errors = 0;
++    // USB 2.0 表 11-20 僅低 5 位有定義。保留位沒有對應的 CLEAR_FEATURE。
++    ext_port->status.wPortChange.val = port_status->wPortChange.val & 0x1f;
++    ext_port->change_count = ext_port->status.wPortChange.val ? ext_port->change_count + 1 : 0;
+     ext_port->status.wPortStatus.val = port_status->wPortStatus.val;
++    bool over = ext_port->flags.hub_over_current || port_status->wPortStatus.PORT_OVER_CURRENT;
++    if (ext_port->flags.over_current && !over &&
++            ext_port->state == USB_PORT_STATE_DISABLED && !ext_port->flags.waiting_recycle) {
++        ext_port->state = USB_PORT_STATE_POWERED_OFF;
++        port_failed(ext_port, false);
++    }
++    port_overcurrent(ext_port, over);
+     // Status valid
+     ext_port->flags.status_outdated = 0;
+     // Remove status lock
+@@ -1304,7 +1524,10 @@
+     EXT_PORT_CHECK(port_hdl != NULL, ESP_ERR_INVALID_ARG);
+     ext_port_t *ext_port = (ext_port_t *)port_hdl;
+
+-    if (ext_port->flags.status_outdated) {
++    ext_port->ctrl_errors = 0;
++    if (ext_port->flags.isolating) {
++        port_set_actions(ext_port, PORT_ACTION_ISOLATED);
++    } else if (ext_port->flags.status_outdated) {
+         port_set_actions(ext_port, PORT_ACTION_GET_STATUS);
+     } else {
+         port_set_actions(ext_port, PORT_ACTION_HANDLE);
+@@ -1412,7 +1635,18 @@
+         * - transfer completion callback
+         * - further request of new port status via get_status(), except PORT_ACTION_GET_STATUS itself
+         */
+-        if (action_flags & PORT_ACTION_GET_STATUS) {
++        if (action_flags & PORT_ACTION_ISOLATED) {
++            handle_isolated(ext_port);
++        } else if (action_flags & PORT_ACTION_RETRY_CTRL) {
++            vTaskDelay(pdMS_TO_TICKS(10));
++            if (ext_port->retry_request == USB_B_REQUEST_HUB_GET_PORT_STATUS) {
++                port_request_status(ext_port);
++            } else if (ext_port->retry_request == USB_B_REQUEST_HUB_SET_PORT_FEATURE) {
++                port_set_feature(ext_port, ext_port->retry_feature);
++            } else {
++                port_clear_feature(ext_port, ext_port->retry_feature);
++            }
++        } else if (action_flags & PORT_ACTION_GET_STATUS) {
+             port_request_status(ext_port);
+         } else if (action_flags & PORT_ACTION_RESET) {
+             if (ext_port->state != USB_PORT_STATE_RESETTING) {
+@@ -1427,6 +1661,7 @@
+                        ext_port->state == USB_PORT_STATE_ENABLED);
+                 ext_port->state = USB_PORT_STATE_RESETTING;
+             }
++            ext_port->dev_reset_attempts = 1;
+             port_set_feature(ext_port, USB_FEATURE_PORT_RESET);
+         }
+
+--- a/ext_hub.c
++++ b/ext_hub.c
+@@ -13,11 +13,15 @@
+ #include "usb_private.h"
+ #include "ext_hub.h"
+ #include "ext_port.h"
++#include "s3_hub.h"
+ #include "usb/usb_helpers.h"
++#include "freertos/FreeRTOS.h"
++#include "freertos/task.h"
+
+ #define EXT_HUB_MAX_STATUS_BYTES_SIZE               (sizeof(uint32_t))
++#define EXT_HUB_FS_INTR_MAX_PACKET                   64
+ #define EXT_HUB_STATUS_CHANGE_FLAG                  (1 << 0)
+-#define EXT_HUB_STATUS_PORT1_CHANGE_FLAG            (1 << 1)
++#define EXT_HUB_STATUS_PORT1_CHANGE_FLAG            (1U << 1)
+ #define EXT_HUB_CTRL_TRANSFER_MAX_DATA_LEN          CONFIG_USB_HOST_CONTROL_TRANSFER_MAX_SIZE
+
+ /**
+@@ -117,6 +121,12 @@
+
+     struct {
+         ext_hub_stage_t stage;                      /**< Device's stage */
++        uint32_t pending_irq;                       /**< 保留與 Hub 變化同時送來的所有埠通知 */
++        uint8_t hub_changes;                        /**< bit0 C_HUB_LOCAL_POWER，bit1 C_HUB_OVER_CURRENT */
++        uint8_t status_errors;
++        uint8_t interrupt_errors;
++        bool retry_interrupt;
++        bool over_current;
+         uint8_t maxchild;                           /**< Amount of allocated ports. Could be 0 for some Hubs. Is increased when new port is added and decreased when port has been freed. */
+         ext_hub_state_t state;                      /**< Device's state */
+     } single_thread;                                /**< Single thread members don't require a critical section, as long as they are never accessed from multiple threads */
+@@ -262,8 +272,15 @@
+     ext_hub_dev_t *ext_hub_dev = (ext_hub_dev_t *)intr_xfer->context;
+     assert(ext_hub_dev);
+
++    // EP1 回傳和 DEV_GONE 可能在同一輪，仍要 dequeue，但不能再啟動中斷或送出埠請求。
++    EXT_HUB_ENTER_CRITICAL();
++    bool retired = ext_hub_dev->dynamic.flags.waiting_release || ext_hub_dev->dynamic.flags.waiting_free;
++    EXT_HUB_EXIT_CRITICAL();
++    if (retired) return;
++
+     switch (intr_xfer->status) {
+     case USB_TRANSFER_STATUS_COMPLETED:
++        ext_hub_dev->single_thread.interrupt_errors = 0;
+         ESP_LOG_BUFFER_HEXDUMP(EXT_HUB_TAG, intr_xfer->data_buffer, intr_xfer->actual_num_bytes, ESP_LOG_VERBOSE);
+         device_status_change_handle(ext_hub_dev, intr_xfer->data_buffer, intr_xfer->actual_num_bytes);
+         break;
+@@ -274,9 +291,13 @@
+         // Cancellation due to USB Host uninstall routine
+         break;
+     default:
+-        // Any other error
+         ESP_LOGE(EXT_HUB_TAG, "[%d] Interrupt transfer failed, status %d", ext_hub_dev->constant.dev_addr, intr_xfer->status);
+-        device_error(ext_hub_dev);
++        // EP1 只在埠處理完畢時接收。瞬間傳輸錯誤先等管線恢復，不用拔掉全部鍵鼠。
++        if (++ext_hub_dev->single_thread.interrupt_errors < 3) {
++            ext_hub_dev->single_thread.retry_interrupt = true;
++        } else {
++            device_error(ext_hub_dev);
++        }
+         break;
+     }
+
+@@ -340,14 +361,8 @@
+     return ESP_OK;
+ }
+
+-static void device_has_changed(ext_hub_dev_t *ext_hub_dev)
+-{
+-    // TODO: IDF-10053 Hub status change handling
+-    // After getting the IRQ about Hub status change we need to request status
+-    // device_get_status(ext_hub_dev);
+-    ESP_LOGW(EXT_HUB_TAG, "Hub status change has not been implemented yet");
+-    device_enable_int_ep(ext_hub_dev);
+-}
++esp_err_t ext_hub_get_hub_status(ext_hub_handle_t ext_hub_hdl);
++static void device_ports_changed(ext_hub_dev_t *ext_hub_dev, uint32_t device_status);
+
+ //
+ // Figure 11-22. Hub and Port Status Change Bitmap
+@@ -364,24 +379,32 @@
+ static void device_status_change_handle(ext_hub_dev_t *ext_hub_dev, const uint8_t* data, const int length)
+ {
+     uint32_t device_status = 0;
+-    // Driver does not support Hubs with EP IN wMaxPacketSize > 4
+-    assert(length <= EXT_HUB_MAX_STATUS_BYTES_SIZE);
+-
+-    for (uint32_t i = 0; i < length; i++) {
+-        device_status |= (uint32_t)(data[i] << i);
+-    }
+-
++    // 只解析前四個位元組，涵蓋 Hub 本身和 31 個埠。
++    for (int i = 0; i < length && i < (int)EXT_HUB_MAX_STATUS_BYTES_SIZE; i++) {
++        device_status |= (uint32_t)data[i] << (i * 8);
++    }
++
++    // 忽略宣告範圍外的保留位，空位圖仍需重新提交中斷傳輸。
++    if (ext_hub_dev->single_thread.maxchild < 31) {
++        device_status &= (1U << (ext_hub_dev->single_thread.maxchild + 1)) - 1;
++    }
++    if (device_status & EXT_HUB_STATUS_CHANGE_FLAG) {
++        // 一座 Hub 只有一個控制 URB。先讀取及清除 Hub 變化，之後才查各埠。
++        ext_hub_dev->single_thread.pending_irq = device_status;
++        ESP_ERROR_CHECK(ext_hub_get_hub_status(ext_hub_dev));
++        return;
++    }
++    device_ports_changed(ext_hub_dev, device_status);
++}
++
++static void device_ports_changed(ext_hub_dev_t *ext_hub_dev, uint32_t device_status)
++{
++    // Hub 與埠同時變化時只在最後一個埠完成後重啟中斷傳輸，避免重複提交。
+     if (device_status) {
+-        // If device has a status change, we will re-trigger back the transfer
+-        // after all handling will be done
+-        if (device_status & EXT_HUB_STATUS_CHANGE_FLAG) {
+-            // Check device status
+-            device_has_changed(ext_hub_dev);
+-        }
+         // HINTs:
+         // - every byte of Data IN has 8 bits of possible port statuses bits: (length * 8)
+         // - very first bit of status is used for Hub status: (length * 8) - 1
+-        for (uint8_t i = 0; i < (length * 8) - 1; i++) {
++        for (uint8_t i = 0; i < ext_hub_dev->single_thread.maxchild && i < 31; i++) {
+             // Check ports statuses
+             if (device_status & (EXT_HUB_STATUS_PORT1_CHANGE_FLAG << i)) {
+                 assert(i < ext_hub_dev->single_thread.maxchild);        // Port should be in range
+@@ -526,13 +549,12 @@
+
+ static esp_err_t device_alloc_desc(ext_hub_dev_t *ext_hub_hdl, const usb_hub_descriptor_t *hub_desc)
+ {
+-    // Allocate memory to store the configuration descriptor
+-    usb_hub_descriptor_t *desc = heap_caps_malloc(hub_desc->bDescLength, MALLOC_CAP_DEFAULT);  // Buffer to copy over full configuration descriptor (wTotalLength)
++    // GET_HUB_DESCRIPTOR 只要求 7 個位元組。bDescLength 還包含未要求的兩組可變長度位圖。
++    usb_hub_descriptor_t *desc = heap_caps_malloc(sizeof(*desc), MALLOC_CAP_DEFAULT);
+     if (desc == NULL) {
+         return ESP_ERR_NO_MEM;
+     }
+-    // Copy the hub descriptor
+-    memcpy(desc, hub_desc, hub_desc->bDescLength);
++    memcpy(desc, hub_desc, sizeof(*desc));
+     // Assign the hub descriptor to the device object
+     assert(ext_hub_hdl->constant.hub_desc == NULL);
+     ext_hub_hdl->constant.hub_desc = desc;
+@@ -576,7 +598,8 @@
+         goto ctrl_urb_fail;
+     }
+
+-    if (config->ep_in_desc->wMaxPacketSize > EXT_HUB_MAX_STATUS_BYTES_SIZE) {
++    // 依中斷端點宣告的封包大小收資料。只有位圖解析限制在 4 bytes。
++    if (!config->ep_in_desc->wMaxPacketSize || config->ep_in_desc->wMaxPacketSize > EXT_HUB_FS_INTR_MAX_PACKET) {
+         ESP_LOGE(EXT_HUB_TAG, "[%d] wMaxPacketSize=%d is not supported",
+                  config->dev_addr,
+                  config->ep_in_desc->wMaxPacketSize);
+@@ -672,9 +695,9 @@
+         ESP_LOGD(EXT_HUB_TAG, "\tStandalone HUB");
+     }
+
+-    ESP_LOGD(EXT_HUB_TAG, "\t%d external port%s",
+-             ext_hub_dev->constant.hub_desc->bNbrPorts,
+-             (ext_hub_dev->constant.hub_desc->bNbrPorts == 1) ? "" : "s");
++    ESP_LOGI(EXT_HUB_TAG, "Hub %u 共 %u 口，供電模式 %u，描述符等待 %u ms，通道 %u/8",
++             ext_hub_dev->constant.dev_addr, hub_desc->bNbrPorts, hub_desc->wHubCharacteristics.power_switching,
++             hub_desc->bPwrOn2PwrGood * 2, s3_channels());
+
+     switch (hub_desc->wHubCharacteristics.power_switching) {
+     case USB_W_HUB_CHARS_PORT_PWR_CTRL_NO:
+@@ -737,16 +760,14 @@
+     return ESP_OK;
+
+ fail:
+-    // Free allocated resources
+-    for (uint8_t i = 0; i < ext_hub_dev->constant.hub_desc->bNbrPorts; i++) {
+-        if (ext_hub_dev->constant.ports[i]) {
+-            device_port_free(ext_hub_dev, i);
+-        }
+-    }
+-
++    // 還沒開始處理新建的埠。先透過 gone 移出佇列，避免留下指向已釋放物件的首埠。
+     if (ext_hub_dev->constant.ports) {
++        while (ext_hub_dev->single_thread.maxchild) {
++            ESP_ERROR_CHECK(device_release_port(ext_hub_dev, ext_hub_dev->single_thread.maxchild - 1));
++        }
+         assert(ext_hub_dev->single_thread.maxchild == 0);
+         heap_caps_free(ext_hub_dev->constant.ports);
++        ext_hub_dev->constant.ports = NULL;
+     }
+
+     return ret;
+@@ -863,6 +884,12 @@
+
+     ESP_LOG_BUFFER_HEXDUMP(EXT_HUB_TAG, ctrl_xfer->data_buffer, ctrl_xfer->actual_num_bytes, ESP_LOG_VERBOSE);
+
++    if (ctrl_xfer->actual_num_bytes < (int)(sizeof(usb_setup_packet_t) + sizeof(*hub_desc)) ||
++            hub_desc->bDescLength < sizeof(*hub_desc)) {
++        ESP_LOGE(EXT_HUB_TAG, "[%u] Hub 描述符不完整，收到 %d bytes",
++                 ext_hub_dev->constant.dev_addr, ctrl_xfer->actual_num_bytes);
++        return false;
++    }
+     if (hub_desc->bDescriptorType != USB_CLASS_DESCRIPTOR_TYPE_HUB) {
+         ESP_LOGE(EXT_HUB_TAG, "[%d] Hub Descriptor has wrong bDescriptorType", ext_hub_dev->constant.dev_addr);
+         return false;
+@@ -903,23 +930,28 @@
+     return true;
+ }
+
+-static bool handle_hub_status(ext_hub_dev_t *ext_hub_dev)
+-{
+-    usb_transfer_t *ctrl_xfer = &ext_hub_dev->constant.ctrl_urb->transfer;
+-    const usb_hub_status_t *hub_status = (const usb_hub_status_t *)(ctrl_xfer->data_buffer + sizeof(usb_setup_packet_t));
+-
+-    ESP_LOGD(EXT_HUB_TAG, "[%d] Hub status: ", ext_hub_dev->constant.dev_addr);
+-    ESP_LOGD(EXT_HUB_TAG, "\tExternal power supply: %s", hub_status->wHubStatus.HUB_LOCAL_POWER ? "yes" : "no");
+-    ESP_LOGD(EXT_HUB_TAG, "\tOvercurrent: %s", hub_status->wHubStatus.HUB_OVER_CURRENT ? "yes" : "no");
+-
+-    if (hub_status->wHubStatus.HUB_OVER_CURRENT) {
+-        ESP_LOGE(EXT_HUB_TAG, "Device has overcurrent!");
+-        // Hub has an overcurrent, we need to disable all port and/or disable parent port
+-        // TODO: IDF-10056 Hubs overcurrent handling
+-        ESP_LOGW(EXT_HUB_TAG, "Feature has not been implemented yet");
+-        return false;
+-    }
+-
++static bool handle_hub_status(ext_hub_dev_t *h)
++{
++    if (h->single_thread.hub_changes) {
++        // CLEAR_FEATURE 成功，依 0、1 的順序逐一消去。
++        h->single_thread.hub_changes &= h->single_thread.hub_changes - 1;
++        return true;
++    }
++    const usb_transfer_t *t = &h->constant.ctrl_urb->transfer;
++    if (t->actual_num_bytes < (int)(sizeof(usb_setup_packet_t) + sizeof(usb_hub_status_t))) return false;
++    const usb_hub_status_t *s = (const usb_hub_status_t *)(t->data_buffer + sizeof(usb_setup_packet_t));
++    ESP_LOGW(EXT_HUB_TAG, "Hub %u 電源中斷=%u，整座過流=%u，變化=0x%04x", h->constant.dev_addr,
++             s->wHubStatus.HUB_LOCAL_POWER, s->wHubStatus.HUB_OVER_CURRENT, s->wHubChange.val);
++    if (!h->single_thread.pending_irq) return true;
++    h->single_thread.hub_changes = s->wHubChange.val & 3;
++    if (h->single_thread.over_current != s->wHubStatus.HUB_OVER_CURRENT) {
++        h->single_thread.over_current = s->wHubStatus.HUB_OVER_CURRENT;
++        // 只影響回報過流的這座 Hub。解除時即使沒有 C_CONNECTION，也要重新檢查。
++        for (uint8_t i = 0; i < h->single_thread.maxchild && i < 31; i++) {
++            s3_port_hub_overcurrent(h->constant.ports[i], h->single_thread.over_current);
++            h->single_thread.pending_irq |= EXT_HUB_STATUS_PORT1_CHANGE_FLAG << i;
++        }
++    }
+     return true;
+ }
+
+@@ -965,8 +997,18 @@
+         transfer->num_bytes = sizeof(usb_setup_packet_t) + sizeof(usb_hub_descriptor_t);
+         break;
+     case EXT_HUB_STAGE_GET_HUB_STATUS:
+-        USB_SETUP_PACKET_INIT_GET_HUB_STATUS((usb_setup_packet_t *)transfer->data_buffer);
+-        transfer->num_bytes = sizeof(usb_setup_packet_t) + sizeof(usb_hub_status_t);
++        if (ext_hub_dev->single_thread.hub_changes) {
++            usb_setup_packet_t *setup = (usb_setup_packet_t *)transfer->data_buffer;
++            *setup = (usb_setup_packet_t) {
++                .bmRequestType = USB_BM_REQUEST_TYPE_DIR_OUT | USB_BM_REQUEST_TYPE_HUB,
++                .bRequest = USB_B_REQUEST_HUB_CLEAR_FEATURE,
++                .wValue = (ext_hub_dev->single_thread.hub_changes & 1) ? 0 : 1,
++            };
++            transfer->num_bytes = sizeof(*setup);
++        } else {
++            USB_SETUP_PACKET_INIT_GET_HUB_STATUS((usb_setup_packet_t *)transfer->data_buffer);
++            transfer->num_bytes = sizeof(usb_setup_packet_t) + sizeof(usb_hub_status_t);
++        }
+         break;
+     default:
+         // Should never occur
+@@ -983,10 +1025,32 @@
+     return true;
+ }
+
++// 短回覆後的緩衝區仍含上一口的資料。不可據此更新狀態，也不能因一個埠失敗就卡住整座 Hub。
++static bool port_control_failed(ext_hub_dev_t *h)
++{
++    usb_transfer_t *t = &h->constant.ctrl_urb->transfer;
++    const usb_setup_packet_t *setup = (const usb_setup_packet_t *)t->data_buffer;
++    const unsigned port = USB_SETUP_PACKET_GET_PORT(setup);
++    ESP_LOGW(EXT_HUB_TAG, "[%u:%u] 埠控制失敗 req=%u feature=%u status=%d bytes=%d",
++             h->constant.dev_addr, port, setup->bRequest, setup->wValue, t->status, t->actual_num_bytes);
++    if (t->status == USB_TRANSFER_STATUS_NO_DEVICE || t->status == USB_TRANSFER_STATUS_CANCELED ||
++            !port || port > h->single_thread.maxchild) return false;
++    EXT_HUB_ENTER_CRITICAL();
++    bool released = h->dynamic.flags.is_gone || h->dynamic.flags.waiting_release || h->dynamic.flags.waiting_free;
++    EXT_HUB_EXIT_CRITICAL();
++    return !released && s3_port_control_error(h->constant.ports[port - 1], setup->bRequest, setup->wValue);
++}
++
+ static bool device_control_response_handling(ext_hub_dev_t *ext_hub_dev)
+ {
+     bool stage_pass = false;
+     usb_transfer_t *ctrl_xfer = &ext_hub_dev->constant.ctrl_urb->transfer;
++    bool status = ext_hub_dev->single_thread.stage == EXT_HUB_STAGE_CHECK_PORT_STATUS;
++    if ((status || ext_hub_dev->single_thread.stage == EXT_HUB_STAGE_CHECK_PORT_FEATURE) &&
++            (ctrl_xfer->status != USB_TRANSFER_STATUS_COMPLETED ||
++             (status && ctrl_xfer->actual_num_bytes < (int)(sizeof(usb_setup_packet_t) + sizeof(usb_port_status_t))))) {
++        return port_control_failed(ext_hub_dev);
++    }
+
+     // Check transfer status
+     if (ctrl_xfer->status != USB_TRANSFER_STATUS_COMPLETED) {
+@@ -1108,6 +1172,30 @@
+         break;
+     }
+
++    if (ext_hub_dev->single_thread.stage == EXT_HUB_STAGE_CHECK_HUB_STATUS &&
++            ext_hub_dev->single_thread.pending_irq) {
++        // 某些 Hub 不支援整座狀態查詢，不能因此丟掉同一筆中斷內的埠通知。
++        usb_transfer_status_t status = ext_hub_dev->constant.ctrl_urb->transfer.status;
++        if (status != USB_TRANSFER_STATUS_CANCELED && status != USB_TRANSFER_STATUS_NO_DEVICE) {
++            if (stage_pass) ext_hub_dev->single_thread.status_errors = 0;
++            else {
++                ext_hub_dev->single_thread.status_errors++;
++                vTaskDelay(pdMS_TO_TICKS(10));
++            }
++            if ((!stage_pass && ext_hub_dev->single_thread.status_errors < 3) ||
++                    (stage_pass && ext_hub_dev->single_thread.hub_changes)) {
++                ESP_ERROR_CHECK(ext_hub_get_hub_status(ext_hub_dev));
++                return;
++            }
++            uint32_t ports = ext_hub_dev->single_thread.pending_irq & ~EXT_HUB_STATUS_CHANGE_FLAG;
++            ext_hub_dev->single_thread.pending_irq = 0;
++            ext_hub_dev->single_thread.hub_changes = 0;
++            ext_hub_dev->single_thread.status_errors = 0;
++            ext_hub_dev->single_thread.stage = EXT_HUB_STAGE_IDLE;
++            device_ports_changed(ext_hub_dev, ports);
++            return;
++        }
++    }
+     call_proc_req_cb = device_set_next_stage(ext_hub_dev, stage_pass);
+
+     if (call_proc_req_cb) {
+@@ -1479,6 +1567,17 @@
+         ext_hub_dev->dynamic.action_flags = 0;
+         ext_hub_dev->dynamic.flags.in_pending_list = 0;
+
++        // 同一輪既收到控制傳輸完成，也收到拔出。略過後續控制請求，避免
++        // device_set_next_stage 再排一次 RELEASE。還沒建埠時不會有最後一口排 FREE。
++        if (ext_hub_dev->dynamic.flags.waiting_release &&
++                (action_flags & (DEV_ACTION_REQ | DEV_ACTION_EP0_COMPLETE))) {
++            action_flags |= DEV_ACTION_RELEASE;
++        }
++        if (action_flags & DEV_ACTION_RELEASE) {
++            action_flags &= ~(DEV_ACTION_REQ | DEV_ACTION_EP0_COMPLETE);
++            if (!ext_hub_dev->single_thread.maxchild) action_flags |= DEV_ACTION_FREE;
++        }
++
+         /* ---------------------------------------------------------------------
+         Exit critical section to handle device action flags in their listed order
+         --------------------------------------------------------------------- */
+@@ -1497,6 +1596,11 @@
+         }
+         if (action_flags & DEV_ACTION_EP1_CLEAR) {
+             handle_ep1_clear(ext_hub_dev);
++        }
++        if (ext_hub_dev->single_thread.retry_interrupt) {
++            ext_hub_dev->single_thread.retry_interrupt = false;
++            vTaskDelay(pdMS_TO_TICKS(10));
++            device_enable_int_ep(ext_hub_dev);
+         }
+         if (action_flags & DEV_ACTION_ERROR) {
+             handle_error(ext_hub_dev);
+--- a/hcd_dwc.c
++++ b/hcd_dwc.c
+@@ -21,6 +21,7 @@
+ #include "soc/usb_dwc_periph.h"
+ #include "hal/usb_dwc_hal.h"
+ #include "hcd.h"
++#include "s3_hub.h"
+ #include "usb_private.h"
+ #include "usb/usb_types_ch9.h"
+
+@@ -210,7 +211,9 @@
+             uint32_t waiting_halt: 1;
+             uint32_t pipe_cmd_processing: 1;
+             uint32_t has_urb: 1;            // Indicates there is at least one URB either pending, in-flight, or done
+-            uint32_t reserved29: 29;
++            uint32_t s3_parked: 1;          // EP0 保留 pipe 與 DMA 緩衝，目前沒有綁硬體通道
++            uint32_t s3_default: 1;         // 只有預設控制端點可以解除綁定
++            uint32_t reserved27: 27;
+         };
+         uint32_t val;
+     } cs_flags;
+@@ -231,6 +234,7 @@
+     TAILQ_HEAD(tailhead_pipes_queued, pipe_obj) pipes_active_tailq;
+     int num_pipes_idle;
+     int num_pipes_queued;
++    unsigned s3_fixed;                     // 非 EP0 的常駐通道（含 Hub 狀態與鍵鼠 IN）
+     // Port status, state, and events
+     hcd_port_state_t state;
+     usb_speed_t speed;
+@@ -1301,7 +1305,9 @@
+     (void) 0;  // clang doesn't allow variable declarations after labels
+     pipe_t *pipe;
+     TAILQ_FOREACH(pipe, &port->pipes_idle_tailq, tailq_entry) {
+-        usb_dwc_hal_chan_set_ep_char(port->hal, pipe->chan_obj, &pipe->ep_char);
++        if (!pipe->cs_flags.s3_parked) {
++            usb_dwc_hal_chan_set_ep_char(port->hal, pipe->chan_obj, &pipe->ep_char);
++        }
+     }
+     CACHE_SYNC_FRAME_LIST(port->frame_list);
+ exit:
+@@ -1768,10 +1774,52 @@
+
+ // ---------------------- Commands -------------------------
+
++// S3-A 只有八條通道。EP0 的每筆控制傳輸都從 SETUP / DATA0 開始，
++// 可以在整筆收回後解除綁定。中斷 IN 必須保留原通道、輪詢相位和 DATA PID。
++// 下列函式一律由任務在 HCD 鎖內呼叫，不改中斷路徑、不等待、也不重新配記憶體。
++static bool s3_bind(pipe_t *pipe)
++{
++    if (!pipe->cs_flags.s3_parked) return true;
++    if (!usb_dwc_hal_chan_alloc(pipe->port->hal, pipe->chan_obj, pipe)) return false;
++    usb_dwc_hal_chan_set_ep_char(pipe->port->hal, pipe->chan_obj, &pipe->ep_char);
++    pipe->cs_flags.s3_parked = 0;
++    return true;
++}
++
++// 所有通道暫時都在用時，URB 留在 IDF 的 pending 佇列。釋放一條就交給
++// 最早等待的 EP0，HALT / FLUSH / 拔出可以直接沿用 IDF 的取消與回收流程。
++static void s3_wake(port_t *port)
++{
++    if (!port->flags.conn_dev_ena || port->state != HCD_PORT_STATE_ENABLED) return;
++    pipe_t *p;
++    TAILQ_FOREACH(p, &port->pipes_active_tailq, tailq_entry) {
++        if (!p->cs_flags.s3_parked || !p->num_urb_pending || p->cs_flags.pipe_cmd_processing ||
++                p->state != HCD_PIPE_STATE_ACTIVE) continue;
++        if (!s3_bind(p)) return;
++        while (_buffer_can_fill(p)) _buffer_fill(p);
++        if (_buffer_can_exec(p)) _buffer_exec(p);
++        return;
++    }
++}
++
++static void s3_park_idle(pipe_t *pipe)
++{
++    if (!pipe->cs_flags.s3_default ||
++            pipe->cs_flags.s3_parked || pipe->cs_flags.has_urb || pipe->cs_flags.pipe_cmd_processing ||
++            pipe->multi_buffer_control.buffer_is_executing || pipe->chan_obj->flags.active) return;
++    usb_dwc_hal_chan_free(pipe->port->hal, pipe->chan_obj);
++    pipe->cs_flags.s3_parked = 1;
++    s3_wake(pipe->port);
++}
++
+ static esp_err_t _pipe_cmd_halt(pipe_t *pipe)
+ {
+     esp_err_t ret;
+
++    if (pipe->cs_flags.s3_parked) {
++        pipe->state = HCD_PIPE_STATE_HALTED;
++        return ESP_OK;
++    }
+     // If pipe is already halted, just return.
+     if (pipe->state == HCD_PIPE_STATE_HALTED) {
+         ret = ESP_OK;
+@@ -1853,6 +1901,7 @@
+     }
+     // Update the pipe's state
+     pipe->state = HCD_PIPE_STATE_ACTIVE;
++    if (pipe->cs_flags.s3_parked && (!pipe->num_urb_pending || !s3_bind(pipe))) return ESP_OK;
+     if (pipe->num_urb_pending > 0) {
+         // Fill as many buffers as possible
+         while (_buffer_can_fill(pipe)) {
+@@ -1869,6 +1918,76 @@
+ }
+
+ // ----------------------- Public --------------------------
++
++static TaskHandle_t s3_aux_task;
++static unsigned s3_reserved;
++
++// IDF-12986：同一幀無法處理兩次帶 PRE 的交易。拔插後邏輯 pipe 數會重用，
++// 不能只按 pipe 序號選相位。只在配置新低速中斷 IN 時查現有的 HAL 輪詢表，
++// 保留原週期與已在輪詢的端點。若沒有完全空開的相位，沿用 IDF 的選擇。
++static void s3_stagger_ls(const usb_dwc_hal_context_t *hal, usb_dwc_hal_ep_char_t *ep)
++{
++    if (ep->type != USB_DWC_XFER_TYPE_INTR || !ep->ls_via_fs_hub ||
++            !(ep->bEndpointAddress & USB_B_ENDPOINT_ADDRESS_EP_DIR_MASK)) return;
++    uint32_t mask = 0;
++    for (unsigned i = 0; i < hal->constant_config.chan_num_total; i++) {
++        usb_dwc_hal_chan_t *chan = hal->channels.hdls[i];
++        if (!chan || chan->type != USB_DWC_XFER_TYPE_INTR) continue;
++        const pipe_t *other = usb_dwc_hal_chan_get_context(chan);
++        if (other->ep_char.ls_via_fs_hub) mask |= 1u << i;
++    }
++    if (!mask) return;
++    // 與 usb_dwc_hal_chan_set_ep_char 一致，向下取到 1、2、4、8、16 或 32 幀。
++    const unsigned len = hal->frame_list_len;
++    unsigned period = len;
++    while (period > 1 && period > ep->periodic.interval) period >>= 1;
++    for (unsigned delta = 0; delta < period; delta++) {
++        unsigned slot = (ep->periodic.offset + delta) % period;
++        unsigned i = slot;
++        while (i < len && !(hal->periodic_frame_list[i] & mask)) i += period;
++        if (i >= len) {
++            if (delta) ep->periodic.offset = slot;
++            return;
++        }
++    }
++}
++
++static s3_channel_load_t s3_load_locked(const port_t *port)
++{
++    s3_channel_load_t n = {0};
++    if (!port || !port->hal) return n;
++    n.used = port->hal->channels.num_allocated;
++    n.fixed = port->s3_fixed;
++    n.parked = port->num_pipes_idle + port->num_pipes_queued - n.used;
++    const pipe_t *p;
++    TAILQ_FOREACH(p, &port->pipes_active_tailq, tailq_entry) {
++        if (!p->cs_flags.s3_default || !p->cs_flags.has_urb) continue;
++        if (!p->cs_flags.s3_parked) n.busy++;
++        else if (p->num_urb_pending && p->state == HCD_PIPE_STATE_ACTIVE) n.waiting++;
++    }
++    return n;
++}
++
++s3_channel_load_t s3_channel_load(void)
++{
++    HCD_ENTER_CRITICAL();
++    s3_channel_load_t n = s3_load_locked(s_hcd_obj ? s_hcd_obj->port_obj[0] : NULL);
++    HCD_EXIT_CRITICAL();
++    return n;
++}
++
++unsigned s3_channels(void)
++{
++    return s3_channel_load().used;
++}
++
++void s3_reserve_channels(unsigned reserve)
++{
++    HCD_ENTER_CRITICAL();
++    s3_aux_task = reserve ? xTaskGetCurrentTaskHandle() : NULL;
++    s3_reserved = reserve;
++    HCD_EXIT_CRITICAL();
++}
+
+ esp_err_t hcd_pipe_alloc(hcd_port_handle_t port_hdl, const hcd_pipe_config_t *pipe_config, hcd_pipe_handle_t *pipe_hdl)
+ {
+@@ -1926,6 +2045,7 @@
+     pipe->multi_buffer_control.buffer_num_to_fill = NUM_BUFFERS;
+     pipe->port = port;
+     pipe->chan_obj = chan_obj;
++    pipe->cs_flags.s3_default = is_default;
+     usb_dwc_hal_ep_char_t ep_char;
+     pipe_set_ep_char(pipe_config, type, is_default, pipe_idx, port_speed, &ep_char);
+     memcpy(&pipe->ep_char, &ep_char, sizeof(usb_dwc_hal_ep_char_t));
+@@ -1941,15 +2061,40 @@
+         ret = ESP_ERR_INVALID_STATE;
+         goto err;
+     }
+-    bool chan_allocated = usb_dwc_hal_chan_alloc(port->hal, pipe->chan_obj, (void *) pipe);
+-    if (!chan_allocated) {
++    // 介面可能有多個 IN 端點，配置期間也可能有另一口插入。在最後分配點再檢查一次。
++    if (!is_default && s3_aux_task == xTaskGetCurrentTaskHandle() &&
++            (!s3_has_room(port->hal->channels.num_allocated, s3_reserved) ||
++             (s3_reserved == S3_RESERVE_EP0 && (s3_pending_ports() || s3_failed_ports())))) {
++        HCD_EXIT_CRITICAL();
++        ret = ESP_ERR_NOT_SUPPORTED;
++        goto err;
++    }
++    // 最後一條必須能跑控制傳輸，不能被常駐端點拿走。
++    if (!is_default && !s3_has_room(port->s3_fixed, S3_RESERVE_EP0)) {
++        HCD_EXIT_CRITICAL();
++        ESP_LOGW(HCD_DWC_TAG, "USB 常駐端點已滿，保留 EP0");
++        ret = ESP_ERR_NOT_SUPPORTED;
++        goto err;
++    }
++    // 七條固定時，最後一條由真正發起請求的 EP0 使用，不讓尚未送出 SETUP
++    // 的新裝置阻擋 Hub。其餘情況照 IDF 立即分配，滿載但有控制傳輸可回收時排隊。
++    const bool defer = is_default && port->s3_fixed == S3_USB_CHANNELS - 1;
++    bool chan_allocated = !defer && usb_dwc_hal_chan_alloc(port->hal, pipe->chan_obj, pipe);
++    if (!chan_allocated && is_default && (defer || s3_load_locked(port).busy)) {
++        pipe->cs_flags.s3_parked = 1;
++    }
++    if (!chan_allocated && !pipe->cs_flags.s3_parked) {
+         HCD_EXIT_CRITICAL();
+         // The only reason why alloc channel could return false is no more free channels
+-        ESP_LOGE(HCD_DWC_TAG, "No more HCD channels available");
++        ESP_LOGE(HCD_DWC_TAG, "No more HCD channels available (%s, 8/8)", is_default ? "EP0" : "EP");
+         ret = ESP_ERR_NOT_SUPPORTED;
+         goto err;
+     }
+-    usb_dwc_hal_chan_set_ep_char(port->hal, pipe->chan_obj, &pipe->ep_char);
++    if (chan_allocated) {
++        s3_stagger_ls(port->hal, &pipe->ep_char);
++        usb_dwc_hal_chan_set_ep_char(port->hal, pipe->chan_obj, &pipe->ep_char);
++    }
++    if (!is_default) port->s3_fixed++;
+     CACHE_SYNC_FRAME_LIST(port->frame_list);
+     // Add the pipe to the list of idle pipes in the port object
+     TAILQ_INSERT_TAIL(&port->pipes_idle_tailq, pipe, tailq_entry);
+@@ -1989,7 +2134,11 @@
+     // Remove pipe from the list of idle pipes (it must be in the idle list because it should have no queued URBs)
+     TAILQ_REMOVE(&pipe->port->pipes_idle_tailq, pipe, tailq_entry);
+     pipe->port->num_pipes_idle--;
+-    usb_dwc_hal_chan_free(pipe->port->hal, pipe->chan_obj);
++    if (!pipe->cs_flags.s3_default) pipe->port->s3_fixed--;
++    if (!pipe->cs_flags.s3_parked) {
++        usb_dwc_hal_chan_free(pipe->port->hal, pipe->chan_obj);
++        s3_wake(pipe->port);
++    }
+     HCD_EXIT_CRITICAL();
+
+     // Free pipe resources
+@@ -2011,7 +2160,9 @@
+                         ESP_ERR_INVALID_STATE);
+     pipe->ep_char.mps = mps;
+     // Update the underlying channel's registers
+-    usb_dwc_hal_chan_set_ep_char(pipe->port->hal, pipe->chan_obj, &pipe->ep_char);
++    if (!pipe->cs_flags.s3_parked) {
++        usb_dwc_hal_chan_set_ep_char(pipe->port->hal, pipe->chan_obj, &pipe->ep_char);
++    }
+     HCD_EXIT_CRITICAL();
+     return ESP_OK;
+ }
+@@ -2026,7 +2177,9 @@
+                         ESP_ERR_INVALID_STATE);
+     pipe->ep_char.dev_addr = dev_addr;
+     // Update the underlying channel's registers
+-    usb_dwc_hal_chan_set_ep_char(pipe->port->hal, pipe->chan_obj, &pipe->ep_char);
++    if (!pipe->cs_flags.s3_parked) {
++        usb_dwc_hal_chan_set_ep_char(pipe->port->hal, pipe->chan_obj, &pipe->ep_char);
++    }
+     HCD_EXIT_CRITICAL();
+     return ESP_OK;
+ }
+@@ -2083,6 +2236,7 @@
+     }
+     }
+     pipe->cs_flags.pipe_cmd_processing = 0;
++    s3_park_idle(pipe);
+     HCD_EXIT_CRITICAL();
+     return ret;
+ }
+@@ -2618,7 +2772,8 @@
+
+     HCD_ENTER_CRITICAL();
+     // Check that pipe and port are in the correct state to receive URBs
+-    HCD_CHECK_FROM_CRIT(pipe->port->state == HCD_PORT_STATE_ENABLED         // The pipe's port must be in the correct state
++    HCD_CHECK_FROM_CRIT(pipe->port->flags.conn_dev_ena &&
++                        pipe->port->state == HCD_PORT_STATE_ENABLED         // The pipe's port must be in the correct state
+                         && pipe->state == HCD_PIPE_STATE_ACTIVE             // The pipe must be in the correct state
+                         && !pipe->cs_flags.pipe_cmd_processing,             // Pipe cannot currently be processing a pipe command
+                         ESP_ERR_INVALID_STATE);
+@@ -2629,11 +2784,9 @@
+     TAILQ_INSERT_TAIL(&pipe->pending_urb_tailq, urb, tailq_entry);
+     pipe->num_urb_pending++;
+     // use the URB's reserved_flags to store the URB's current state
+-    if (_buffer_can_fill(pipe)) {
+-        _buffer_fill(pipe);
+-    }
+-    if (_buffer_can_exec(pipe)) {
+-        _buffer_exec(pipe);
++    if (s3_bind(pipe)) {
++        if (_buffer_can_fill(pipe)) _buffer_fill(pipe);
++        if (_buffer_can_exec(pipe)) _buffer_exec(pipe);
+     }
+     if (!pipe->cs_flags.has_urb) {
+         // This is the first URB to be enqueued into the pipe. Move the pipe to the list of active pipes
+@@ -2670,6 +2823,7 @@
+             pipe->port->num_pipes_idle++;
+             pipe->port->num_pipes_queued--;
+             pipe->cs_flags.has_urb = 0;
++            s3_park_idle(pipe);
+         }
+         // Sync user's data in memory to cache. For IN and CTRL transfers
+         CACHE_SYNC_DATA_BUFFER_M2C(pipe, urb);

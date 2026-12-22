@@ -38,7 +38,7 @@ public class PcLinkService extends Service {
     private Thread worker;
     private Socket sock;
     private Uri chosenUri;
-    /** 电脑端改完键位后，等 S3-B 真正回覆写入结果再给电脑回 RESULT。 */
+    /** 电脑端改完键位后，等 S3-B 真正回复写入结果再给电脑回 RESULT。 */
     private volatile CountDownLatch boardLatch;
     private volatile int boardResult = -1;
     private final UsbLink.Listener boardListener = new UsbLink.Listener() {

@@ -218,29 +218,6 @@ struct Rom {
     void rts_reset() { port.set_dtr(false); port.set_rts(true); Sleep(120); port.set_rts(false); }
 };
 
-struct Region { uint32_t offset; std::vector<uint8_t> data; };
-
-// 要写的段：keep = true 时跳过分区表里的资料分区（NVS、phy_init：键位和设定）
-std::vector<Region> regions(const std::vector<uint8_t> &img, uint32_t offset, bool keep)
-{
-    std::vector<std::pair<uint32_t, uint32_t>> skip;
-    if (keep && offset == 0 && img.size() > 0x9000)
-        for (uint32_t at = 0x8000; at + 32 <= 0x8C00; at += 32) {
-            if (img[at] != 0xAA || img[at + 1] != 0x50) break;
-            if (img[at + 2] == 1) skip.push_back({u32(&img[at + 4]), u32(&img[at + 4]) + u32(&img[at + 8])});
-        }
-    std::sort(skip.begin(), skip.end());
-    std::vector<Region> out;
-    uint32_t pos = 0, n = (uint32_t)img.size();
-    for (auto &s : skip) {
-        uint32_t a = std::max(pos, std::min(s.first, n)), b = std::min(s.second, n);
-        if (a > pos) out.push_back({offset + pos, std::vector<uint8_t>(img.begin() + pos, img.begin() + a)});
-        pos = std::max(pos, b);
-    }
-    if (pos < n) out.push_back({offset + pos, std::vector<uint8_t>(img.begin() + pos, img.end())});
-    return out;
-}
-
 int app_offset(const std::vector<uint8_t> &img)
 {
     for (uint32_t at = 0x8000; at + 32 <= 0x8C00 && at + 32 <= img.size(); at += 32) {
@@ -317,7 +294,9 @@ std::vector<uint8_t> fetch(const flash::Firmware &fw)
     return d;
 }
 
-struct Job { flash::Firmware fw; bool target_b; int mode; std::wstring port; bool rom_port; };
+struct Job { flash::Firmware fw; bool target_b; std::wstring port; bool rom_port; };
+
+std::wstring other_ok;                  // 已经提醒过「板上是另一块的韧体」的板子（MAC＋要烧成哪一块）；同一块再滑一次就照写
 
 void finish(int state, const std::wstring &title, const std::wstring &detail)
 {
@@ -337,7 +316,9 @@ void run(Job job)
     bool native = job.rom_port;
     try {
         std::vector<uint8_t> img = fetch(fw);
-        if (fw.offset == 0 && (img.size() < 16 || img[0] != 0xE9 || img[12] != 9)) fail(L"这个固件不是给 ESP32-S3 的");
+        int app = app_offset(img);
+        if (fw.offset != 0 || app <= 0) fail(L"这不是从 0x0 开始的完整固件，没有写入");
+        if (img[0] != 0xE9 || img[12] != 9) fail(L"这个固件不是给 ESP32-S3 的");
 
         set(1, 0, L"正在连接板子", L"让出 " + job.port);
         io::pause(true);
@@ -368,55 +349,34 @@ void run(Job job)
         rom.attach();
         note = L"检查板上的韧体";
         progress(.85f, &note);
-        int app = fw.offset == 0 ? app_offset(img) : -1;
         auto board_is = [&](const char *project) {
             uint8_t want[32] = {};
             memcpy(want, project, strlen(project));
             return rom.flash_md5(app + 0x50, 32) == md5(want, 32);
         };
-        if (job.mode != flash::FULL && app > 0 && board_is(job.target_b ? "input_side" : "touch_side")) {
+        std::wstring key = mac + (job.target_b ? L"B" : L"A");
+        if (board_is(job.target_b ? "input_side" : "touch_side") && other_ok != key) {
             if (native) rom.watchdog_reset(); else rom.rts_reset();
+            other_ok = key;
             const wchar_t *got = job.target_b ? L"S3-A" : L"S3-B", *want = job.target_b ? L"S3-B" : L"S3-A";
-            fail(std::wstring(L"接著的板子上是 ") + got + L" 的韧体，和选的「" + want + L"」不同，板子没有被改动。选错的话请改选；确定要把这块改成 " + want + L"，方式选「全量」再烧一次。");
+            fail(std::wstring(L"接着的板子上是 ") + got + L" 的固件，和选的「" + want + L"」不同，板子没有被改动。选错的话请改选；确定要把这块改成 " + want + L"，再滑一次就会写入。");
         }
-        // 第一次还是更新：分区表一样、专案名称一样 → 板上已有这套韧体
-        bool layout = app > 0 && img.size() >= (size_t)app + 0x70 && u32(&img[app + 0x20]) == 0xABCD5432;
-        bool ours = layout && rom.flash_md5(0x8000, 0x1000) == md5(&img[0x8000], 0x1000) && rom.flash_md5(app + 0x50, 32) == md5(&img[app + 0x50], 32);
-        bool full = job.mode == flash::FULL || !ours;
-        std::wstring why;
-        std::vector<Region> todo;
-        if (full) {
-            todo = regions(img, fw.offset, false);
-            why = job.mode == flash::FULL ? L"全量写入，键位和设定会清空" : !layout ? L"看不懂这个固件的分区，全量写入"
-                : job.mode == flash::UPDATE ? L"板上不是这套韧体（或分区不同），改用全量写入" : L"第一次烧这套韧体，全量写入";
-        } else {
-            for (Region &r : regions(img, fw.offset, true))
-                if (rom.flash_md5(r.offset, (uint32_t)r.data.size()) != md5(r.data.data(), r.data.size())) todo.push_back(std::move(r));
-            if (todo.empty()) {
-                set(5, 0, L"正在重新开机", L"板上已经是这个版本");
-                if (native) rom.watchdog_reset(); else rom.rts_reset();
-                io::pause(false);
-                finish(flash::DONE, L"已经是最新版本", L"板上已经是 " + fw.version + L"，没有改动");
-                return;
-            }
-            why = L"板上已有这套韧体，只更新有变动的部分，键位和设定保留";
-        }
+        other_ok.clear();
+        std::wstring why = L"从 0x0 写入完整固件，键位和设定会清空";
         progress(1, &why);
-        std::wstring how = full ? L"（全量）" : L"（更新）";
-        long long total = 0, done = 0;
-        for (Region &r : todo) total += r.data.size();
-        for (Region &r : todo) {
-            uint32_t blocks = (uint32_t)((r.data.size() + BLOCK - 1) / BLOCK);
-            set(2, 0, L"正在擦除" + how, why);
+        long long total = img.size(), done = 0;
+        {
+            uint32_t blocks = (uint32_t)((img.size() + BLOCK - 1) / BLOCK);
+            set(2, 0, L"正在擦除", why);
             lock(); st.indeterminate = true; unlock();
             post(true);
-            int erase_ms = (int)(40000LL * r.data.size() / (1 << 20)) + 5000;
-            rom.check(OP_FLASH_BEGIN, Rom::pack({(uint32_t)r.data.size(), blocks, BLOCK, r.offset, 0}), 0, 0, erase_ms);
-            set(3, total ? (float)done / total : 0, L"正在写入" + how, kb(done) + L" / " + kb(total) + L" · " + speed);
+            int erase_ms = (int)(40000LL * img.size() / (1 << 20)) + 5000;
+            rom.check(OP_FLASH_BEGIN, Rom::pack({(uint32_t)img.size(), blocks, BLOCK, 0, 0}), 0, 0, erase_ms);
+            set(3, 0, L"正在写入", kb(done) + L" / " + kb(total) + L" · " + speed);
             for (uint32_t i = 0; i < blocks; i++) {
-                size_t from = (size_t)i * BLOCK, n = std::min((size_t)BLOCK, r.data.size() - from);
+                size_t from = (size_t)i * BLOCK, n = std::min((size_t)BLOCK, img.size() - from);
                 std::vector<uint8_t> d = Rom::pack({BLOCK, i, 0, 0});
-                d.insert(d.end(), r.data.begin() + from, r.data.begin() + from + n);
+                d.insert(d.end(), img.begin() + from, img.begin() + from + n);
                 d.resize(16 + BLOCK, 0xFF);             // 最后一块补 0xFF
                 uint32_t chk = 0xEF;
                 for (size_t k = 16; k < d.size(); k++) chk ^= d[k];
@@ -430,21 +390,12 @@ void run(Job job)
             }
         }
         set(4, 0, L"正在校验", L"核对板上内容和固件一致");
-        for (size_t i = 0; i < todo.size(); i++) {
-            Region &r = todo[i];
-            if (rom.flash_md5(r.offset, (uint32_t)r.data.size()) != md5(r.data.data(), r.data.size())) {
-                wchar_t m[96];
-                swprintf(m, 96, L"校验不符：0x%X 开始的 %u KB 写入后内容不对，请再烧一次", r.offset, (unsigned)(r.data.size() / 1024));
-                fail(m);
-            }
-            progress((i + 1.f) / todo.size());
-        }
+        if (rom.flash_md5(0, (uint32_t)img.size()) != md5(img.data(), img.size())) fail(L"校验不符：写入后内容不对，请再烧一次");
+        progress(1);
         set(5, 0, L"正在重新开机", L"");
         if (native) rom.watchdog_reset(); else rom.rts_reset();
         io::pause(false);
-        note = full ? (job.mode != flash::FULL && !ours ? L"第一次烧录，全量写入" : L"全量写入，键位和设定已清空")
-                                 : L"只更新了程式（" + kb(total) + L"），键位和设定保留";
-        finish(flash::DONE, L"烧录完成", fw.version + L" · " + note + L" · " + mac);
+        finish(flash::DONE, L"烧录完成", fw.version + L" · 完整写入，键位和设定已清空 · " + mac);
     } catch (Fail &f) {
         io::pause(false);
         finish(flash::FAILED, L"烧录没有完成", f.msg);
@@ -488,7 +439,7 @@ void flash::load_list(HWND n, bool force)
                     const Json &off = part["offset"];
                     x.offset = off.t == Json::NUM ? (int)off.n : (int)strtol(off.s.empty() ? "0" : off.s.c_str(), nullptr, 0);
                     x.board_b = x.id.rfind("esp32-b", 0) == 0;
-                    bool dup = x.path.empty() || (x.id.rfind("esp32-a", 0) != 0 && !x.board_b);
+                    bool dup = x.path.empty() || (x.id.rfind("esp32-a", 0) != 0 && !x.board_b) || x.offset != 0;    // 只收从 0x0 开始的完整固件
                     for (const Firmware &y : out) dup |= y.sha256 == x.sha256;
                     if (!dup) out.push_back(x);
                 }
@@ -519,7 +470,7 @@ bool flash::firmware(bool b, Firmware *out)
     return found;
 }
 
-void flash::start(HWND n, const Firmware &fw, bool target_b, int mode, const std::wstring &port, bool rom_port)
+void flash::start(HWND n, const Firmware &fw, bool target_b, const std::wstring &port, bool rom_port)
 {
     lock();
     if (st.state == RUNNING) { unlock(); return; }
@@ -530,7 +481,7 @@ void flash::start(HWND n, const Firmware &fw, bool target_b, int mode, const std
     st.detail = fw.name + L" · " + fw.version;
     unlock();
     post(true);
-    Job *job = new Job{fw, target_b, mode, port, rom_port};
+    Job *job = new Job{fw, target_b, port, rom_port};
     HANDLE t = CreateThread(nullptr, 0, [](void *p) -> DWORD {
         Job *j = (Job *)p;
         run(*j);

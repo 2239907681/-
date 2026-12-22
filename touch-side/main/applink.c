@@ -19,26 +19,45 @@ void app_cursor_rate(uint8_t fps)
     cursor_ms = ms < 2 ? 2 : ms;
 }
 
+// 上一幀送到一半 APP 就沒在讀了，還欠的部分。要先補完才能送下一幀，否則 APP 會把後面的幀當成這一幀的內容，
+// 一直湊不齊，以為板子沒回應。只有 app_task 會用到
+#define FRAME_MAX (5 + PROFILE_MAX_LEN)         // 最長的回覆是鍵位
+static uint8_t tx[FRAME_MAX];
+static uint16_t tx_len, tx_off;
+
+// 送出 tx 剩下的部分，最多等 200 ms；送完回傳 true
+static bool push_tx(void)
+{
+    TickType_t start = xTaskGetTickCount();
+    while (tx_off < tx_len) {
+        uint32_t n = tud_vendor_write(tx + tx_off, tx_len - tx_off);
+        tx_off += n;
+        if (n) continue;
+        tud_vendor_write_flush();
+        if (!tud_mounted()) tx_len = tx_off = 0;                                // 重新插線後從頭開始
+        if (!tx_len || xTaskGetTickCount() - start > pdMS_TO_TICKS(200)) {      // APP 沒在讀
+            if (!tx_off) tx_len = 0;                                            // 一個 byte 都沒送：整幀不要了
+            return false;
+        }
+        vTaskDelay(1);
+    }
+    tx_len = tx_off = 0;
+    tud_vendor_write_flush();
+    return true;
+}
+
 static void send_frame(uint8_t cmd, const uint8_t *data, uint16_t len)
 {
+    if (5 + len > FRAME_MAX || !push_tx()) return;
     const uint8_t head[5] = {0xAB, 0xCD, cmd, len & 0xFF, len >> 8};
-    const uint8_t *parts[2] = {head, data};
-    const uint16_t lens[2] = {sizeof head, len};
-    TickType_t start = xTaskGetTickCount();
-    for (int i = 0; i < 2; i++) {
-        for (uint16_t off = 0; off < lens[i];) {
-            uint32_t n = tud_vendor_write(parts[i] + off, lens[i] - off);
-            off += n;
-            if (n) continue;
-            tud_vendor_write_flush();
-            if (!tud_mounted() || xTaskGetTickCount() - start > pdMS_TO_TICKS(200)) return;   // APP 沒在讀
-            vTaskDelay(1);
-        }
-    }
-    tud_vendor_write_flush();
+    memcpy(tx, head, sizeof head);
+    memcpy(tx + sizeof head, data, len);
+    tx_len = sizeof head + len;
+    push_tx();
 }
 
 static TickType_t edit_heard;                   // 最後一次收到「保持編輯」
+static bool edit_on;                            // APP 正在編輯
 
 static void handle(uint8_t cmd, const uint8_t *d, uint16_t len)
 {
@@ -70,14 +89,38 @@ static void handle(uint8_t cmd, const uint8_t *d, uint16_t len)
         break;
     }
     case APP_SET_EDIT:
-        if (len == 1) app_on_edit(EDIT_APP, d[0]);
-        if (len == 1 && d[0]) edit_heard = xTaskGetTickCount();
+        if (len != 1) break;
+        app_on_edit(EDIT_APP, d[0]);
+        edit_on = d[0];
+        edit_heard = xTaskGetTickCount();
         break;
     case APP_PING: {
-        uint8_t r[9] = {APP_PROTOCOL_VERSION, app_on_flags(), [8] = app_on_diag()};
+        uint8_t r[11] = {APP_PROTOCOL_VERSION, app_on_flags(), [8] = app_on_diag()};
         app_profile_rev(r + 2);
         for (int i = 0; i < 4; i++) r[4 + i] = (uint32_t)FW_BUILD >> 8 * i;
+        app_joy_rev(r + 9);
         send_frame(0x84, r, sizeof r);
+        break;
+    }
+    case APP_SET_JOY_CFG: {
+        uint8_t ok = 0;
+        if (len == 10) {
+            uint16_t cfg[8] = {d[1], d[2], d[3], d[4], d[5], (uint16_t)(d[6] | ((uint16_t)d[7] << 8)), d[8], d[9]};
+            ok = app_set_joy_cfg(EDIT_APP, d[0], cfg);
+        }
+        send_frame(0x92, &ok, 1);
+        break;
+    }
+    case APP_GET_JOY_CFG: {
+        uint8_t st;
+        uint16_t jc[8];
+        app_get_joy_cfg(&st, jc);
+        uint8_t r[10] = {
+            st, (uint8_t)jc[0], (uint8_t)jc[1], (uint8_t)jc[2], (uint8_t)jc[3],
+            (uint8_t)jc[4], (uint8_t)(jc[5] & 0xFF), (uint8_t)(jc[5] >> 8),
+            (uint8_t)jc[6], (uint8_t)jc[7],
+        };
+        send_frame(0x93, r, sizeof r);
         break;
     }
     case APP_SET_ROTATION:
@@ -118,7 +161,8 @@ static void app_task(void *arg)
         }
         // APP 編輯中每 0.5 秒送一次「保持編輯」，3 秒沒收到就恢復遊戲（APP 關掉、當掉，或 2.6.2 以前收起動畫時漏送結束）。
         // 只看這個心跳，不看其他指令：APP 平常一直在送旋轉、游標心跳，看全部指令的話永遠不會逾時
-        if (now - edit_heard > pdMS_TO_TICKS(3000)) app_on_edit(EDIT_APP, false);
+        if (edit_on && now - edit_heard > pdMS_TO_TICKS(3000)) { edit_on = false; app_on_edit(EDIT_APP, false); }
+        if (tx_len && !tud_mounted()) tx_len = tx_off = 0;                   // 拔線了，欠的不用補
         if (n && now - last_rx > pdMS_TO_TICKS(200)) n = 0;                  // 丟棄不完整的幀
 
         uint8_t b;
